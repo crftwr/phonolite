@@ -54,6 +54,8 @@ Phonolite is a tracker: phrases of 16 steps line up into chains, and chains into
 
 Phonolite is made for the Retroid Pocket Duo's two screens. On a device with one screen it puts both on it, and the text gets small. An update is installed over the old version in the same way, and your songs stay.
 
+Phonolite is also in a closed test on Google Play. [Join the test]({{ '/test.html' | relative_url }}) to install it from the Play Store and help it get published there.
+
 It also runs on a Mac, from source, with a window for each screen:
 
 ```sh

@@ -61,7 +61,9 @@ java -jar pepk.jar --keystore=$HOME/keys/phonolite-android.jks --alias=phonolite
     --output=phonolite-play-key.zip --include-cert --rsa-aes-encryption --encryption-key-path=encryption_public_key.pem
 ```
 
-The forms: no login, no ads, no advertising ID, no data collected or shared, no permissions. Category Music & Audio, privacy policy https://crftwr.github.io/phonolite/privacy.html (keep it true when a permission is added).
+The forms: no login, no ads, no advertising ID, no data collected or shared, no permissions. Category Music & Audio, privacy policy https://crftwr.github.io/phonolite/privacy.html (keep it true when a permission is added). Target age 18 and over only. Content rating: "All other app types", every question No. AI asset declaration: no labels (the pictures are a photo and real screenshots, none generated). The store's contact is the developer's email and the product page.
+
+The closed test is the Alpha track, in every country. Its testers are the Google Group `phonolite-testers@googlegroups.com`, which anyone can join and whose members only the owner sees. `docs/test.md` and `docs/test.ja.md` tell testers how to join.
 
 ## Driving it from a shell
 
@@ -76,6 +78,6 @@ adb emu screenrecord start --time-limit 10 "$PWD/rec.webm"                 # vid
 
 ## Not done yet
 
-- Not tried on a Retroid Pocket Duo. Which of its screens Android calls the default display, and so gets the top view, is to be checked there.
+- On a Retroid Pocket Duo (Android 16) 1.0.1 starts, with the top view on the top screen and the editor on the bottom one. Sound, touch and the buttons are still to be checked there.
 - Songs cannot be renamed or deleted on the device.
 - The emulator's audio latency (about 115 ms) says nothing about the device's.

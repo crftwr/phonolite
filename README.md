@@ -3,7 +3,7 @@
 A tracker-style DAW for the two screens of the Retroid Pocket Duo, built with [PuiKit](https://github.com/crftwr/puikit).
 On a computer (macOS), two windows stand in for the two screens: a 16:9 display on top and a 4:3 editor below.
 
-**[Product page and demo](https://crftwr.github.io/phonolite/)** ([日本語](https://crftwr.github.io/phonolite/index.ja.html)) · **[Download the APK](https://github.com/crftwr/phonolite/releases/latest)** (Android 10 or later)
+**[Product page and demo](https://crftwr.github.io/phonolite/)** ([日本語](https://crftwr.github.io/phonolite/index.ja.html)) · **[Download the APK](https://github.com/crftwr/phonolite/releases/latest)** (Android 10 or later) · **[Join the Google Play test](https://crftwr.github.io/phonolite/test.html)**
 
 ## Getting started (macOS)
 
