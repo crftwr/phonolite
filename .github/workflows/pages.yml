@@ -1,5 +1,5 @@
-# The product page: docs/, with the demo films. They are kept out of git, as
-# files of the release named here.
+# The product page: docs/, with the Japanese demo film. It is kept out of git,
+# as a file of the release named here. The English one is on YouTube.
 name: Product page
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
 concurrency:
   group: pages
 env:
-  FILMS: v1.0.0
+  FILM: v1.0.0
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -22,14 +22,12 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - name: Fetch the films
+      - name: Fetch the film
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p docs/video
-          for lang in en ja; do
-            gh release download "$FILMS" --pattern "phonolite-demo-$lang.mp4" --output "docs/video/demo-$lang.mp4"
-          done
+          gh release download "$FILM" --pattern phonolite-demo-ja.mp4 --output docs/video/demo-ja.mp4
       - uses: actions/configure-pages@v6
       - uses: actions/jekyll-build-pages@v1
         with:

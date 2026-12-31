@@ -17,6 +17,7 @@ h2 { font-size: 1.6rem; line-height: 1.35; margin: 64px 0 16px; }
 p, ul, ol { margin: 0 0 16px; } main > p, main > ul, main > ol { max-width: 46em; }
 li + li { margin-top: .3em; }
 video { display: block; margin-bottom: 16px; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; }
+.film { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 8px; }
 .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin: 24px 0; }
 figure { margin: 0; } figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
 figcaption { margin-top: 8px; font-size: 14px; line-height: 1.55; color: var(--muted); } figcaption b { color: var(--fg); }

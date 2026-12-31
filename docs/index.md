@@ -11,7 +11,7 @@ hero_alt: Phonolite on a Retroid Pocket Duo, a song playing on the top screen an
 
 ## From an empty song to a performance
 
-<video controls preload="none" playsinline poster="{{ '/images/poster-en.jpg' | relative_url }}" src="{{ '/video/demo-en.mp4' | relative_url }}" width="1280" height="720"></video>
+<iframe class="film" src="https://www.youtube-nocookie.com/embed/I4d5_1m6PTA" title="Phonolite demo: making a song from scratch" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
 
 Everything you hear in the film was put in by the touches and button presses you see.
 
