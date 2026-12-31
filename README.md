@@ -40,7 +40,7 @@ The song is saved whenever the app goes out of sight, and opened again on the ne
 
 ## Sample songs
 
-There are five songs in `songs/`. Each one loops back to the start when it ends.
+There are ten songs in `songs/`. Each one loops back to the start when it ends.
 
 | File | Song | Tempo | Length | Style |
 |---|---|---|---|---|
@@ -49,6 +49,13 @@ There are five songs in `songs/`. Each one loops back to the start when it ends.
 | `03_warehouse.json` | Warehouse | 130 | 2:42 | Techno. A 303-style acid line opened up with CUT |
 | `04_amen_rush.json` | Amen Rush | 172 | 1:51 | Drum and bass. Ghost snares and a Reese bass |
 | `05_tidepool.json` | Tidepool | 84 | 3:48 | Downtempo. A rhythm swung with DLY, FM keys and bells |
+| `06_neon_avenue.json` | Neon Avenue | 118 | 2:58 | House. FM bass, piano stabs in three voices, a bluesy lead |
+| `07_riot_grid.json` | Riot Grid | 140 | 2:44 | Breakbeat and rave. Acid line, siren, a metallic pulse in fives |
+| `08_crimson_wind.json` | Crimson Wind | 166 | 1:55 | FM rock. Galloping bass, power chords, a lead in harmony |
+| `09_sky_citadel.json` | Sky Citadel | 124 | 2:19 | Orchestral. Brass theme, strings, harpsichord, timpani |
+| `10_bamboo_shade.json` | Bamboo Shade | 106 | 2:43 | Funk on a Japanese scale. Slap bass, koto, shakuhachi |
+
+Songs 06 to 10 are original tunes after the many styles of the game composer Yuzo Koshiro.
 
 ```sh
 make run SONG=songs/01_night_drive.json
