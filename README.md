@@ -135,7 +135,7 @@ R2 held gives, on every screen but SONGS, the tracks (touching one also takes th
 
 On the INST screen, REVERB is how much of the instrument goes to the room all tracks share, and DETUNE adds a second oscillator a little off the first (pulse, saw and FM), which thickens leads and pads. Songs from before they existed have both at 0.
 
-With the visualizer on, the top screen's TRACKS window shows what each track plays as it is heard: its note and the effects at work. RET, KIL and DLY show for their step, ARP, CHD and SLD for as long as the note, CUT until the next CUT (it does filter all notes until then).
+The top screen's TRACKS window shows what each track plays as it is heard: its note and the effects at work. RET, KIL and DLY show for their step, ARP, CHD and SLD for as long as the note, CUT until the next CUT (it does filter all notes until then).
 
 Tapping the bottom screen moves the cursor there. There are seven effects: ARP (arpeggio), CHD (chord: two more notes, that many semitones up, e.g. 37 for a minor triad), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill) and SLD (slide).
 

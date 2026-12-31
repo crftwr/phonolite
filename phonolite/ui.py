@@ -249,13 +249,11 @@ class TopView(Widget):
                 p.text(cx, 0, hex2(v), fg, bold=t in heard)
 
     def _side(self, p, a, x, w, top, bottom, glass):
-        """The windows beside the song. With the visualizer the scope is
-        lower, and TRACKS takes what it leaves."""
+        """The windows beside the song."""
         look = GLASS if glass else {}
-        now_h, levels_h = 5.2, 6.6
+        scope_h, now_h, levels_h = 5.2, 5.2, 6.6        # TRACKS takes the rest
         now_y = bottom - now_h
         levels_y = now_y - GAP_Y - levels_h
-        scope_h = 5.2 if glass else levels_y - GAP_Y - top
         ix, iw = x + 1, w - 2           # inside a window
 
         # the master output, as heard now
@@ -266,9 +264,8 @@ class TopView(Widget):
         samples = a.scope_samples(cols * 8)
         p.ctx.draw_polyline(ix, sy, scope_line(samples, cols, iw, sh), Style(fg=CYAN), width=1.5)
 
-        if glass:
-            y = top + scope_h + GAP_Y
-            self._tracks(p, a, x, y, w, levels_y - GAP_Y - y)
+        y = top + scope_h + GAP_Y
+        self._tracks(p, a, x, y, w, levels_y - GAP_Y - y, glass)
 
         p.window(x, levels_y, w, levels_h, "LEVELS", glass=glass, color=DIM)
         lv = a.levels()
@@ -311,9 +308,9 @@ class TopView(Widget):
 
 
     @staticmethod
-    def _tracks(p, a, x, y, w, h):
+    def _tracks(p, a, x, y, w, h, glass):
         """What every track plays, as heard: note, and the effects at work."""
-        p.window(x, y, w, h, "TRACKS", glass=True, color=DIM)
+        p.window(x, y, w, h, "TRACKS", glass=glass, color=DIM)
         half, rows = (w - 2) / 2, TRACKS // 2
         pitch = min(1.3, (h - 1.6) / rows)
         room = max(1, int((half - 12) // 6))        # how many effects fit

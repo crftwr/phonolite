@@ -557,12 +557,12 @@ def test_the_tracks_window_tells_what_is_heard():
                     (67, [("C", 0x40)]), (None, [("C", 0x40)])], told
     e, b, app = setup()
     t = app.t
-    t.visual = "tunnel"
-    b.wallpaper = True
     app.on_event(key("space"))
     for _ in range(40):
         time.sleep(1 / 120)
         t.frame()
+    top, _ = screens(b, app)                                    # with or without the visualizer
+    assert any("TRACKS" in r for r in top) and any("8 T8" in r for r in top), top
     assert t.now.tracks[3].note is not None or t.now.tracks[3].inst is not None
     app.on_event(key("space"))
     time.sleep(0.05)
