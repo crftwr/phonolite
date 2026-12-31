@@ -78,23 +78,83 @@ A song file opens on the SONG screen, so pressing Space (START on the Duo) plays
 
 ## Controls
 
+Everything can be done by touching the bottom screen. The gamepad and the keyboard have shortcuts, and each button on the screen shows its own.
+
+### The bottom screen
+
+A song is built in levels, and the bar at the top shows the way through them:
+
+```
+MENU | SONG 02 › CHAIN 05 › PHRASE 08 › INST 05 | LIVE › | ▶ PLAY
+```
+
+| Level | What it is |
+|---|---|
+| SONG | One column a track; the rows play from top to bottom. Each cell is a chain |
+| CHAIN | Phrases, played one after the other |
+| PHRASE | 16 steps, one bar: notes, velocities, instruments, effects |
+| INST | An instrument, the sound a step is played with |
+
+- **Going in:** touch a value to select it, touch it again to go inside. Touching a name in the bar goes there directly: the numbers in it say where the cursor leads. An empty cell touched again opens the pad that fills it.
+- **Going back:** touch a name further left.
+- **The bar at the bottom** has what is done most on the screen: open or add, NEW, CLEAR, − and + (held, they repeat), UNDO. **MORE** has the rest: copy, cut, paste, clone, big steps, tracks, mute, solo, tempo, octave, REC, FOLLOW and so on.
+- **PICK / DRAW** turns SONG, CHAIN and PHRASE into a touch pad for what the cursor is on, and **LIST** back.
+- **MENU** has SONGS, SAVE, HELP (the levels and all shortcuts), the visualizer and LATENCY.
+- SONG and SONGS scroll with the finger.
+
+| PICK / DRAW on | The pad |
+|---|---|
+| PHRASE: note | A piano roll of the 16 steps: draw notes, touch one to rub it out; the lowest row is OFF |
+| PHRASE: velocity | Bars to draw across the steps that have a note |
+| PHRASE: instrument | Pick a step above, its instrument below |
+| PHRASE: FX1, FX2 | Pick an effect (or ERASE) above, draw its values below |
+| CHAIN: phrase, transpose | Pick a step and its phrase; bars for the transposes |
+| SONG | Pick a track and its chain, for the cursor's row |
+
+INST is always a pad: large sliders, and the instrument sounds when the finger lifts (unless a song plays). One touch, however long the stroke, is one step to undo.
+
+### Playing live
+
+**LIVE** in the top bar changes to four screens for performing, and **EDIT** goes back.
+
+| Screen | What it does |
+|---|---|
+| KEYS | Two octaves of keys. Choose the track above; its instrument comes with it. Lower on a key is louder, and a note lasts as long as the finger is down |
+| DRUMS | A rhythm machine: 16 steps for each drum the song uses (a new song gets a kick, a snare and a hat). Touch a cell high for a loud hit, low for a soft one; slide to paint; touch a hit to take it out. The names on the left play the drums |
+| FX | Five effects on an XY pad: REPEAT, FILTER, CRUSH, GATE and ECHO. They sound while the finger is down; with HOLD they stay, and several can be on together. On the right, choose which tracks go through them |
+| MIX | Volume, mute and solo for each track |
+
+- REPEAT, GATE and ECHO keep to the tempo. REPEAT starts on a step.
+- DRUMS shows the bar that is heard, or the one chosen above the grid. With REC on, KEYS and DRUMS write what is played into the song at the place that is heard, moved to the nearest step.
+- A chain or phrase that another track also uses (the empty one, in many songs) is copied before it is written to, so the other track stays as it is.
+- LOOP ROW keeps the song on its row until it is switched off. TAP sets the tempo from three taps or more.
+- Faders, mutes and effects are not saved with the song.
+- The newest finger counts, so two thumbs can play in turn, but not at once.
+
+### Shortcuts
+
 | Duo (gamepad) | Mac keyboard | Action |
 |---|---|---|
 | D-pad | Arrows | Move the cursor |
 | R1 + D-pad | ⌥ + arrows | Change the value (up/down ±1, left/right ±12/±16) |
-| L1 + left/right | ⇧ + left/right | SONG ⇄ CHAIN ⇄ PHRASE ⇄ INST |
+| L1 + left/right | ⇧ + left/right | The screen before / after in the top bar |
 | L1 + up/down | ⇧ + up/down | Switch tracks; on INST, switch instruments |
 | L1 / R1 alone | — | Switch tracks |
+| L2 alone | , | LIST ⇄ PICK / DRAW |
+| R2 alone | . | EDIT ⇄ LIVE |
+| — | 1 to 8 | SONG, CHAIN, PHRASE, INST, KEYS, DRUMS, FX, MIX |
 | A | Enter | Enter a value or audition it; on a filled cell, go one level down |
 | B | Backspace | Clear |
 | Y | Z | OFF in a phrase; in SONG/CHAIN, create a new item with a free number |
 | X | X | Mute the track |
 | START | Space | Play/stop (PHRASE and INST loop the current phrase) |
-| SELECT | Tab | LATENCY screen |
-| — | a w s e d f t g y h u j k | Piano keys (recorded while REC is on) |
+| SELECT | Tab | MENU (in MENU and MORE: D-pad, A, and B to close) |
+| — | a w s e d f t g y h u j k | Piano keys |
 | L1 + SELECT | ⇧ + Tab, or ⌘B | Sound visualizer behind the top screen: TUNNEL, COLONY, INK, MANDALA, PLATES, off (`ARGS="--visual tunnel"` starts with one) |
 
-Holding a trigger gives the buttons a second set of functions; the bottom screen's last line lists them while it is held. A button not listed does nothing.
+On CHAIN and PHRASE, switching tracks goes to the same place in the song on the next track that has something there.
+
+Held, L2 and R2 give the buttons a second set of functions; the bottom bar shows them meanwhile.
 
 | L2 held: editing | Mac keyboard | Action |
 |---|---|---|
@@ -105,8 +165,6 @@ Holding a trigger gives the buttons a second set of functions; the bottom screen
 | SELECT | ⌘S | Save (`song.phonolite.json` if no file was opened) |
 | START | ⌘O | SONGS screen: choose a song |
 
-On the SONGS screen: A opens the song under the cursor, Y starts a new one, X saves the open song as a numbered copy and goes on in it, B goes back. Edits to the open song are saved before another is opened. It lists the folder of the song that was opened, or `songs/`.
-
 | R2 held: playing | Mac keyboard | Action |
 |---|---|---|
 | A / B | R / V | REC / FOLLOW |
@@ -115,29 +173,21 @@ On the SONGS screen: A opens the song under the cursor, Y starts a new one, X sa
 | left / right | - / = | Octave of the piano keys |
 | START | ⇧Space | Play the song from the SONG cursor's row, on any screen |
 
-REC and the octave act on the piano keys: those of a keyboard, or R2's touch pad.
-
-### Touch pads
-
-While a trigger is held the bottom screen is a touch pad; the buttons above keep working. On a Mac, `,` (L2) and `.` (R2) switch the pads on and off, for the mouse. One touch, however long the stroke, is one step to undo.
-
-| L2 held, on | The pad |
+| On | The buttons |
 |---|---|
-| PHRASE: note | A piano roll of the 16 steps: draw notes, touch one to rub it out; the lowest row is OFF |
-| PHRASE: velocity | Bars to draw across the steps that have a note |
-| PHRASE: instrument | Pick a step above, its instrument below |
-| PHRASE: FX1, FX2 | Pick an effect (or ERASE) above, draw its values below |
-| CHAIN: phrase, transpose | Pick a step and its phrase; bars for the transposes |
-| SONG | Pick a track and its chain, for the cursor's row |
-| INST | Large sliders; the instrument sounds when the finger lifts (unless a song plays) |
+| SONGS | A opens the song, Y starts a new one, X saves the open song as a numbered copy and goes on in it, B goes back |
+| KEYS | D-pad: track and octave; R1 + D-pad: instrument; A: the last note again |
+| DRUMS | D-pad: drum and step; A: hit on/off; B: clear; R1 + D-pad: velocity; Y: play the drum |
+| FX | D-pad left/right: effect; A: on/off; B: all off; Y: HOLD; R1 + D-pad: move the point |
+| MIX | D-pad: track and volume; A or X: mute; Y: solo; B: volume back to 80 |
 
-R2 held gives, on every screen but SONGS, the tracks (touching one also takes the instrument it plays), their mutes (slide over several), octave and instrument, and two octaves of keys. A note lasts as long as the finger is down, is louder the lower on the key it is touched, and follows the finger to the next key. With REC on, on PHRASE, it is recorded. The newest finger counts, so two thumbs can play in turn.
+Edits to the open song are saved before another is opened. SONGS lists the folder of the song that was opened, or `songs/`.
 
 On the INST screen, REVERB is how much of the instrument goes to the room all tracks share, and DETUNE adds a second oscillator a little off the first (pulse, saw and FM), which thickens leads and pads. Songs from before they existed have both at 0.
 
 The top screen's TRACKS window shows what each track plays as it is heard: its note and the effects at work. RET, KIL and DLY show for their step, ARP, CHD and SLD for as long as the note, CUT until the next CUT (it does filter all notes until then).
 
-Tapping the bottom screen moves the cursor there. There are seven effects: ARP (arpeggio), CHD (chord: two more notes, that many semitones up, e.g. 37 for a minor triad), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill) and SLD (slide).
+A step has room for two of seven effects: ARP (arpeggio), CHD (chord: two more notes, that many semitones up, e.g. 37 for a minor triad), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill) and SLD (slide).
 
 ## Architecture: built for sync and responsiveness
 
@@ -148,7 +198,7 @@ Tapping the bottom screen moves the cursor there. There are seven effects: ARP (
  play, audition ─── lock-free SPSC queue ─▶  drained at the start of each callback
                                               (at_frame runs a command on that exact sample)
                                              sequencer (inside the callback, sample-accurate)
-                                             six synth types → mix → DAC
+                                             six synth types → faders → live effects → DAC
  AVSync ◀── step events (stamped with their start frame)
         ◀── clock (seqlock; frame ↔ time mapping smoothed by a DLL)
         ◀── audition records (input time, frame sounded)
@@ -181,7 +231,7 @@ On a Mac, the LATENCY screen shows the figures for the actual device.
 
 1. **A display-synced frame API**: with no animation running, `request_animation_ticks` drops to 10 Hz, and even at full speed it is limited to NSTimer's 60 Hz. For now the app runs its own pump on `call_later`. Frames should be driven at 120 Hz by CVDisplayLink/CADisplayLink (Mac) and Choreographer (Android), and carry their **expected presentation time**, which would make the display latency estimate unnecessary.
 2. **Event timestamps**: from NSEvent.timestamp and KeyEvent.getEventTime. The app currently uses the time the handler was entered, so any delay before that is missing from the measurements.
-3. **Key-up events and analog axes**: L2/R2 travel and stick values are not available, so notes cannot be held only while a button is down, and pressure cannot move a fader. Modifier keys stand in for now.
+3. **Key-up events and analog axes**: L2/R2 travel and stick values are not available, so a button's note cannot last as long as it is held, and pressure cannot move a fader. The touch pads stand in for now.
 4. **Gamepads in the macOS backend**: through GameController.framework, to try controls close to the real device on a Mac.
 5. **Android**: measure the cost of the JSON bridge on the device when drawing two screens at 120 Hz (the emulator draws the top screen at 52-55 of its 60 Hz), and move the Kotlin renderer, now in both XeFM and `android_app/`, into PuiKit.
 6. **Android audio**: output latency is measured with AAudio's `getTimestamp`. Still to do: check it on the device, and pin the audio thread to a performance core.
@@ -195,7 +245,9 @@ On a Mac, the LATENCY screen shows the figures for the actual device.
 - `phonolite/library.py`: the song files the SONGS screen lists
 - `phonolite/sync.py`: sync and latency calculations
 - `phonolite/ui.py`: the widgets for the two screens
-- `phonolite/pads.py`: the touch pads shown while L2 or R2 is held
+- `phonolite/shell.py`: the bars around the bottom screen, MORE, MENU and HELP; the shortcuts shown
+- `phonolite/pads.py`: the touch pads of the edit screens
+- `phonolite/live.py`: KEYS, DRUMS, FX and MIX, and what is set on them
 - `phonolite/now.py`: what each track plays, as heard
 - `phonolite/app.py`: input mapping, frame pump, startup
 - `android_app/`: the Android app (Kotlin shell, build scripts)

@@ -29,7 +29,9 @@ make android       # the APK; then make android-emulator, make android-run (andr
 | `phonolite/sync.py` | `AVSync`: which audio frame is heard when a video frame is seen |
 | `phonolite/app.py` | `Tracker` (state and input actions), `App` (windows, frame pump), `main` |
 | `phonolite/ui.py` | `TopView` (display only) and `BottomView` (editor) |
-| `phonolite/pads.py` | `Pads`: the touch pads the bottom screen becomes while L2 or R2 is held |
+| `phonolite/shell.py` | `Shell`: the bars around the bottom screen, the MORE / MENU / HELP sheets, and `KEYS`, the shortcut shown for each action |
+| `phonolite/pads.py` | `Pads`: the touch pads of the edit screens (PICK / DRAW, INST's sliders) |
+| `phonolite/live.py` | `LivePads`: the KEYS, DRUMS, FX and MIX screens; `Live`: the effects and faders set there |
 | `phonolite/now.py` | `NowPlaying`: each track's note and effects as heard; follows `trigger_step` in the engine, so change both together |
 | `phonolite/visual.py` | The sound visualizer behind the top screen: what its pictures are told each frame |
 | `phonolite/scenes.py` | Its pictures: a PuiKit render graph each, all fed by the same block (`FRAME`) |
@@ -46,6 +48,8 @@ make android       # the APK; then make android-emulator, make android-run (andr
 ## Things to keep in step
 
 - The structs, constants, command numbers and function signatures in `phono_engine.h` are repeated by hand in `phonolite/engine.py`. A mismatch corrupts data silently, so change both together.
+- Everything must be reachable by touch: a new `Tracker.on_*` action needs a button in `shell.py`, and its shortcut both in `app.logical` and in `shell.KEYS` (`test_everything_is_a_touch_away` compares them).
+- The note lengths of REPEAT, GATE and ECHO are `*_STEPS` in `phono_engine.c` and named in `live.FX_AXES`.
 - `PhonoView.kt` draws only the PuiKit ops Phonolite uses. A widget that draws others logs `op not drawn` on Android; add the op there.
 - On Android a shader comes only from the bundle `android_app/make_shader_bundle.py` makes from `scenes.SCENES`; a graph kept elsewhere must be compiled there too. Shader function names must not be Metal's (`level` is). `SceneLayer.kt` draws only when a parameter changes, so a graph's built-in `time` stays 0.
 - `songs/*.json` is generated. Edit `songs/make_songs.py` and rerun it with `.venv/bin/python` instead of editing the JSON.

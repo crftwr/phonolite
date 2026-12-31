@@ -29,7 +29,11 @@ INST_TYPES = ("PULSE", "SAW", "FM", "KICK", "SNARE", "HAT")
 INST_PARAMS = ("volume", "attack", "decay", "sustain", "release", "cutoff", "reso", "p1", "p2", "pan",
                "detune", "reverb")
 
-CMD_PLAY_SONG, CMD_PLAY_PHRASE, CMD_STOP, CMD_TEMPO, CMD_NOTE_ON, CMD_NOTE_OFF, CMD_MUTE = range(1, 8)
+(CMD_PLAY_SONG, CMD_PLAY_PHRASE, CMD_STOP, CMD_TEMPO, CMD_NOTE_ON, CMD_NOTE_OFF, CMD_MUTE,
+ CMD_FX, CMD_FX_MASK, CMD_LOOP_ROW) = range(1, 11)
+
+#: The performance effects, as FXB_* numbers them: the order they come in.
+LIVE_FX = ("REPEAT", "FILTER", "CRUSH", "GATE", "ECHO")
 
 #: Effect commands: the letter the engine reads, and the three letters shown.
 FX = {"A": "ARP", "R": "RET", "C": "CUT", "D": "DLY", "K": "KIL", "S": "SLD", "H": "CHD"}
@@ -221,6 +225,17 @@ class Engine:
 
     def mute(self, track: int, muted: bool) -> None:
         self._send(CMD_MUTE, track, int(muted))
+
+    def live_fx(self, which: str, on: bool, x: float, y: float) -> None:
+        """A performance effect on or off, with x and y in 0..1."""
+        self._send(CMD_FX, LIVE_FX.index(which) | int(on) << 8, int(x * 65535), int(y * 65535))
+
+    def fx_mask(self, tracks) -> None:
+        """The tracks that go through the performance effects."""
+        self._send(CMD_FX_MASK, sum(1 << t for t in tracks))
+
+    def loop_row(self, on: bool) -> None:
+        self._send(CMD_LOOP_ROW, int(on))
 
     # --- tables ---------------------------------------------------------------
 

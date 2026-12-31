@@ -1,7 +1,6 @@
-"""The touch pads the bottom screen turns into while a trigger is held.
-
-L2 (editing): the values of what the cursor is on, to draw or pick with a
-finger. R2 (playing): the tracks, their mutes and a keyboard.
+"""The touch pads of the bottom screen: the other view of the edit screens (PICK
+and DRAW: the values of what the cursor is on, to set with a finger), the
+instrument's sliders, and the LIVE screens (their half is in live.py).
 
 Where a pad's zones are is worked out once, in zones(), for the drawing and for
 the finger alike. A zone keeps the finger that came down on it, also when it
@@ -12,9 +11,10 @@ from __future__ import annotations
 
 import math
 
+from .live import LivePads, drum_lanes
 from .engine import CHAINS, FX, FX_ORDER, INST_TYPES, NOTE_NONE, NOTE_OFF, PHRASES, STEPS, TRACKS
 from .model import Instrument, Step, hex2, inst_fields, note_name
-from .ui import AMBER, BEATBG, BG, CAP, CYAN, DIM, EDGE, FAINT, GREEN, PLAYBG, RED, TEXT, WELL
+from .ui import ACT_H, AMBER, BEATBG, BG, CAP, CYAN, DIM, EDGE, FAINT, GREEN, LIVE, PLAYBG, RED, TEXT, TOP_Y, WELL
 
 PLAYABLE = 31               # the instruments but the last, the calibration click
 WHITE = (0, 2, 4, 5, 7, 9, 11)
@@ -44,7 +44,7 @@ def semitone(white: int) -> int:
     return white // 7 * 12 + WHITE[white % 7]
 
 
-class Pads:
+class Pads(LivePads):
     def __init__(self, tracker):
         self.t = tracker
         self.size = (64.0, 24.0)            # the bottom screen, as last drawn
@@ -54,37 +54,39 @@ class Pads:
         self._grab: tuple | None = None     # (the pad, the zone) the finger is on
         self._last: tuple | None = None     # where it was: (column, value) or what it did
         self._erase = False
+        self._init_live()
 
     def which(self) -> str | None:
         """The pad shown now, None for the plain screen."""
         t = self.t
-        held = t.layer or t.pinned
-        if not held or t.screen == "SONGS":
+        if t.screen in LIVE:
+            return {"FX": "fxpad"}.get(t.screen, t.screen.lower())
+        if t.screen == "INST":
+            return "sliders"
+        if t.view != "draw":
             return None
-        if held == "r2":
-            return "play"
         if t.screen == "PHRASE":
             return ("roll", "vel", "insts", "fx", "fx", "fx", "fx")[t.phrase_col]
         if t.screen == "CHAIN":
             return ("phrases", "transpose")[t.chain_col]
-        return {"SONG": "chains", "INST": "sliders"}.get(t.screen)
+        return "chains" if t.screen == "SONG" else None
 
     def zones(self, pad: str) -> dict[str, tuple[float, float, float, float]]:
         """Each zone's x, y, w, h."""
         w, h = self.size
-        x, wide, end = 0.9, w - 1.8, h - 1.5
-        strip = (x, 1.5, wide, 1.9)
-        rest = (x, 3.7, wide, end - 3.7)
-        lane = (x + 4, 3.7, wide - 4, end - 3.7)
+        x, wide, top, end = 0.9, w - 1.8, TOP_Y + 1.4, h - ACT_H - 0.6
+        low = top + 2.2
+        strip = (x, top, wide, 1.9)
+        rest = (x, low, wide, end - low)
+        lane = (x + 4, low, wide - 4, end - low)
         return {
-            "play": {"tracks": (x, 1.5, wide, 2.4), "mutes": (x, 4.1, wide, 1.9), "tune": (x, 6.3, wide, 1.9),
-                     "keys": (x, 8.5, wide, end - 8.5)},
+            **self.live_zones(x, top, wide, end),
             "roll": {"octave": strip, "roll": lane},
-            "vel": {"bars": (x, 1.5, wide, end - 1.5)},
-            "transpose": {"bars": (x, 1.5, wide, end - 1.5)},
+            "vel": {"bars": (x, top, wide, end - top)},
+            "transpose": {"bars": (x, top, wide, end - top)},
             "fx": {"brush": strip, "bars": rest},
             "insts": {"steps": strip, "grid": rest},
-            "phrases": {"page": (w - 13, 0.15, 12, 1.1), "steps": strip, "grid": rest},
+            "phrases": {"page": (w - 13, TOP_Y + 0.1, 12, 1.05), "steps": strip, "grid": rest},
             "chains": {"steps": strip, "grid": rest},
             "sliders": {"type": strip, "sliders": rest},
         }[pad]
@@ -97,6 +99,7 @@ class Pads:
         for name, (zx, zy, zw, zh) in self.zones(pad).items():
             if zx <= x < zx + zw and zy <= y < zy + zh:
                 self._grab, self._last = (pad, name), None
+                self._own = None
                 self.t.song.mark()          # one touch is one step to undo
                 self._at(x, y, t_in, True)
                 return
@@ -118,6 +121,8 @@ class Pads:
         t = self.t
         if name == "keys":
             t.let_go(t_in)
+        elif name == "xy":
+            self._end_xy()
         elif name == "sliders" and not t.sync.clock.playing:
             t.audition(Step(t.last_note, 0x7F, t.inst), t_in)      # hear what it became
         t.song.mark()
@@ -136,12 +141,12 @@ class Pads:
         new, self._last = what != self._last, what
         return new
 
-    # play
+    # tracks, on KEYS and MIX
 
     def _touch_tracks(self, pad, u, v, t_in, first):
         t, track = self.t, int(u * TRACKS)
         if self._once(track):
-            t.track = self._seen["play"] = track
+            t.track = self._seen["keys"] = track
             self._take_inst()
 
     def _touch_mutes(self, pad, u, v, t_in, first):
@@ -157,7 +162,7 @@ class Pads:
             if part == 0:
                 t.octave = max(0, min(7, min(7, t.octave) + d))
             else:
-                t.last_inst = (min(t.last_inst, PLAYABLE - 1) + d) % PLAYABLE
+                self.change_inst(d)
 
     def _touch_keys(self, pad, u, v, t_in, first):
         key, deep = key_at(u, v)
@@ -256,12 +261,14 @@ class Pads:
         """Fit a pad to where it comes up, once for each place, so that what
         is chosen on it since stays."""
         t = self.t
-        where = {"play": t.track, "roll": t.phrase, "fx": (t.phrase, self._fx_col())}.get(pad)
+        where = {"keys": t.track, "drums": id(t.song), "roll": t.phrase, "fx": (t.phrase, self._fx_col())}.get(pad)
         if where is None or self._seen.get(pad) == where:
             return
         self._seen[pad] = where
-        if pad == "play":
+        if pad == "keys":
             self._take_inst()
+        elif pad == "drums":
+            self.find_lanes()
         elif pad == "fx":
             f = t.song.phrases[t.phrase][t.phrase_step].fx[self._fx_col()]
             self.brush = f[0] if f else t.last_fx[0]
@@ -269,6 +276,18 @@ class Pads:
             tones = [st.note for st in t.song.phrases[t.phrase] if st.note not in (NOTE_NONE, NOTE_OFF)]
             if tones:
                 t.octave = max(range(9), key=lambda o: (sum(0 <= k - (o + 1) * 12 <= 12 for k in tones), o == t.octave))
+
+    def find_lanes(self) -> None:
+        """The rhythm machine's lanes, as the song is now."""
+        self.lanes = drum_lanes(self.t.song)
+        self.lane = next((i for i, x in enumerate(self.lanes) if x[0] == self.t.track), 0)
+        self.came_with = self.t.track
+        if self.lanes:
+            self.t.track = self.lanes[self.lane][0]
+
+    def change_inst(self, d: int) -> None:
+        t = self.t
+        t.last_inst = (min(t.last_inst, PLAYABLE - 1) + d) % PLAYABLE
 
     def _take_inst(self) -> None:
         """Play what the track plays."""
@@ -347,20 +366,22 @@ class Pads:
 
     def draw(self, view, p) -> None:
         pad = self.which()
-        self.size = (p.w, p.h)
         self.arrive(pad)
         t = self.t
-        track = f"T{t.track + 1} {t.song.track_names[t.track]}"
+        track = t.track_label()
         title, sub = {
-            "play": ("PLAY", track),
-            "roll": (f"NOTES · PHRASE {t.phrase:02X}", "draw; touch a note to rub it out"),
+            "keys": ("KEYS", f"{track} · lower on a key is louder"),
+            "drums": ("DRUMS", f"row {self.place(t.track)[0]:02X} · touch a step to put a hit, again to take it out"),
+            "fxpad": ("FX", "hold a finger on the pad"),
+            "mix": ("MIX", "volume, mute, solo"),
+            "roll": (f"NOTES · PHRASE {t.phrase:02X}", f"{track} · draw; touch a note to rub it out"),
             "vel": (f"VELOCITY · PHRASE {t.phrase:02X}", "draw over the notes"),
             "fx": (f"FX{self._fx_col() + 1} · PHRASE {t.phrase:02X}", "pick an effect, draw its values"),
             "insts": (f"INSTRUMENT · PHRASE {t.phrase:02X}", f"step {t.phrase_step:X}"),
-            "phrases": (f"PHRASE · CHAIN {t.chain:02X}", f"step {t.chain_step:X}"),
+            "phrases": (f"CHAIN {t.chain:02X}", f"pick the phrase for step {t.chain_step:X}"),
             "transpose": (f"TRANSPOSE · CHAIN {t.chain:02X}", "semitones"),
-            "chains": (f"CHAIN · ROW {t.song_row:02X}", track),
-            "sliders": (f"INST {t.inst:02X}", t.song.insts[t.inst].name),
+            "chains": (f"SONG · ROW {t.song_row:02X}", f"pick the chain for {track}"),
+            "sliders": (f"INST {t.inst:02X}", f"{t.song.insts[t.inst].name} · the sound a step plays"),
         }[pad]
         view.window(p, t, title, sub)
         for name, zone in self.zones(pad).items():
@@ -410,7 +431,7 @@ class Pads:
             p.label(x0 + (half - p.label_width(text)) / 2, y + h / 2 - 0.5, text, CYAN)
 
     def _draw_keys(self, p, pad, x, y, w, h):
-        cw, down = w / WHITES, self._last if self._grab == ("play", "keys") else None
+        cw, down = w / WHITES, self._last if self._grab == ("keys", "keys") else None
         for i in range(WHITES):
             on = semitone(i) == down
             p.pill(x + i * cw + 0.08, y, cw - 0.16, h, AMBER if on else IVORY, 5.0)
@@ -515,7 +536,8 @@ class Pads:
     def _draw_type(self, p, pad, x, y, w, h):
         cw = w / len(INST_TYPES)
         for i, name in enumerate(INST_TYPES):
-            self._button(p, x + i * cw, y, cw, h, name, on=i == self.t.song.insts[self.t.inst].type)
+            self._button(p, x + i * cw, y, cw, h, name, on=i == self.t.song.insts[self.t.inst].type,
+                         fill=EDGE if self.t.inst_row == 0 else CAP)
 
     def _draw_sliders(self, p, pad, x, y, w, h):
         t = self.t

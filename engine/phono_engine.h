@@ -47,7 +47,17 @@ enum {
     CMD_NOTE_ON,         /* a = track, b = note, c = vel | inst << 8 */
     CMD_NOTE_OFF,        /* a = track */
     CMD_MUTE,            /* a = track, b = 0/1 */
+    CMD_FX,              /* a = effect (FXB_*) | on << 8, b, c = its x and y, 0..65535 */
+    CMD_FX_MASK,         /* a = the tracks that go through the effects, a bit each */
+    CMD_LOOP_ROW,        /* a = 0/1: stay on the song row, once its chain has ended */
 };
+
+/* The performance effects, on the sum of the tracks in the mask, in this order.
+ * x and y: REPEAT which note length (REPEAT_STEPS) and how much each repeat
+ * fades; FILTER low-pass left of the middle, high-pass right of it, and the
+ * resonance; CRUSH fewer samples, fewer bits; GATE which length (GATE_STEPS)
+ * and how short it opens; ECHO which length (ECHO_STEPS) and the feedback. */
+enum { FXB_REPEAT, FXB_FILTER, FXB_CRUSH, FXB_GATE, FXB_ECHO, FXB_COUNT };
 
 typedef struct {
     uint32_t type;

@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from phonolite.engine import INST_PARAMS, TICKS, Engine  # noqa: E402
+from phonolite.engine import INST_PARAMS, LIVE_FX, TICKS, Engine  # noqa: E402
 from phonolite.model import Instrument, Song, Step, demo_song  # noqa: E402
 from phonolite.sync import AVSync  # noqa: E402
 
@@ -142,6 +142,107 @@ def test_a_cut_does_not_outlast_the_playing():
         return out
     clear, cut, after = play(1), play(0), play(1)
     assert cut < 0.3 * clear and abs(after - clear) < 0.05 * clear, (clear, cut, after)
+    e.close()
+
+
+def _tone_through(fx=None, x=0.0, y=0.0, release=0.0, inst=None, mask=range(8), seconds=1.0):
+    """A saw on track 0, a note a beat at 120 BPM, through one performance effect:
+    the left channel."""
+    e = Engine(period=128, periods=2, sample_rate=SR)
+    s = Song(e)
+    s.insts[0] = inst or Instrument("SAW", 1, [0.3, 0.001, 0.05, 0.0, 0.01, 1.0, 0.0, 0.5, 0.0, 0.0])
+    for i in range(0, 16, 4):
+        s.phrases[0][i] = Step(48, 0x7F, 0)
+    s.bpm = 120.0
+    s.push_all()
+    e.fx_mask(mask)
+    if fx:
+        e.live_fx(fx, True, x, y)
+    e.play_phrase(0, 0)
+    out = array("f")
+    for i in range(int(seconds * SR / 480)):
+        if fx and release and i == int(release * 100):
+            e.live_fx(fx, False, x, y)
+        out.extend(array("f", e.render(480)))
+    e.close()
+    return out[::2]
+
+
+def test_performance_effects():
+    long = Instrument("SAW", 1, [0.3, 0.001, 0.3, 1.0, 0.01, 1.0, 0.0, 0.5, 0.0, 0.0])
+    dry, steady = _tone_through(), _tone_through(inst=long)
+    beat, step = SR // 2, SR // 8
+    # filter: nothing in the middle, dark on the left, thin on the right
+    mid, low, high = (_rms(_tone_through("FILTER", x, 0.0, inst=long)) for x in (0.5, 0.0, 1.0))
+    assert abs(mid - _rms(steady)) < 0.1 * _rms(steady) and low < 0.6 * mid and high < 0.2 * mid, (mid, low, high)
+    # gate: each step open, then shut
+    gated = _tone_through("GATE", 0.6, 0.5, inst=long)              # a step long
+    for k in range(1, 7):
+        part = gated[k * step:(k + 1) * step]
+        assert _rms(part[step // 8:step // 3]) > 20 * _rms(part[step * 3 // 4:step * 15 // 16]), k
+    # repeat: a slice of two steps, over and over
+    again = _tone_through("REPEAT", 0.4, 0.0)
+    assert _rms(again[2 * step:2 * step + 2000]) > 0.5 * _rms(dry[:2000]) > 20 * _rms(dry[2 * step:2 * step + 2000])
+    assert max(abs(a - b) for a, b in zip(again[2 * step + 900:4 * step], again[4 * step + 900:6 * step])) < 1e-3
+    # echo: sounds between the notes, and rings on once let go
+    wet = _tone_through("ECHO", 0.3, 0.5)
+    assert _rms(wet[2 * step:3 * step]) > 0.05 * _rms(wet[:step]) and _rms(dry[2 * step:3 * step]) < 1e-3
+    tail = _tone_through("ECHO", 0.3, 0.5, release=0.1, seconds=8.0)
+    assert _rms(tail[2 * step:3 * step]) > 0.003
+    plain = _tone_through(seconds=8.0)
+    assert max(abs(a - b) for a, b in zip(tail[-beat:], plain[-beat:])) < 2e-3
+    assert _tone_through("CRUSH", 0.6, 0.6) != dry
+    # a track out of the mask does not go through
+    assert max(abs(a - b) for a, b in zip(_tone_through("FILTER", 0.0, 0.0, mask=range(1, 8))[4000:], dry[4000:])) < 1e-4
+    # let go, all of it is as it was
+    after = _tone_through("CRUSH", 0.6, 0.6, release=0.1)
+    assert max(abs(a - b) for a, b in zip(after[beat:], dry[beat:])) < 1e-6
+
+
+def test_effects_stay_in_bounds():
+    e, _ = offline()
+    e.play_song(2)
+    for name in LIVE_FX:
+        for x, y in ((0, 0), (1, 1), (0.02, 1), (0.98, 1)):
+            e.live_fx(name, True, x, y)
+            assert all(abs(v) <= 1.0 for v in e.render(9600)), (name, x, y)
+    for i in range(400):                        # all at once, moved all the time
+        e.live_fx(LIVE_FX[i % 5], i % 7 != 0, i % 11 / 10, i % 13 / 12)
+        assert all(abs(v) <= 1.0 for v in e.render(256)), i
+    e.close()
+
+
+def test_a_row_loops_until_let_go():
+    e, song = offline()
+    song.set_tempo(400)
+    e.loop_row(True)
+    e.play_song(1)
+    def rows(seconds):
+        e.render(int(SR * seconds))
+        return [s.song_row for s in e.poll_steps() if s.track == 0]
+    assert set(rows(6)) == {1}                  # its chains are 2.4 s long
+    e.loop_row(False)
+    assert 2 in rows(4)
+    e.close()
+
+
+def test_faders_and_mutes_do_not_click():
+    e = Engine(period=128, periods=2, sample_rate=SR)
+    s = Song(e)
+    s.insts[0] = Instrument("SINE", 2, [0.4, 0.001, 0.3, 1.0, 0.01, 1.0, 0.0, 1.0, 0.0, 0.0])
+    s.phrases[0][0] = Step(45, 0x7F, 0)
+    s.bpm = 60.0
+    s.push_all()
+    e.play_phrase(0, 0)
+    out = array("f", e.render(9600))
+    steepest = max(abs(a - b) for a, b in zip(out[2000::2], out[2002::2]))
+    for do in (lambda: e.set_track(0, 0.1, 0.0), lambda: e.mute(0, True), lambda: e.mute(0, False), lambda: e.set_track(0, 1.0, 0.0)):
+        do()
+        out = array("f", e.render(4800))
+        assert max(abs(a - b) for a, b in zip(out[::2], out[2::2])) < 2 * steepest
+    e.mute(0, True)
+    e.render(9600)
+    assert max(map(abs, e.render(4800))) < 1e-6
     e.close()
 
 

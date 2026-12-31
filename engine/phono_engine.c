@@ -29,6 +29,7 @@
 #define RV_LINES 4
 #define RV_MAX 16384        /* the longest line, 45 ms, up to 192 kHz */
 #define RV_PRE 4096         /* before the first echo: 15 ms, the same */
+#define FXB_MAX 131072      /* the echo's and the repeat's memory, a power of two: 2.7 s at 48 kHz */
 
 /* --- data the UI edits ------------------------------------------------------ */
 
@@ -69,6 +70,7 @@ typedef struct {
     uint32_t rng;
     float peak;
     int muted;
+    float gain;         /* the fader and the mute, on their way to where they are set */
 } Track;
 
 /* One room for all tracks: a feedback delay network, its lines a few prime-ish
@@ -79,6 +81,37 @@ typedef struct {
     int len[RV_LINES], at[RV_LINES], pre_len, pre_at;
     float gain[RV_LINES], soft;
 } Reverb;
+
+/* The performance effects (FXB_*). */
+typedef struct {
+    int on;
+    float tx, ty;       /* where the finger is */
+    float x, y, wet;    /* on the way there */
+} FxCtl;
+
+typedef struct {
+    FxCtl c[FXB_COUNT];
+    int mask;
+    float send[PHONO_TRACKS];
+    double beat;        /* in steps; whole on each step */
+    float follow, ramp;         /* per frame: x and y towards tx, ty; wet */
+    /* repeat: always recording, so that a slice can start on the step just past */
+    float rep[2][FXB_MAX], rep_last[2], rep_click[2], rep_gain;
+    uint32_t rep_w, rep_start, rep_n, since_step;
+    int rep_state, rep_p, rep_turn;     /* state: 0 off, 1 waits for the step, 2 on */
+    /* filter */
+    float ic1[2], ic2[2], g, k;
+    int coef_in;
+    /* crush */
+    float held[2], held_for;
+    /* gate */
+    float open;
+    /* echo */
+    float echo[2][FXB_MAX], echo_low[2];
+    uint32_t echo_w, echo_quiet;
+    double echo_d;
+    int echo_on;        /* also while it rings on */
+} FxBus;
 
 struct PhonoEngine {
     ma_device device;
@@ -98,6 +131,8 @@ struct PhonoEngine {
     /* audio-thread state */
     Track tr[PHONO_TRACKS];
     Reverb rv;
+    FxBus fx;
+    int loop_row;
     int playing;        /* 0, 1 song, 2 phrase */
     int loop_track, loop_phrase;
     int entered_row;    /* a track moved to this song row during the step, or -1 */
@@ -259,7 +294,9 @@ static void advance(PhonoEngine *e, Track *t, int ti) {
         return;
     }
     int row = t->song_row + 1;
-    if (row >= PHONO_SONG_ROWS || atomic_load_explicit(&e->song[row][ti], memory_order_relaxed) == PHONO_EMPTY)
+    if (e->loop_row)
+        row = t->song_row;
+    else if (row >= PHONO_SONG_ROWS || atomic_load_explicit(&e->song[row][ti], memory_order_relaxed) == PHONO_EMPTY)
         row = block_start(e, ti, t->song_row);
     t->song_row = row;
     e->entered_row = row;
@@ -339,6 +376,7 @@ static void play_song(PhonoEngine *e, int row) {
         t->chain_step = t->active && first_chain_step(e, ch) > 0 ? first_chain_step(e, ch) : 0;
     }
     e->tick = 0; e->tick_acc = 0.0;
+    e->fx.beat = 0.0; e->fx.since_step = 0;
     step_tracks(e);
 }
 
@@ -349,6 +387,7 @@ static void play_phrase(PhonoEngine *e, int track, int ph) {
         e->tr[ti].phrase_step = 0; e->tr[ti].delay_tick = 0;
     }
     e->tick = 0; e->tick_acc = 0.0;
+    e->fx.beat = 0.0; e->fx.since_step = 0;
     step_tracks(e);
 }
 
@@ -367,6 +406,28 @@ static void set_tempo(PhonoEngine *e, double bpm) {
 /* CUT holds until the next CUT, but not into what is played next. */
 static void forget_cuts(PhonoEngine *e) {
     for (int ti = 0; ti < PHONO_TRACKS; ti++) e->tr[ti].cutoff_override = -1.0f;
+}
+
+static void fx_set(PhonoEngine *e, int which, int on, float x, float y) {
+    if (which < 0 || which >= FXB_COUNT) return;
+    FxBus *b = &e->fx;
+    FxCtl *c = &b->c[which];
+    c->tx = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x;
+    c->ty = y < 0.0f ? 0.0f : y > 1.0f ? 1.0f : y;
+    if (on && !c->on) {
+        if (c->wet <= 0.0f) { c->x = c->tx; c->y = c->ty; }
+        if (which == FXB_REPEAT) {
+            /* From the step just past, when the finger was a little late for
+             * it, or else from the next one. */
+            double step = e->tick_len * PHONO_TICKS;
+            int late = !e->playing ? 0 : b->since_step < 0.4 * step ? (int)b->since_step : -1;
+            b->rep_state = late < 0 ? 1 : 2;
+            if (late < 0) late = 0;
+            b->rep_start = b->rep_w - (uint32_t)late;
+            b->rep_n = (uint32_t)late; b->rep_p = late; b->rep_turn = 0; b->rep_gain = 1.0f;
+        }
+    }
+    c->on = on;
 }
 
 static void run_cmd(PhonoEngine *e, const PhonoCmd *c) {
@@ -390,6 +451,9 @@ static void run_cmd(PhonoEngine *e, const PhonoCmd *c) {
     }
     case CMD_NOTE_OFF: note_release(&e->tr[c->a & 7]); break;
     case CMD_MUTE: e->tr[c->a & 7].muted = c->b != 0; break;
+    case CMD_FX: fx_set(e, c->a & 0xff, (c->a >> 8) & 1, c->b / 65535.0f, c->c / 65535.0f); break;
+    case CMD_FX_MASK: e->fx.mask = c->a & 0xff; break;
+    case CMD_LOOP_ROW: e->loop_row = c->a != 0; break;
     default: break;
     }
 }
@@ -566,6 +630,156 @@ static inline void reverb(Reverb *r, float *l, float *rt) {
     *l = 0.6f * (o[0] + o[2]); *rt = 0.6f * (o[1] + o[3]);
 }
 
+/* --- the performance effects -------------------------------------------------- */
+
+/* Lengths in steps, from the left of the pad to its right. phonolite/live.py
+ * names them: change both together. */
+static const float REPEAT_STEPS[6] = {4.0f, 3.0f, 2.0f, 1.0f, 0.5f, 0.25f};
+static const float GATE_STEPS[6] = {4.0f, 2.0f, 4.0f / 3.0f, 1.0f, 2.0f / 3.0f, 0.5f};
+static const float ECHO_STEPS[5] = {1.0f, 2.0f, 3.0f, 4.0f, 6.0f};
+
+static void fx_init(PhonoEngine *e) {
+    FxBus *b = &e->fx;
+    memset(b, 0, sizeof *b);            /* also has the pages there before the callback needs them */
+    b->mask = 0xff;
+    for (int ti = 0; ti < PHONO_TRACKS; ti++) b->send[ti] = 1.0f;
+    b->follow = (float)(1.0 - exp(-1.0 / (0.012 * e->sr)));
+    b->ramp = (float)(1.0 / (0.005 * e->sr));
+    b->open = 1.0f;
+}
+
+static inline float pick(const float *of, int n, float x) {
+    int i = (int)(x * n);
+    return of[i < 0 ? 0 : i >= n ? n - 1 : i];
+}
+
+/* v: left and right, changed in place. */
+static inline void bus_fx(PhonoEngine *e, float *v) {
+    FxBus *b = &e->fx;
+    double step = e->tick_len * PHONO_TICKS;        /* in frames */
+    for (int i = 0; i < FXB_COUNT; i++) {
+        FxCtl *c = &b->c[i];
+        c->wet += c->on ? b->ramp : -b->ramp;
+        if (c->wet < 0.0f) c->wet = 0.0f;
+        if (c->wet > 1.0f) c->wet = 1.0f;
+        if (c->wet > 0.0f) {
+            c->x += (c->tx - c->x) * b->follow;
+            c->y += (c->ty - c->y) * b->follow;
+        }
+    }
+
+    /* repeat */
+    FxCtl *c = &b->c[FXB_REPEAT];
+    if (b->rep_state == 1 && b->since_step == 0) {
+        b->rep_state = 2; b->rep_start = b->rep_w; b->rep_n = 0; b->rep_p = 0;
+    }
+    if (b->rep_state == 2 && c->wet <= 0.0f && !c->on) b->rep_state = 0;
+    if (b->rep_state != 2 || b->rep_n < FXB_MAX) {
+        for (int k = 0; k < 2; k++) b->rep[k][b->rep_w & (FXB_MAX - 1)] = v[k];
+        b->rep_w++; b->rep_n++;
+    }
+    if (b->rep_state == 2) {
+        int len = (int)(pick(REPEAT_STEPS, 6, c->tx) * step), jump = 0;
+        if (len > FXB_MAX) len = FXB_MAX;
+        if (b->rep_p >= len) {
+            b->rep_p = 0; b->rep_turn = 1; jump = 1;
+            b->rep_gain *= 1.0f - 0.5f * c->ty;
+        }
+        for (int k = 0; k < 2; k++) {
+            float r = b->rep_turn ? b->rep[k][(b->rep_start + (uint32_t)b->rep_p) & (FXB_MAX - 1)] * b->rep_gain : v[k];
+            if (jump) b->rep_click[k] = b->rep_last[k] - r;     /* no click where it starts over */
+            r += b->rep_click[k];
+            b->rep_click[k] = fabsf(b->rep_click[k]) < 1e-6f ? 0.0f : b->rep_click[k] * 0.985f;
+            b->rep_last[k] = r;
+            v[k] += c->wet * (r - v[k]);
+        }
+        b->rep_p++;
+    }
+
+    /* filter: the left half closes a low-pass, the right half a high-pass */
+    c = &b->c[FXB_FILTER];
+    if (c->wet > 0.0f) {
+        float side = 2.0f * c->x - 1.0f, t = (fabsf(side) - 0.03f) / 0.97f;
+        if (t < 0.0f) t = 0.0f;
+        if (--b->coef_in < 0) {
+            b->coef_in = 7;
+            double fc = side < 0.0f ? 18000.0 * pow(90.0 / 18000.0, t) : 25.0 * pow(7000.0 / 25.0, t);
+            if (fc > e->sr * 0.45) fc = e->sr * 0.45;
+            b->g = (float)tan(3.14159265358979323846 * fc / e->sr);
+            b->k = 1.4f - 1.22f * c->y;
+        }
+        float g = b->g, q = b->k, a1 = 1.0f / (1.0f + g * (g + q)), a2 = g * a1, a3 = g * a2;
+        for (int k = 0; k < 2; k++) {
+            float v3 = v[k] - b->ic2[k];
+            float v1 = a1 * b->ic1[k] + a2 * v3, v2 = b->ic2[k] + a2 * b->ic1[k] + a3 * v3;
+            b->ic1[k] = 2.0f * v1 - b->ic1[k] + 1e-15f;
+            b->ic2[k] = 2.0f * v2 - b->ic2[k] + 1e-15f;
+            float o = side < 0.0f ? v2 : v[k] - q * v1 - v2;
+            v[k] += c->wet * (o - v[k]);
+        }
+    } else {
+        b->ic1[0] = b->ic1[1] = b->ic2[0] = b->ic2[1] = 0.0f;
+        b->coef_in = 0;
+    }
+
+    /* crush: every sample held for a while, in coarser and coarser steps */
+    c = &b->c[FXB_CRUSH];
+    if (c->wet > 0.0f) {
+        b->held_for -= 1.0f;
+        if (b->held_for <= 0.0f) {
+            b->held_for += 1.0f + c->x * c->x * 40.0f * (float)(e->sr / 48000.0);
+            float levels = exp2f(11.0f - 9.0f * c->y);
+            for (int k = 0; k < 2; k++) b->held[k] = floorf(v[k] * levels + 0.5f) / levels;
+        }
+        for (int k = 0; k < 2; k++) v[k] += c->wet * (b->held[k] - v[k]);
+    } else {
+        b->held_for = 0.0f;
+    }
+
+    /* gate: chopped in time */
+    c = &b->c[FXB_GATE];
+    if (c->wet > 0.0f) {
+        double len = pick(GATE_STEPS, 6, c->tx);
+        float want = fmod(b->beat, len) / len < 0.85 - 0.7 * c->y ? 1.0f : 0.0f;
+        b->open += (want - b->open) * 0.015f;
+        float g = 1.0f - c->wet * (1.0f - b->open);
+        v[0] *= g; v[1] *= g;
+    } else {
+        b->open = 1.0f;
+    }
+
+    /* echo: let go, it rings on */
+    c = &b->c[FXB_ECHO];
+    if (c->on || b->echo_on) {
+        double want = pick(ECHO_STEPS, 5, c->tx) * step;
+        if (want > FXB_MAX - 4) want = FXB_MAX - 4;
+        if (!b->echo_on) { b->echo_on = 1; b->echo_d = want; }
+        b->echo_d += (want - b->echo_d) * 0.0004;
+        float back = (0.25f + 0.62f * c->y) * (c->on ? 1.0f : 0.85f);
+        uint32_t whole = (uint32_t)b->echo_d;
+        float part = (float)(b->echo_d - whole), loud = 0.0f;
+        for (int k = 0; k < 2; k++) {
+            float *m = b->echo[k];
+            float o = m[(b->echo_w - whole) & (FXB_MAX - 1)] * (1.0f - part)
+                    + m[(b->echo_w - whole - 1) & (FXB_MAX - 1)] * part;
+            b->echo_low[k] += 0.45f * (o - b->echo_low[k]);     /* each turn a little duller */
+            float in = v[k] * c->wet + b->echo_low[k] * back;
+            m[b->echo_w & (FXB_MAX - 1)] = tanhf(in);
+            v[k] += 0.65f * o;
+            loud += fabsf(o) + fabsf(in);
+        }
+        b->echo_w++;
+        b->echo_quiet = loud > 1e-4f || c->on ? 0 : b->echo_quiet + 1;
+        if (b->echo_quiet > whole + 1) {        /* nothing left in what it still reads */
+            memset(b->echo_low, 0, sizeof b->echo_low);
+            b->echo_on = 0;
+            b->echo_quiet = 0;
+        }
+    }
+    b->beat += 1.0 / step;
+    b->since_step++;
+}
+
 /* --- the callback ----------------------------------------------------------- */
 
 static void drain_commands(PhonoEngine *e, uint64_t buf_end) {
@@ -599,33 +813,49 @@ static void process(PhonoEngine *e, float *out, uint32_t frames) {
         if (e->playing) {
             if (e->tick_acc >= e->tick_len) {
                 e->tick_acc -= e->tick_len;
-                if (++e->tick >= PHONO_TICKS) { e->tick = 0; step_tracks(e); }
+                if (++e->tick >= PHONO_TICKS) {
+                    e->tick = 0;
+                    step_tracks(e);
+                    e->fx.beat = floor(e->fx.beat + 0.5);
+                    e->fx.since_step = 0;
+                }
                 else tick_tracks(e);
             }
             e->tick_acc += 1.0;
         }
         float l = 0.0f, r = 0.0f, wl = 0.0f, wr = 0.0f;
+        float bus[2] = {0.0f, 0.0f}, all = 1.0f;        /* what the effects get; how much of the room */
         for (int ti = 0; ti < PHONO_TRACKS; ti++) {
             Track *t = &e->tr[ti];
             float v = voice(e, t) + t->click;
             t->last = v;
             t->click *= 0.985f;
             if (fabsf(t->click) < 1e-6f) t->click = 0.0f;
-            if (t->muted) v = 0.0f;
-            v *= atomic_load_explicit(&e->track_vol[ti], memory_order_relaxed);
+            float want = t->muted ? 0.0f : atomic_load_explicit(&e->track_vol[ti], memory_order_relaxed);
+            t->gain += (want - t->gain) * 0.004f;       /* 5 ms: faders and mutes do not click */
+            if (e->frame == 0 || fabsf(want - t->gain) < 1e-5f) t->gain = want;
+            v *= t->gain;
+            float through = e->fx.mask >> ti & 1 ? 1.0f : 0.0f;
+            e->fx.send[ti] += (through - e->fx.send[ti]) * 0.004f;
+            if (fabsf(through - e->fx.send[ti]) < 1e-5f) e->fx.send[ti] = through;
+            through = e->fx.send[ti];
+            if (through < all) all = through;
             float pan = atomic_load_explicit(&e->track_pan[ti], memory_order_relaxed)
                       + ip(e, t->inst, IP_PAN);
             if (pan < -1.0f) pan = -1.0f;
             if (pan > 1.0f) pan = 1.0f;
             float vl = v * (0.5f - 0.5f * pan) * 1.414f, vr = v * (0.5f + 0.5f * pan) * 1.414f;
             float send = ip(e, t->inst, IP_REVERB);
-            l += vl; r += vr;
+            bus[0] += vl * through; bus[1] += vr * through;
+            l += vl * (1.0f - through); r += vr * (1.0f - through);
             wl += vl * send; wr += vr * send;
             float a = fabsf(v);
             if (a > peak[ti]) peak[ti] = a;
         }
         reverb(&e->rv, &wl, &wr);
-        l += wl; r += wr;
+        bus[0] += wl * all; bus[1] += wr * all;
+        bus_fx(e, bus);
+        l += bus[0] + wl * (1.0f - all); r += bus[1] + wr * (1.0f - all);
         l = tanhf(l * 0.8f); r = tanhf(r * 0.8f);
         out[2 * n] = l; out[2 * n + 1] = r;
         if (fabsf(l) > mpk[0]) mpk[0] = fabsf(l);
@@ -754,6 +984,7 @@ PhonoEngine *phono_create(uint32_t sample_rate, uint32_t period, uint32_t period
     }
     set_tempo(e, 128.0);
     reverb_init(e);
+    fx_init(e);
     snprintf(e->info, sizeof e->info, "offline %.0f Hz", e->sr);
     return e;
 }
@@ -798,6 +1029,7 @@ int phono_start(PhonoEngine *e, const char *backend) {
 #endif
     set_tempo(e, e->bpm);
     reverb_init(e);
+    fx_init(e);
     snprintf(e->info, sizeof e->info, "%.40s · %.120s · %.0f Hz · %u×%u frames",
              ma_get_backend_name(e->device.pContext->backend), e->device.playback.name,
              e->sr, e->period, e->periods);
