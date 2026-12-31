@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from .buttons import QUESTIONS
 from .model import hex2
 from .ui import (ACT_H, AMBER, BG, CAP, CYAN, DIM, EDGE, EDIT, FAINT, GREEN, LIVE, NAV_H, TEXT, TOP_Y, WINDOW)
 
@@ -71,11 +72,16 @@ def loop(t) -> Act:
     return Act("LOOP ROW", "loop_row", on=t.live.loop)
 
 
+def muting(t, label) -> Act:
+    """X mutes, but where it is one of the drums."""
+    return Act(label, "mute", on=t.muted[t.track], key=("", "") if t.drumming() else ("X", "X"))
+
+
 def actions(t) -> list[Act]:
     """The bar at the bottom: what is done most on this screen."""
     s, undo, more = t.song, Act("UNDO", "undo", repeat=True), Act("MORE…", "more", on=t.sheet == "more")
     rec = Act("● REC", "rec", on=t.recording)
-    mute, solo = Act("MUTE", "x", on=t.muted[t.track]), Act("SOLO", "solo")
+    mute, solo = muting(t, "MUTE"), Act("SOLO", "solo")
     if t.layer:
         return layer_actions(t)
     if t.screen in ("SONG", "CHAIN"):
@@ -107,7 +113,9 @@ def actions(t) -> list[Act]:
     if t.screen == "KEYS":
         return [rec, mute, solo, loop(t), Act("CLEAR", "clear_bar"), undo, more]
     if t.screen == "DRUMS":
-        return [rec, mute, solo, loop(t), Act("CLEAR", "clear_bar"), undo, more]
+        if t.pads.steps:
+            return [Act("PADS", "view"), Act("CLEAR", "clear_bar"), mute, solo, loop(t), undo, more]
+        return [rec, Act("CLICK", "click", on=t.click), loop(t), Act("CLEAR", "clear_bar"), Act("STEPS", "view"), undo, more]
     if t.screen == "FX":
         return [Act("HOLD", "hold", on=t.live.hold, key=("Y", "Z")), Act("ALL OFF", "b"), loop(t), *bpm(t), more]
     return [*bpm(t), loop(t), Act("ALL ON", "unmute"), Act("RESET", "faders"), more]
@@ -137,7 +145,7 @@ def more_actions(t) -> list[Act]:
     # on INST, L1 with up and down is for the instruments
     track = [("track", -1), ("track", 1)] if t.screen == "INST" else [("nav", (0, -1)), ("nav", (0, 1))]
     return out + [
-        Act("‹ TRACK", *track[0]), Act("TRACK ›", *track[1]), Act(f"MUTE T{t.track + 1}", "x", on=t.muted[t.track]),
+        Act("‹ TRACK", *track[0]), Act("TRACK ›", *track[1]), muting(t, f"MUTE T{t.track + 1}"),
         Act(f"SOLO T{t.track + 1}", "solo"), Act("ALL TRACKS ON", "unmute"),
         Act(f"PLAY ROW {t.song_row:02X}", "play_song"), loop(t), Act("● REC", "rec", on=t.recording),
         Act("OCTAVE −", "octave", -1, repeat=True), Act("OCTAVE +", "octave", 1, repeat=True),
@@ -151,13 +159,14 @@ def menu_actions(t) -> list[Act]:
         Act("HELP", "help", note="how a song is built, and the shortcuts"),
         Act(f"VISUAL: {t.visual or 'OFF'}", "visual", note="a moving picture behind the top screen"),
         Act("LATENCY", "lat", note="match what is seen to what is heard"),
+        Act("BUTTONS", "buttons", note="which gamepad button is OK, which goes back"),
         Act("CLOSE", "menu", note="back to where you were"),
     ]
 
 
 SHEETS = {"more": (more_actions, 5, "MORE"), "menu": (menu_actions, 2, "MENU")}
 #: A sheet stays open for these: they are used several times in a row.
-STAYS = {"edit", "jump", "nav", "track", "tempo", "tap_tempo", "octave", "undo", "redo", "x", "solo", "unmute", "rec",
+STAYS = {"edit", "jump", "nav", "track", "tempo", "tap_tempo", "octave", "undo", "redo", "mute", "solo", "unmute", "rec",
          "follow", "loop_row", "visual"}
 
 LEVELS = (
@@ -175,6 +184,15 @@ class Shell:
         self.cursor = 0                     # on a sheet, for the buttons
         self.page = 0                       # of HELP
         self._held: tuple | None = None     # (the Act that repeats, when next)
+
+    def shortcut(self, act: Act) -> str:
+        """As it is printed on the buttons of this pad."""
+        text = act.shortcut(self.t.input_source)
+        return self.printed(text) if self.t.input_source == "pad" else text
+
+    def printed(self, text: str) -> str:
+        *held, last = text.split("+")
+        return "+".join([*held, self.t.buttons.names().get(last, last)])
 
     # --- where things are ---------------------------------------------------------
 
@@ -213,6 +231,9 @@ class Shell:
     def down(self, x: float, y: float, t_in: int) -> bool:
         """A finger came down. False: it is on the content."""
         t, (w, h) = self.t, self.t.pads.size
+        if t.sheet == "buttons":            # a touch puts it off
+            t.sheet = None
+            return True
         if y < TOP_Y - 0.1:
             what = next((k for x0, wide, k in self.nav(w) if x0 <= x < x0 + wide), None)
             if what in ("menu", "live", "play"):
@@ -239,7 +260,7 @@ class Shell:
     def do(self, act: Act, t_in: int) -> None:
         t = self.t
         t.song.mark()                       # one press, however long, is one step to undo
-        if t.sheet and act.name not in STAYS and act.name not in ("more", "menu", "help", "play"):
+        if t.sheet and act.name not in STAYS and act.name not in ("more", "menu", "help", "buttons", "play"):
             t.sheet = None
         t.act(act.name, act.arg, t_in)
         self._held = (act, t.engine.now_ns() + REPEAT_AFTER * 1e9) if act.repeat else None
@@ -271,6 +292,8 @@ class Shell:
         t = self.t
         if name == "b":
             t.sheet = None
+        elif t.sheet == "buttons":
+            return False
         elif t.sheet == "help":
             if name not in ("a", "move"):
                 return False
@@ -299,7 +322,7 @@ class Shell:
         p.pill(x + 0.12, y + 0.05, w - 0.24, h - 0.1, AMBER if act.on else CAP, 7.0, TEXT if chosen else None)
         fg = BG if act.on else CYAN if act.wide > 1 else TEXT
         text = self._fit(p, act.label, w - 0.5, True)
-        low = act.shortcut(self.t.input_source)
+        low = self.shortcut(act)
         mid = y + h / 2 - (1.0 if low else 0.5)
         p.label(x + (w - p.label_width(text, bold=True)) / 2, mid, text, fg, bold=True)
         if low:
@@ -353,6 +376,15 @@ class Shell:
         t = self.t
         if t.sheet == "help":
             return self._draw_help(view, p)
+        if t.sheet == "buttons":
+            view.window(p, t, "BUTTONS", f"{self.page + 1} of {len(QUESTIONS)} · touch the screen to do it later", state=False)
+            lines = self._wrap(p, QUESTIONS[self.page], p.w - 12)
+            for k, line in enumerate(lines):
+                p.label((p.w - p.label_width(line, bold=True)) / 2, p.h - 8 + k * 1.2, line, AMBER, bold=True)
+            for k, (dx, dy) in enumerate(((0, 1), (1, 0), (-1, 0), (0, -1))):       # bottom, right, left, top
+                want = k == 0 if self.page == 0 else k < 2
+                p.pill(p.w / 2 - 2 + dx * 5, 8.2 + dy * 2.5, 4, 2, AMBER if want else CAP, None)
+            return
         _, _, title = SHEETS[t.sheet]
         view.window(p, t, title, f"on {t.screen}" if t.sheet == "more" else "", state=False)
         for i, (x, y, w, h, act) in enumerate(self.sheet(p.w, p.h)):
@@ -363,7 +395,7 @@ class Shell:
             p.pill(x + 0.2, y + 0.2, w - 0.4, h - 0.4, CAP, 9.0, TEXT if chosen else EDGE)
             p.label(x + 1.4, y + h / 2 - 1.1, act.label, AMBER, bold=True)
             p.label(x + 1.4, y + h / 2 + 0.1, self._fit(p, act.note, w - 2.4), DIM)
-            low = act.shortcut(t.input_source)
+            low = self.shortcut(act)
             p.label(x + w - 1.4 - p.label_width(low), y + h / 2 - 1.1, low, DIM)
 
     def _draw_help(self, view, p) -> None:
@@ -390,8 +422,8 @@ class Shell:
         if self.page == 1:
             for name, what in (
                     ("KEYS", "A keyboard. Lower on a key is louder. REC writes what you play into the song."),
-                    ("DRUMS", "A rhythm machine: 16 steps for each drum of the song. Touch a cell high for a "
-                              "loud hit, low for a soft one; touch a hit to take it out. The names play the drums."),
+                    ("DRUMS", "Pads to tap. With REC on the row goes round and keeps what you tap. ROLL "
+                              "repeats a pad you hold. STEPS shows the hits as a grid, to put right by hand."),
                     ("FX", "Pick an effect and hold a finger on the pad; it stops when you let go. HOLD keeps it. "
                            "Choose at the right which tracks go through."),
                     ("MIX", "Volume, mute and solo for each track."),
@@ -406,7 +438,7 @@ class Shell:
         pad = t.input_source == "pad"
         rows = [("✚" if pad else "Arrows", "move"), ("R1 + ✚" if pad else "⌥ + arrows", "change the value"),
                 ("L1 + ←→" if pad else "⇧ + ←→", "go in / out"), ("L1 + ↑↓" if pad else "⇧ + ↑↓", "track"),
-                *((a.shortcut(t.input_source), what) for a, what in (
+                *((self.shortcut(a), what) for a, what in (
                     (Act("", "a"), "add / open"), (Act("", "b"), "clear"), (Act("", "y"), "new / note off"),
                     (Act("", "x"), "mute"), (Act("", "play"), "play / stop"), (Act("", "menu"), "menu"),
                     (Act("", "view"), "list / draw"), (Act("", "live"), "edit / live"),

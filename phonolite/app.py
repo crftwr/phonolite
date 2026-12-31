@@ -21,6 +21,7 @@ written on it. The shortcuts are the Duo's buttons, whichever device sends them:
     START                Space                 play / stop
     SELECT               Tab                   MENU
     -                    a w s e d f t g y h u j k   play notes (records when REC is on)
+    A B X Y, left, right a s d f g h           on DRUMS: the pads (up/down: the roll)
     -                    - / =                 octave down / up
     -                    R / V                 REC / FOLLOW
     L1 + SELECT          Shift+Tab, Ctrl/Cmd+B the sound visualizer behind the top screen
@@ -56,9 +57,10 @@ from puikit.backends import create_backend
 from puikit.event import Event, EventType
 from puikit.layout import Item, VSplit
 
+from .buttons import Buttons
 from .engine import CHAINS, EMPTY, FX_ORDER, INSTS, NOTE_NONE, NOTE_OFF, PHRASES, SONG_ROWS, STEPS, TRACKS, Engine
 from .library import Library
-from .live import Live, own_phrase
+from .live import Live, chain_length, own_phrase
 from .model import Instrument, Song, Step, demo_song, inst_fields, new_song
 from .now import NowPlaying
 from .sync import AVSync
@@ -89,8 +91,6 @@ LAYERS = {
            "dpad_up": ("tempo", 1), "dpad_down": ("tempo", -1),
            "dpad_left": ("octave", -1), "dpad_right": ("octave", 1), "start": ("play_song", None)},
 }
-#: A trigger with A or B arrives by where the button sits.
-FACE = {"south": "confirm", "east": "cancel"}
 #: How long a trigger is held before the bottom bar shows what it does with the
 #: others: a short press is a function of its own.
 HOLD_NS = 200e6
@@ -99,15 +99,18 @@ COMMANDS = {"s": "save", "q": "quit", "b": "visual", "c": "copy", "x": "cut", "v
             "d": "clone", "z": "undo", "o": "songs", "u": "unmute"}
 
 
-def logical(event: Event) -> tuple[str, object] | None:
+def logical(event: Event, confirm: str = "south") -> tuple[str, object] | None:
     """A KEY event as a Duo button action: ("move"|"edit"|"nav", (dx, dy)),
-    ("a"|"b"|"x"|"y"|"play"|"select", None), ("track", ±1), ("piano", n), ..."""
+    ("a"|"b"|"x"|"y"|"play"|"select", None), ("track", ±1), ("piano", n), ...
+    confirm: where the pad's OK button sits; with a trigger, A and B arrive by
+    where they are."""
     k, mods = event.key, event.modifiers
     if k is None:
         return None
     for trigger, layer in LAYERS.items():
         if trigger in mods:
-            return layer.get(FACE.get(k, k))
+            return layer.get({"south": "confirm", "east": "cancel"}.get(k, k) if confirm == "south"
+                             else {"east": "confirm", "south": "cancel"}.get(k, k))
     command = "cmd" in mods or "ctrl" in mods
     if k in ARROWS:
         d = ARROWS[k]
@@ -172,6 +175,12 @@ class Tracker:
         self.sheet: str | None = None       # what is open over the screen: "more", "menu", "help"
         self.edit_screen, self.live_screen = "PHRASE", "KEYS"       # where L2's and R2's side was left
         self.shell = Shell(self)
+        self._buttons_file = self.library.last.with_name("buttons.json") if self.library.last else None
+        self.buttons = Buttons.load(self._buttons_file)
+        self.ask_buttons = False            # to be asked about at the first press
+        self.click = True                   # a click on the beat while REC is on, when a track is free for it
+        self._click_at = 0.0                # the last one booked
+        self._rec_loop = False              # REC switched LOOP ROW on
         self._down: tuple | None = None     # a finger on a list: (y, the row it is on, already chosen)
         self._taps: list[int] = []          # TAP's, for the tempo
         self.songs_from = "SONG"            # where SONGS goes back to
@@ -339,7 +348,13 @@ class Tracker:
         self.on_go(self.edit_screen if self.screen in LIVE else self.live_screen)
 
     def on_view(self, _):
-        """The list, or the touch pad for what the cursor is on."""
+        """The list, or the touch pad for what the cursor is on. DRUMS: the
+        pads, or the steps."""
+        if self.screen == "DRUMS":
+            self.pads.end(self.engine.now_ns())
+            self.sheet, self.pads.bar = None, None
+            self.pads.steps = not self.pads.steps
+            return
         if self.screen not in ("SONG", "CHAIN", "PHRASE"):
             return
         self.leave()
@@ -358,6 +373,24 @@ class Tracker:
     def on_help(self, _):
         self._sheet("help")
 
+    def on_buttons(self, _):
+        """Ask which face button is which (buttons.py)."""
+        self.ask_buttons = False
+        self._new_buttons = Buttons()
+        self._sheet("buttons")
+
+    def _answer(self, letter: str) -> None:
+        if not self._new_buttons.answer(self.shell.page, letter):
+            return self.say("NOT THAT ONE")
+        self.shell.page += 1
+        if self._new_buttons.settled:
+            self.buttons, self.sheet, self.shell.page = self._new_buttons, None, 0      # App tells the pad
+            try:
+                self.buttons.save(self._buttons_file)
+            except OSError as e:
+                return self.say(f"NOT SAVED: {e.strerror}", 3)
+            self.say(f"{self.buttons.names()['A']} IS OK, {self.buttons.names()['B']} GOES BACK", 3)
+
     def _sheet(self, name):
         self.pads.end(self.engine.now_ns())
         self.sheet = None if self.sheet == name else name
@@ -371,7 +404,15 @@ class Tracker:
         if event.type is EventType.KEY:
             self.input_source = "pad" if event.hints.get("gamepad") or event.key in (
                 "confirm", "cancel", "start", "select", "north", "west", *PAD_MODIFIERS) or "dpad" in (event.key or "") else "keys"
-            act = logical(event)
+            letter = event.hints.get("gamepad_button")
+            if letter in ("a", "b", "x", "y") and (self.sheet == "buttons" or self.ask_buttons):
+                if self.sheet == "buttons":
+                    self._answer(letter)
+                else:
+                    self.on_buttons(None)
+                self.dirty = True
+                return True
+            act = logical(event, self.buttons.confirm)
             if act is None:
                 return False
             name, arg = act
@@ -533,7 +574,8 @@ class Tracker:
         self.engine.stop()
         self.sync.stopped()
         self.set_mutes([False] * TRACKS)
-        self.recording = False
+        self.recording = self._rec_loop = False
+        self._click_at = 0.0
         self.live.reset()
         song.engine = self.engine
         song.push_all()
@@ -605,7 +647,54 @@ class Tracker:
         self.say(f"OCT {self.octave}", 0.8)
 
     def on_rec(self, _):
+        """On DRUMS it also gets the row going round, for hit after hit to
+        come on top; switched off, the song goes on."""
         self.recording = not self.recording
+        if self.screen != "DRUMS":
+            return
+        if not self.recording:
+            if self._rec_loop:
+                self.live.set_loop(False)
+            self._rec_loop = False
+            return
+        if not self.live.loop:
+            self.live.set_loop(True)
+            self._rec_loop = True
+        if self.engine.clock().playing != 1:
+            if all(not chain_length(self.song, c) for c in self.song.song[self.song_row]):
+                own_phrase(self, self.track, self.song_row, 0)      # something to go round
+            self.on_play_song(None)
+
+    def on_click(self, _):
+        self.click = not self.click
+
+    def _book_click(self):
+        """The beat, on a track that has nothing to play: with none free there
+        is music enough to keep time by."""
+        sync, taken = self.sync, {k for k, _, _ in self.pads.lanes}
+        pos = next((p for p in sync.pos if p.phrase >= 0), None)
+        if pos is None:
+            return
+        step = self.step_frames()
+        at = pos.frame + (4 - pos.phrase_step % 4) * step
+        if at > sync.clock.frame + sync.sr * 0.25 or at < self._click_at + 2 * step:
+            return
+        for track in reversed(range(TRACKS)):
+            phrase = self.pads.shown_phrase(track)
+            if track not in taken and track != self.track and not self.muted[track] and (
+                    phrase is None or all(st.note in (NOTE_NONE, NOTE_OFF) for st in self.song.phrases[phrase])):
+                high = pos.phrase_step >= 12
+                self.sync.ignore.add(self.engine.note_on(track, 96 if high else 84, 0x60, CLICK_INST, at_frame=int(at)))
+                self._click_at = at
+                return
+
+    def step_frames(self) -> float:
+        """How many frames a step lasts."""
+        return self.sync.sr * 60.0 / (self.song.bpm * 4)
+
+    def drumming(self) -> bool:
+        """The buttons and the letter keys are the drum pads."""
+        return self.screen == "DRUMS" and not self.pads.steps
 
     def on_visual(self, _):
         """The next picture; after the last, none."""
@@ -845,6 +934,11 @@ class Tracker:
     def on_x(self, _):
         if self.screen == "SONGS":
             return self._save_copy()
+        if self.drumming():
+            return self.pads.strike(2, 0x7F, self.engine.now_ns())
+        self.on_mute(None)
+
+    def on_mute(self, _):
         self.muted[self.track] = not self.muted[self.track]
         self.engine.mute(self.track, self.muted[self.track])
 
@@ -1045,6 +1139,10 @@ class Tracker:
     # live notes ----------------------------------------------------------------
 
     def on_piano(self, semitone, t_in):
+        if self.drumming():
+            if PIANO[semitone] in "asdfgh":
+                self.pads.strike("asdfgh".index(PIANO[semitone]), 0x7F, t_in)
+            return
         self.play_note((self.octave + 1) * 12 + semitone, self.last_vel, t_in)
 
     def play_note(self, note: int, vel: int | None, t_in: int, hold: bool = False) -> None:
@@ -1054,35 +1152,26 @@ class Tracker:
         self.last_note = note
         if not self.recording or self.screen not in ("PHRASE", "KEYS"):
             return
-        pos, transpose = self.sync.pos[self.track], 0
-        if self.screen == "KEYS":           # into what the track plays now, or would
-            row, bar = self.pads.place(self.track)
-            phrase = own_phrase(self, self.track, row, bar)
-            if phrase is None:
-                return
-            if self.sync.clock.playing == 1:
-                chain = self.song.chains[self.song.song[row][self.track]]
-                transpose = chain[bar][1] if bar < STEPS else 0
-                if pos.phrase < 0:          # it rested until now: the time is the others'
-                    pos = next((p for p in self.sync.pos if p.phrase >= 0), pos)
-            playing = self.sync.clock.playing == 1 and pos.phrase >= 0
-        else:
-            phrase = self.phrase
-            playing = self.sync.clock.playing and pos.phrase == phrase
-        if playing:
+        if self.screen == "KEYS" and self.sync.clock.playing == 1:      # into what the track plays now
+            return self.pads.record(self.track, self.sync.frame_at(t_in), Step(note, vel, self.last_inst))
+        phrase = own_phrase(self, self.track, *self.pads.place(self.track)) if self.screen == "KEYS" else self.phrase
+        if phrase is None:
+            return
+        pos = self.sync.pos[self.track]
+        if self.sync.clock.playing and pos.phrase == phrase:
             step = self.quantized(pos, t_in)
         else:
             step = self.phrase_step
             self.phrase_step = (self.phrase_step + 1) % STEPS
-        self.song.set_step(phrase, step, Step(max(1, min(127, note - transpose)), vel, self.last_inst))
+        self.song.set_step(phrase, step, Step(note, vel, self.last_inst))
 
     def quantized(self, pos, t_in: int) -> int:
         """The step nearest to when a key was pressed, not to when this code
         ran. pos: what a track is heard to play."""
-        step_len = self.sync.sr * 60.0 / (self.song.bpm * 4)
-        return (pos.phrase_step + round((self.sync.frame_at(t_in) - pos.frame) / step_len)) % STEPS
+        return (pos.phrase_step + round((self.sync.frame_at(t_in) - pos.frame) / self.step_frames())) % STEPS
 
-    def audition(self, st: Step, t_in: int, hold: bool = False, track: int | None = None) -> None:
+    def audition(self, st: Step, t_in: int, hold: bool = False, track: int | None = None,
+                 end: bool = True) -> None:
         if st.note in (NOTE_NONE, NOTE_OFF):
             return
         track = self.track if track is None else track
@@ -1092,6 +1181,8 @@ class Tracker:
         self.sync.note_booked(nid, at)
         if hold:
             self._ringing = at, track
+            return
+        if not end:
             return
         # no key-up from a pad button: end the note after a while
         clk = self.sync.clock
@@ -1133,6 +1224,9 @@ class Tracker:
         """(top needs a redraw, bottom needs a redraw)."""
         moved = self.sync.update()
         self.shell.frame()
+        self.pads.frame()
+        if self.recording and self.click and self.sync.clock.playing == 1:
+            self._book_click()
         if self.sync.clock.playing:
             self.now.update(self.song, self.sync.heard)
         elif self.sync.pos[0].phrase < 0 and any(n.inst is not None for n in self.now.tracks):
@@ -1174,7 +1268,8 @@ class App:
         self.font_size = font_size
         self.suspended = False
         self._held: tuple = (None, 0)      # the trigger down on the pad, since when
-        backend.set_gamepad(modifiers=PAD_MODIFIERS)
+        self.set_gamepad()
+        tracker.ask_buttons = handheld and not tracker.buttons.settled
         self.visualizer: visual.Visualizer | None = None
         self.shown: str | None = None      # the picture set as the background
         self.top = Panel(backend)
@@ -1195,6 +1290,10 @@ class App:
             self.fit_font()
             backend.set_background_handler(self.suspend)
         self.frame_times: deque = deque(maxlen=240)
+
+    def set_gamepad(self) -> None:
+        self._buttons = b = self.t.buttons
+        self.backend.set_gamepad(modifiers=PAD_MODIFIERS, layout=b.layout, confirm=b.confirm)
 
     def _place_bottom(self) -> None:
         try:
@@ -1246,7 +1345,7 @@ class App:
 
     def resume(self) -> None:
         self.suspended = False
-        self.backend.set_gamepad(modifiers=PAD_MODIFIERS)     # a button let go out of sight is not held
+        self.set_gamepad()                  # a button let go out of sight is not held
         self.t.engine.start(self.t.engine.backend)
         self.t.live.push()                  # the engine started afresh
         self.t.dirty = True
@@ -1262,6 +1361,8 @@ class App:
             return
         # Input first, drawing after: a live note is queued before any frame.
         changed = self.t.handle(event)
+        if self.t.buttons is not self._buttons:
+            self.set_gamepad()
         if changed and event.type is not EventType.MOUSE_DRAG:      # those come fast: the next frame draws
             self.render(True, True)
 

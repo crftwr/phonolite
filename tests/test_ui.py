@@ -707,6 +707,7 @@ def test_drums_write_only_their_own():
     e, b, app = setup()
     t, s = app.t, app.t.song
     assert [x[:2] for x in live.drum_lanes(s)] == [(0, 0), (1, 1), (2, 2), (2, 6)]
+    app.t.pads.steps = True
     for row in range(4):                                        # as many songs do: one empty chain for all that rest
         for k in range(8):
             if s.song[row][k] is None:
@@ -752,7 +753,7 @@ def test_drums_write_only_their_own():
     new = Song()
     new.insts = demo_song().insts
     lanes = live.drum_lanes(new)
-    assert len(lanes) == 3 and len({k for k, _, _ in lanes}) == 3
+    assert len(lanes) == 4 and len({k for k, _, _ in lanes}) == 3       # the open hat beside the hat
     e.close()
 
 
@@ -770,15 +771,121 @@ def test_playing_live_is_recorded_where_it_is_heard():
     before = [st for st in s.phrases[5]]
     t.track, t.octave = 3, 4
     app.on_event(key("a", char="a"))
+    run(t, 0.15)                                                # written once its step is past
     new = [st for st, old in zip(s.phrases[5], before) if st != old]
     assert [st.note for st in new] == [58]                      # so that C-4 is what is heard again
-    # on DRUMS a name is a pad to play
+    app.on_event(key("space"))
+    e.close()
+
+
+def test_the_buttons_are_asked_for():
+    """However the pad names its buttons, the one chosen as OK confirms, with a
+    trigger too, and the screen names them as they are printed."""
+    for bottom, right, printed, confirm in (("a", "b", "right", "right"), ("b", "a", "right", "right"),
+                                            ("a", "b", "bottom", "bottom"), ("b", "a", "right", "bottom")):
+        e, b, app = setup()
+        t = app.t
+        with tempfile.TemporaryDirectory() as d:
+            t._buttons_file = Path(d) / "buttons.json"
+            t.ask_buttons = True
+            sent = {"bottom": bottom, "right": right}
+
+            def press(where, held=None):
+                g = b.gamepad
+                if held:
+                    g.press(held)
+                k, mods = g.press(sent[where])
+                app.on_event(Event(type=EventType.KEY, key=k, modifiers=mods,
+                                   hints={"gamepad": g.position(sent[where]), "gamepad_button": sent[where]}))
+                if held:
+                    g.release(held)
+            before = t.song.to_json()
+            press("right")                                      # only opens the questions
+            assert t.sheet == "buttons" and t.song.to_json() == before
+            for where in ("bottom", printed, confirm):
+                screens(b, app)
+                press(where)
+            assert t.sheet is None and t.buttons.settled
+            other = "bottom" if confirm == "right" else "right"
+            t.screen, t.phrase_step, t.phrase_col = "PHRASE", 1, 0
+            press(confirm)
+            assert t.song.phrases[5][1].note
+            press(confirm, "l2")
+            assert t.clipboard and t.message == "COPIED"
+            press(other)
+            assert not t.song.phrases[5][1].note
+            t.input_source = "pad"
+            ok = "A" if printed == confirm else "B"
+            assert t.shell.shortcut(shell.Act("", "copy")) == f"L2+{ok}"
+            assert type(t.buttons).load(t._buttons_file) == t.buttons
+        e.close()
+
+
+def run(t, seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        time.sleep(0.008)
+        t.frame()
+
+
+def test_a_rhythm_is_tapped():
+    """A new song: REC gets the row going round, taps go on their steps, and
+    the engine plays none of them twice."""
+    e, b, app = setup()
+    t = app.t
+    song = Song(e)
+    song.insts = demo_song().insts
+    assert t._switch(lambda: (song, Path(tempfile.gettempdir()) / "unused.json"))
+    s = t.song
+    s.set_tempo(150)                                            # a step is 100 ms
     t.on_go("DRUMS")
     screens(b, app)
-    time.sleep(0.05)
-    t.frame()
-    touch(app, spot(app, "hits", 0.5, 0.1))
-    assert t.track == 0
+    assert t.pads.which() == "drums" and len(t.pads.lanes) == 4
+    app.on_event(key("r"))
+    assert t.recording and t.live.loop
+    run(t, 0.25)
+    assert e.clock().playing == 1 and t.sync.clock.playing == 1
+    notes = []
+    on = e.note_on
+    e.note_on = lambda *a, **k: notes.append((a, k)) or on(*a, **k)
+    pos = t.sync.pos[0]
+    # a tap a little before a step: it belongs to that step, and is written after it
+    while (t.sync.frame_at(e.now_ns()) - pos.frame) / t.step_frames() < 0.6 or pos.phrase_step in (15, 0):
+        run(t, 0.004)
+    step = pos.phrase_step + 1
+    touch(app, spot(app, "hits", 0.25, 0.45))
+    assert len(notes) == 1 and t.pads.cell(0, step) is None and 0 in t.pads._struck
+    run(t, 0.2)
+    assert t.pads.cell(0, step).vel == 0x7F and not t.pads._struck
+    phrase = t.pads.shown_phrase(0)
+    assert sum(not st.empty() for st in s.phrases[phrase]) == 1
+    assert len({ph for ph, _ in s.chains[s.song[0][0]][:4]}) == 1       # the same in every bar
+    run(t, 0.5)
+    assert any(a[3] == 31 for a, _ in notes)                    # and the beat clicks
+    t.on_undo(None)
+    assert t.pads.cell(0, step) is None
+    # the buttons and the letters are pads too, and mute nothing
+    notes.clear()
+    t.click = False
+    for k in ("confirm", "cancel", "west", "north", "a", "s", "d", "f"):
+        app.on_event(key(k))
+    assert [a[3] for a, _ in notes] == [0, 1, 2, 6] * 2 and not any(t.muted)
+    # a pad held rolls in time, half steps as RET
+    run(t, 0.15)
+    touch(app, spot(app, "rolls", 3.5 / 4, 0.5))
+    notes.clear()
+    app._on_bottom_event(Event(type=EventType.MOUSE_DOWN, button="left", **dict(zip("xy", spot(app, "hits", 0.25, 0.9)))))
+    run(t, 0.5)
+    app._on_bottom_event(Event(type=EventType.MOUSE_UP, x=1, y=10, button="left"))
+    count = len(notes)
+    assert 8 <= count <= 13, count
+    booked = [k["at_frame"] for _, k in notes[1:]]
+    assert all(abs(y - x - t.step_frames() / 2) <= 1 for x, y in zip(booked, booked[1:]))
+    run(t, 0.25)
+    assert len(notes) == count
+    assert sum(st.fx[0] == ["R", 3] for st in s.phrases[t.pads.shown_phrase(2)]) >= 3
+    app.on_event(key("r"))
+    assert not t.recording and not t.live.loop
     app.on_event(key("space"))
     e.close()
 
@@ -862,6 +969,8 @@ def test_every_pad_draws_inside_the_screen():
             for x, y, w, h in t.pads.zones(t.pads.which()).values():
                 assert x >= 0 and y >= shell.TOP_Y and x + w <= BOTTOM_SIZE[0] and y + h <= BOTTOM_SIZE[1] - shell.ACT_H
     assert len(seen) == 12, seen
+    t.screen, t.pads.steps = "DRUMS", True
+    screens(b, app)
     t.screen = "SONGS"
     assert t.pads.which() is None
     e.close()

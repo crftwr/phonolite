@@ -8,6 +8,7 @@ is at the end.
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from copy import deepcopy
 
@@ -19,6 +20,9 @@ DRUM_TYPES = tuple(INST_TYPES.index(n) for n in ("KICK", "SNARE", "HAT"))
 DRUM_NOTES = {DRUM_TYPES[0]: 36, DRUM_TYPES[1]: 50, DRUM_TYPES[2]: 90}     # where nothing tells
 MAX_LANES = 6
 LOUD = (0x7F, 0x60, 0x38)           # a cell's upper, middle and lower third
+ROLLS = (("OFF", 0.0), ("1/8", 2.0), ("1/16", 1.0), ("1/32", 0.5))      # a pad held repeats; in steps
+AHEAD, FLASH_NS = 0.06, 120e6       # how far a roll is booked, in seconds; how long a struck pad is lit
+PAD_KEYS = (("A", "A"), ("B", "S"), ("X", "D"), ("Y", "F"), ("←", "G"), ("→", "H"))     # gamepad, keyboard
 VOLUME = 0.8                        # every fader, until it is moved
 
 #: What the pad's two ways do for each effect, and the lengths it steps
@@ -157,6 +161,11 @@ def drum_lanes(song) -> list[tuple[int, int, int]]:
         track = next((k for k in free if names[k][:3] == song.insts[inst].name[:3]), free[0])
         used.add(track)
         lanes.append((track, inst, DRUM_NOTES[kind]))
+    # the song's other drums, waiting to be played, beside those of their kind
+    for inst, x in enumerate(song.insts):
+        beside = next((a for a in lanes if song.insts[a[1]].type == x.type), None)
+        if x.type in DRUM_TYPES and beside and len(lanes) < MAX_LANES and all(i != inst for _, i, _ in lanes):
+            lanes.append((beside[0], inst, beside[2]))
     return sorted(lanes, key=lambda x: (song.insts[x[1]].type, x[0], x[1]))
 
 
@@ -170,6 +179,11 @@ class LivePads:
         self.step = 0                       # DRUMS' cursor
         self.came_with: int | None = None   # the track before DRUMS took its first lane's; None once one is chosen
         self._own: tuple | None = None      # what own_phrase gave for this touch
+        self.steps = False                  # DRUMS shows the steps instead of the pads
+        self.roll = 0                       # which of ROLLS
+        self._rolling: list | None = None   # a pad held: [lane, velocity, the next hit's frame]
+        self._struck: dict[int, int] = {}   # lane -> when it was last played by hand
+        self._heard_notes: list[tuple] = [] # played with REC on, written once their step is past
 
     def live_zones(self, x, top, wide, end) -> dict:
         y = top + 2.4
@@ -177,7 +191,8 @@ class LivePads:
         names = 9.5
         return {
             "keys": {"tracks": (x, top, wide, 2.2), "tune": (x, y, wide, 1.9), "keys": (x, y + 2.2, wide, end - y - 2.2)},
-            "drums": {"bars_": (x, top, wide, 1.7), "hits": (x, top + 2.0, names, end - top - 2.0),
+            "drums": {"rolls": (x, top, wide, 1.7), "hits": (x, top + 2.0, wide, end - top - 2.0)},
+            "steps": {"bars_": (x, top, wide, 1.7), "names": (x, top + 2.0, names, end - top - 2.0),
                       "cells": (x + names + 0.3, top + 2.0, wide - names - 0.3, end - top - 2.0)},
             "fxpad": {"effects": (x, top, wide, 2.2), "xy": (x, y, wide - side - 0.5, end - y),
                       "through": (x + wide - side, y + 1.2, side, end - y - 1.2)},
@@ -206,14 +221,82 @@ class LivePads:
         return s.chains[s.song[row][track]][bar % n][0] if n else None
 
     def _write(self, track: int, step: int, new: Step) -> None:
-        t, (row, bar) = self.t, self.place(track)
+        self.write_at(track, *self.place(track), step, new)
+
+    def write_at(self, track: int, row: int, bar: int, step: int, new: Step) -> None:
+        """A step written where the track plays there. Its effects stay,
+        unless the new one brings its own or takes the note away."""
+        t = self.t
         if self._own is None or self._own[0] != (track, row, bar):
             self._own = (track, row, bar), own_phrase(t, track, row, bar)
         phrase = self._own[1]
         if phrase is not None:
             old = t.song.phrases[phrase][step]
-            new.fx = [list(f) if f else None for f in old.fx] if new.note else [None, None]
+            if new.note and not any(new.fx):
+                new.fx = [list(f) if f else None for f in old.fx]
             t.song.set_step(phrase, step, new)
+
+    # --- playing into the song ------------------------------------------------------
+
+    def record(self, track: int, frame: float, new: Step, exact: bool = False) -> None:
+        """Write a note played by hand to the step nearest to the frame it is
+        heard on. Only once the engine is past that step: before, it would
+        play the note a second time. exact: it was booked on the grid."""
+        t, playing = self.t, [k for k in range(TRACKS) if self.t.sync.pos[k].phrase >= 0]
+        if t.sync.clock.playing != 1 or not playing:
+            return
+        k = track if track in playing else playing[0]       # it rests: the time is the others'
+        pos, s = t.sync.pos[k], t.song
+        n = math.floor((frame - pos.frame) / t.step_frames() + (0.25 if exact else 0.5))
+        row, bar, step = pos.song_row, pos.chain_step, max(0, pos.phrase_step + n)
+        while step >= STEPS:                # it was meant for the next bar
+            step, bar = step - STEPS, bar + 1
+            if bar >= chain_length(s, s.song[row][k]):
+                bar = 0
+                if not t.live.loop and row + 1 < len(s.song) and s.song[row + 1][k] is not None:
+                    row += 1
+        chain = s.song[row][track]
+        if chain is not None and chain_length(s, chain):
+            transpose = s.chains[chain][bar % chain_length(s, chain)][1]
+            new.note = max(1, min(127, new.note - transpose))
+        self._heard_notes.append((pos.frame + n * t.step_frames(), track, row, bar, step, new))
+
+    def frame(self) -> None:
+        """Once a frame: the roll goes on, and what was played is written."""
+        t = self.t
+        clk, now = t.sync.clock, t.engine.now_ns()
+        if self._rolling:
+            lane, vel, at = self._rolling
+            track, inst, note = self.lanes[lane]
+            length = ROLLS[self.roll][1] * t.step_frames()
+            while length and at < clk.frame + t.sync.sr * AHEAD:
+                if at > clk.frame + clk.period:             # not one that is late already
+                    t.sync.ignore.add(t.engine.note_on(track, note, vel, inst, at_frame=int(at)))
+                    if t.recording:
+                        self.record(track, at, Step(note, vel, inst, [["R", 3] if ROLLS[self.roll][1] < 1 else None, None]),
+                                    exact=True)
+                at += length
+            self._rolling[2] = at
+        waiting, self._heard_notes = self._heard_notes, []
+        for note in waiting:
+            if clk.playing == 1 and clk.frame <= note[0]:
+                self._heard_notes.append(note)
+                continue
+            t.song.mark()                   # each note is one step to undo
+            self._own = None
+            self.write_at(*note[1:])
+            t.song.mark()
+            t.dirty = True
+        for lane, when in list(self._struck.items()):
+            if now - when > FLASH_NS:
+                del self._struck[lane]
+                t.dirty = True
+
+    def strike(self, lane: int, vel: int, t_in: int) -> None:
+        """A pad hit, by a finger or a button."""
+        if lane < len(self.lanes):
+            self.choose_lane(lane)
+            self.hit(lane, vel, t_in)
 
     def cell(self, lane: int, step: int) -> Step | None:
         """The lane's hit on a step."""
@@ -233,12 +316,37 @@ class LivePads:
     def hit(self, lane: int, vel: int, t_in: int) -> None:
         """Play a lane's drum by hand; recorded with REC on while the song plays."""
         t, (track, inst, note) = self.t, self.lanes[lane]
-        t.audition(Step(note, vel, inst), t_in, track=track)
-        if t.recording and t.sync.clock.playing == 1:
-            pos = t.sync.pos[track]
-            pos = pos if pos.phrase >= 0 else next((p for p in t.sync.pos if p.phrase >= 0), None)
-            if pos:
-                self._write(track, t.quantized(pos, t_in), Step(note, vel, inst))
+        # a drum that dies away by itself is not cut short: the part may go on there
+        t.audition(Step(note, vel, inst), t_in, track=track, end=t.song.insts[inst].params[3] > 0)
+        self._struck[lane] = t.engine.now_ns()
+        if t.recording:
+            self.record(track, t.sync.frame_at(t_in), Step(note, vel, inst))
+
+    def pad_grid(self) -> tuple[int, int]:
+        """Columns and rows of the pads."""
+        n = len(self.lanes)
+        cols = 2 if n <= 4 else 3
+        return cols, max(1, math.ceil(n / cols))
+
+    def _touch_hits(self, pad, u, v, t_in, first):
+        cols, rows = self.pad_grid()
+        lane = int(v * rows) * cols + int(u * cols)
+        if lane >= len(self.lanes) or not (first or (self._rolling and lane != self._rolling[0])):
+            return
+        deep = v * rows % 1
+        vel = 0x40 + round(0x3F * min(1.0, deep / 0.6))
+        self.strike(lane, vel, t_in)
+        self._rolling = None
+        if self.roll:                       # from here on in time with the song
+            t, length = self.t, ROLLS[self.roll][1] * self.t.step_frames()
+            now = t.engine.clock().frame
+            playing = next((p for p in t.sync.pos if p.phrase >= 0), None) if t.sync.clock.playing else None
+            start = playing.frame - playing.phrase_step % 2 * t.step_frames() if playing else now
+            self._rolling = [lane, vel, start + math.ceil((now + length / 2 - start) / length) * length]
+
+    def _touch_rolls(self, pad, u, v, t_in, first):
+        if first:
+            self.roll = int(u * len(ROLLS))
 
     def clear_lane(self) -> None:
         for step in range(STEPS):
@@ -263,11 +371,10 @@ class LivePads:
         if self._once(k):
             self.choose_bar(k - 1 if k else None)
 
-    def _touch_hits(self, pad, u, v, t_in, first):
+    def _touch_names(self, pad, u, v, t_in, first):
         lane = int(v * len(self.lanes)) if self.lanes else -1
         if lane >= 0 and self._once(lane):
-            self.choose_lane(lane)
-            self.hit(lane, 0x7F, t_in)
+            self.strike(lane, 0x7F, t_in)
 
     def _touch_cells(self, pad, u, v, t_in, first):
         if not self.lanes:
@@ -337,7 +444,36 @@ class LivePads:
             self._button(p, x + (i + 1) * cw, y, cw, h, str(i + 1), on=self.bar == i,
                          fg=GREEN if i == now and self.t.sync.clock.playing else TEXT)
 
+    def _draw_rolls(self, p, pad, x, y, w, h):
+        cw = w / len(ROLLS)
+        for i, (name, _) in enumerate(ROLLS):
+            self._button(p, x + i * cw, y, cw, h, "NO ROLL" if i == 0 else f"ROLL {name}", on=i == self.roll)
+
     def _draw_hits(self, p, pad, x, y, w, h):
+        """The pads, each with what it plays in this bar along its bottom."""
+        if not self.lanes:
+            return p.label(x + 0.3, y + 1, "No drums, and no track free", DIM)
+        t, (cols, rows) = self.t, self.pad_grid()
+        cw, rh = w / cols, h / rows
+        for i, (track, inst, _) in enumerate(self.lanes):
+            x0, y0 = x + i % cols * cw, y + i // cols * rh
+            pos, phrase = t.sync.pos[track], self.shown_phrase(track)
+            heard = pos.phrase_step if t.sync.clock.playing and phrase is not None and pos.phrase == phrase else None
+            struck = i in self._struck
+            sounds = heard is not None and self.cell(i, heard) is not None and not t.muted[track]
+            fill = AMBER if struck else (38, 72, 94) if sounds else CAP
+            p.pill(x0 + 0.2, y0 + 0.12, cw - 0.4, rh - 0.24, fill, 12.0, AMBER if i == self.lane else EDGE)
+            name, fg = t.song.insts[inst].name, BG if struck else FAINT if t.muted[track] else TEXT
+            p.label(x0 + (cw - p.label_width(name, bold=True)) / 2, y0 + rh / 2 - 1.3, name, fg, bold=True)
+            sub = (t.shell.printed(PAD_KEYS[i][0]) if t.input_source == "pad" else PAD_KEYS[i][1]) + ("  MUTED" if t.muted[track] else "")
+            p.label(x0 + (cw - p.label_width(sub)) / 2, y0 + rh / 2 - 0.3, sub, BG if struck else DIM)
+            each = (cw - 2.0) / STEPS
+            for s in range(STEPS):
+                on = self.cell(i, s) is not None
+                color = GREEN if s == heard else AMBER if on and not struck else BG if on else DIM if s % 4 == 0 else WELL
+                p.pill(x0 + 1.0 + s * each + 0.08, y0 + rh - (1.3 if on else 1.0), each - 0.16, 0.8 if on else 0.3, color, 2.0)
+
+    def _draw_names(self, p, pad, x, y, w, h):
         if not self.lanes:
             return p.label(x + 0.3, y + 1, "No drums, and no track free", DIM)
         t, rh = self.t, h / len(self.lanes)
@@ -450,6 +586,11 @@ class LivePads:
             if dy:
                 t.on_octave(-dy)
         elif t.screen == "DRUMS" and self.lanes:
+            if not self.steps:              # ← and → are pads, ↑ and ↓ the roll
+                if dx:
+                    self.strike(4 if dx < 0 else 5, 0x7F, t.engine.now_ns())
+                self.roll = max(0, min(len(ROLLS) - 1, self.roll - dy))
+                return
             self.choose_lane((self.lane + dy) % len(self.lanes))
             self.step = (self.step + dx) % STEPS
         elif t.screen == "FX":
@@ -469,7 +610,7 @@ class LivePads:
             x, y = live.at[live.chosen]
             wide = len(FX_AXES[live.chosen][2] or ()) or 20
             live.set_fx(live.chosen, live.chosen in live.on, x + dx / wide, y - dy * 0.1)
-        elif t.screen == "DRUMS" and self.lanes:
+        elif t.screen == "DRUMS" and self.steps and self.lanes:
             st = self.cell(self.lane, self.step)
             if st:
                 self._own = None
@@ -483,7 +624,9 @@ class LivePads:
     def confirm(self) -> None:
         t, live = self.t, self.t.live
         now = t.engine.now_ns()
-        if t.screen == "KEYS":
+        if t.screen == "DRUMS" and not self.steps:
+            self.strike(0, 0x7F, now)
+        elif t.screen == "KEYS":
             t.play_note(t.last_note, t.last_vel, now)
         elif t.screen == "DRUMS" and self.lanes:
             self._own = None
@@ -496,7 +639,9 @@ class LivePads:
 
     def cancel(self) -> None:
         t, live = self.t, self.t.live
-        if t.screen == "DRUMS" and self.lanes:
+        if t.screen == "DRUMS" and not self.steps:
+            self.strike(1, 0x7F, t.engine.now_ns())
+        elif t.screen == "DRUMS" and self.lanes:
             self._own = None
             self.set_cell(self.lane, self.step, None)
         elif t.screen == "FX":
@@ -507,8 +652,7 @@ class LivePads:
     def north(self) -> None:
         t = self.t
         if t.screen == "DRUMS" and self.lanes:
-            self._own = None
-            self.hit(self.lane, 0x7F, t.engine.now_ns())
+            self.strike(self.lane if self.steps else 3, 0x7F, t.engine.now_ns())
         elif t.screen == "FX":
             t.on_hold(None)
         elif t.screen == "MIX":

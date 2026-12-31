@@ -120,12 +120,15 @@ INST is always a pad: large sliders, and the instrument sounds when the finger l
 | Screen | What it does |
 |---|---|
 | KEYS | Two octaves of keys. Choose the track above; its instrument comes with it. Lower on a key is louder, and a note lasts as long as the finger is down |
-| DRUMS | A rhythm machine: 16 steps for each drum the song uses (a new song gets a kick, a snare and a hat). Touch a cell high for a loud hit, low for a soft one; slide to paint; touch a hit to take it out. The names on the left play the drums |
+| DRUMS | Pads to tap, one for each drum the song uses (a new song gets a kick, a snare and hats). Lower on a pad is louder. Along its bottom each pad shows what it plays in the bar |
 | FX | Five effects on an XY pad: REPEAT, FILTER, CRUSH, GATE and ECHO. They sound while the finger is down; with HOLD they stay, and several can be on together. On the right, choose which tracks go through them |
 | MIX | Volume, mute and solo for each track |
 
 - REPEAT, GATE and ECHO keep to the tempo. REPEAT starts on a step.
-- DRUMS shows the bar that is heard, or the one chosen above the grid. With REC on, KEYS and DRUMS write what is played into the song at the place that is heard, moved to the nearest step.
+- **Making a rhythm:** on DRUMS, touch REC. The song's row starts going round, and what you tap is kept, each round adding to the last. UNDO takes the last hit back, CLEAR empties the drum touched last, and with REC off the song goes on. While REC is on a CLICK keeps the beat, as long as a track is free to play it.
+- ROLL repeats a pad for as long as it is held, in time: 1/8, 1/16 or 1/32.
+- STEPS (or L2) shows the hits as a 16-step grid, to correct by hand: touch a cell high for a loud hit, low for a soft one; slide to paint; touch a hit to take it out.
+- With REC on, KEYS and DRUMS write what is played into the song at the place that is heard, moved to the nearest step.
 - A chain or phrase that another track also uses (the empty one, in many songs) is copied before it is written to, so the other track stays as it is.
 - LOOP ROW keeps the song on its row until it is switched off. TAP sets the tempo from three taps or more.
 - Faders, mutes and effects are not saved with the song.
@@ -152,6 +155,8 @@ INST is always a pad: large sliders, and the instrument sounds when the finger l
 | — | a w s e d f t g y h u j k | Piano keys |
 | L1 + SELECT | ⇧ + Tab, or ⌘B | Sound visualizer behind the top screen: TUNNEL, COLONY, INK, MANDALA, PLATES, off (`ARGS="--visual tunnel"` starts with one) |
 
+**Which button is A:** the Duo's own settings can swap A with B and X with Y, whatever is printed on them. So the first press of one of the four asks for three buttons: the bottom one, the one marked A, and the one that should mean OK. In these tables A stands for OK, B for back, X for the left and Y for the top button; the screen shows what is printed on yours. MENU > BUTTONS asks again.
+
 On CHAIN and PHRASE, switching tracks goes to the same place in the song on the next track that has something there.
 
 Held, L2 and R2 give the buttons a second set of functions; the bottom bar shows them meanwhile.
@@ -177,7 +182,8 @@ Held, L2 and R2 give the buttons a second set of functions; the bottom bar shows
 |---|---|
 | SONGS | A opens the song, Y starts a new one, X saves the open song as a numbered copy and goes on in it, B goes back |
 | KEYS | D-pad: track and octave; R1 + D-pad: instrument; A: the last note again |
-| DRUMS | D-pad: drum and step; A: hit on/off; B: clear; R1 + D-pad: velocity; Y: play the drum |
+| DRUMS | A, B, X, Y, left, right (a s d f g h on a keyboard): the pads; up/down: ROLL |
+| DRUMS, STEPS | D-pad: drum and step; A: hit on/off; B: clear; R1 + D-pad: velocity; Y: play the drum |
 | FX | D-pad left/right: effect; A: on/off; B: all off; Y: HOLD; R1 + D-pad: move the point |
 | MIX | D-pad: track and volume; A or X: mute; Y: solo; B: volume back to 80 |
 
@@ -246,6 +252,7 @@ On a Mac, the LATENCY screen shows the figures for the actual device.
 - `phonolite/sync.py`: sync and latency calculations
 - `phonolite/ui.py`: the widgets for the two screens
 - `phonolite/shell.py`: the bars around the bottom screen, MORE, MENU and HELP; the shortcuts shown
+- `phonolite/buttons.py`: which face button is OK, and what is printed on them
 - `phonolite/pads.py`: the touch pads of the edit screens
 - `phonolite/live.py`: KEYS, DRUMS, FX and MIX, and what is set on them
 - `phonolite/now.py`: what each track plays, as heard

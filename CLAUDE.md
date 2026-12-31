@@ -30,6 +30,7 @@ make android       # the APK; then make android-emulator, make android-run (andr
 | `phonolite/app.py` | `Tracker` (state and input actions), `App` (windows, frame pump), `main` |
 | `phonolite/ui.py` | `TopView` (display only) and `BottomView` (editor) |
 | `phonolite/shell.py` | `Shell`: the bars around the bottom screen, the MORE / MENU / HELP sheets, and `KEYS`, the shortcut shown for each action |
+| `phonolite/buttons.py` | `Buttons`: where the pad's A sits and which button is OK, asked once by pressing |
 | `phonolite/pads.py` | `Pads`: the touch pads of the edit screens (PICK / DRAW, INST's sliders) |
 | `phonolite/live.py` | `LivePads`: the KEYS, DRUMS, FX and MIX screens; `Live`: the effects and faders set there |
 | `phonolite/now.py` | `NowPlaying`: each track's note and effects as heard; follows `trigger_step` in the engine, so change both together |

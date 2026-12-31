@@ -60,6 +60,8 @@ class Pads(LivePads):
         """The pad shown now, None for the plain screen."""
         t = self.t
         if t.screen in LIVE:
+            if t.screen == "DRUMS":
+                return "steps" if self.steps else "drums"
             return {"FX": "fxpad"}.get(t.screen, t.screen.lower())
         if t.screen == "INST":
             return "sliders"
@@ -121,6 +123,8 @@ class Pads(LivePads):
         t = self.t
         if name == "keys":
             t.let_go(t_in)
+        elif name == "hits":
+            self._rolling = None
         elif name == "xy":
             self._end_xy()
         elif name == "sliders" and not t.sync.clock.playing:
@@ -261,6 +265,7 @@ class Pads(LivePads):
         """Fit a pad to where it comes up, once for each place, so that what
         is chosen on it since stays."""
         t = self.t
+        pad = "drums" if pad == "steps" else pad        # the same lanes
         where = {"keys": t.track, "drums": id(t.song), "roll": t.phrase, "fx": (t.phrase, self._fx_col())}.get(pad)
         if where is None or self._seen.get(pad) == where:
             return
@@ -371,7 +376,9 @@ class Pads(LivePads):
         track = t.track_label()
         title, sub = {
             "keys": ("KEYS", f"{track} · lower on a key is louder"),
-            "drums": ("DRUMS", f"row {self.place(t.track)[0]:02X} · touch a step to put a hit, again to take it out"),
+            "drums": ("DRUMS", "REC, and what you tap goes round" if not t.recording else
+                      f"row {self.place(t.track)[0]:02X}, bar {self.place(t.track)[1] + 1} · tap: each round adds to it"),
+            "steps": ("DRUMS · STEPS", f"row {self.place(t.track)[0]:02X} · touch a step to put a hit, again to take it out"),
             "fxpad": ("FX", "hold a finger on the pad"),
             "mix": ("MIX", "volume, mute, solo"),
             "roll": (f"NOTES · PHRASE {t.phrase:02X}", f"{track} · draw; touch a note to rub it out"),
