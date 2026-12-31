@@ -1,0 +1,716 @@
+/* phono_engine.c - see phono_engine.h. */
+#define MA_NO_DECODING
+#define MA_NO_ENCODING
+#define MA_NO_GENERATION
+#define MA_NO_RESOURCE_MANAGER
+#define MA_NO_NODE_GRAPH
+#define MA_NO_ENGINE
+#define MINIAUDIO_IMPLEMENTATION
+#include "miniaudio.h"
+
+#include "phono_engine.h"
+
+#include <math.h>
+#include <stdatomic.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#define CMD_RING 256        /* power of two */
+#define STEP_RING 2048
+#define LAT_RING 256
+#define SCOPE_RING 8192
+#define PENDING_MAX 64
+#define TWO_PI 6.283185307179586
+
+/* --- data the UI edits ------------------------------------------------------ */
+
+typedef struct {
+    _Atomic int type;
+    _Atomic float p[IP_COUNT];
+} Inst;
+
+/* --- per-track voice --------------------------------------------------------- */
+
+typedef struct {
+    /* sequencer position */
+    int active;
+    int song_row, chain_step, phrase_step;
+    /* what is sounding */
+    int inst;
+    int note;           /* midi note incl. transpose */
+    float vel;
+    double freq, target_freq, slide_per_sample;
+    double ph1, ph2;
+    float env;
+    int stage;          /* 0 off, 1 attack, 2 decay, 3 sustain, 4 release */
+    float sweep;        /* kick pitch / filter env, 1 -> 0 */
+    /* filter (TPT state-variable) */
+    float ic1, ic2;
+    float cutoff_override;  /* <0: use the instrument's */
+    /* fx within the step */
+    int arp_x, arp_y;
+    int retrig, kill_tick, delay_tick;
+    uint64_t delayed;   /* the step to start at delay_tick */
+    int delayed_transpose;
+    uint32_t rng;
+    float hp_prev_in, hp_prev_out;
+    float peak;
+    int muted;
+} Track;
+
+struct PhonoEngine {
+    ma_device device;
+    int device_started;
+    char info[256];
+
+    double sr;
+    uint32_t period, periods;
+
+    /* edited data: song cells, chain steps, phrase steps */
+    _Atomic uint8_t song[PHONO_SONG_ROWS][PHONO_TRACKS];
+    _Atomic uint32_t chain[PHONO_CHAINS][PHONO_STEPS];     /* phrase | (transpose & 0xff) << 8 */
+    _Atomic uint64_t phrase[PHONO_PHRASES][PHONO_STEPS];
+    Inst inst[PHONO_INSTS];
+    _Atomic float track_vol[PHONO_TRACKS], track_pan[PHONO_TRACKS];
+
+    /* audio-thread state */
+    Track tr[PHONO_TRACKS];
+    int playing;        /* 0, 1 song, 2 phrase */
+    int loop_track, loop_phrase;
+    int entered_row;    /* a track moved to this song row during the step, or -1 */
+    double bpm;
+    double tick_len, tick_acc;
+    int tick;
+    uint64_t frame;     /* frames rendered so far */
+    PhonoCmd pending[PENDING_MAX];
+    int npending;
+
+    /* command ring: UI -> audio */
+    PhonoCmd cmds[CMD_RING];
+    _Atomic uint64_t cmd_head, cmd_tail;
+
+    /* rings: audio -> UI */
+    PhonoStep steps[STEP_RING];
+    _Atomic uint64_t step_head;
+    PhonoLatency lats[LAT_RING];
+    _Atomic uint64_t lat_head;
+    float scope[SCOPE_RING];
+    _Atomic uint64_t scope_head;     /* frames written */
+    _Atomic float levels[PHONO_TRACKS + 2];
+
+    /* clock (seqlock) */
+    _Atomic uint32_t clk_seq;
+    PhonoClock clk;
+    double map_frame, map_ns;
+    int map_init;
+};
+
+/* --- small helpers ---------------------------------------------------------- */
+
+int64_t phono_now_ns(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec;
+}
+
+static inline float rndf(uint32_t *s) {
+    *s ^= *s << 13; *s ^= *s >> 17; *s ^= *s << 5;
+    return (float)((int32_t)*s) * (1.0f / 2147483648.0f);
+}
+
+static inline double note_hz(double n) { return 440.0 * pow(2.0, (n - 69.0) / 12.0); }
+
+static inline double polyblep(double t, double dt) {
+    if (t < dt) { t /= dt; return t + t - t * t - 1.0; }
+    if (t > 1.0 - dt) { t = (t - 1.0) / dt; return t * t + t + t + 1.0; }
+    return 0.0;
+}
+
+static float ip(PhonoEngine *e, int inst, int p) {
+    return atomic_load_explicit(&e->inst[inst & (PHONO_INSTS - 1)].p[p], memory_order_relaxed);
+}
+
+/* --- sequencer -------------------------------------------------------------- */
+
+static void note_start(PhonoEngine *e, Track *t, int note, float vel, int inst) {
+    if (inst >= 0 && inst < PHONO_INSTS) t->inst = inst;
+    double hz = note_hz(note);
+    if (t->slide_per_sample != 0.0 && t->stage != 0) {
+        t->target_freq = hz;        /* slide from where it is */
+    } else {
+        t->freq = t->target_freq = hz;
+        t->slide_per_sample = 0.0;
+        t->ph1 = t->ph2 = 0.0;
+        t->ic1 = t->ic2 = 0.0f;
+    }
+    t->note = note;
+    t->vel = vel;
+    t->stage = 1;
+    if (ip(e, t->inst, IP_ATTACK) <= 0.0005f) { t->env = 1.0f; t->stage = 2; }
+    t->sweep = 1.0f;
+}
+
+static void note_release(Track *t) { if (t->stage) t->stage = 4; }
+
+static void apply_fx(PhonoEngine *e, Track *t, int cmd, int val) {
+    (void)e;
+    switch (cmd) {
+    case 'A': t->arp_x = (val >> 4) & 15; t->arp_y = val & 15; break;
+    case 'R': t->retrig = val > 0 ? (val > PHONO_TICKS ? PHONO_TICKS : val) : 0; break;
+    case 'C': t->cutoff_override = val / 255.0f; break;
+    case 'K': t->kill_tick = val > 0 ? val : 1; break;
+    case 'S': t->slide_per_sample = val > 0 ? 1.0 / (val * e->tick_len) : 0.0; break;
+    default: break;
+    }
+}
+
+static void trigger_step(PhonoEngine *e, Track *t, uint64_t s, int transpose) {
+    int note = s & 0xff, vel = (s >> 8) & 0xff, inst = (s >> 16) & 0xff;
+    int f1 = (s >> 24) & 0xff, f1v = (s >> 32) & 0xff, f2 = (s >> 40) & 0xff, f2v = (s >> 48) & 0xff;
+    /* RET and KIL last one step; ARP and SLD stay with the note until the
+     * next one, so a held chord keeps arpeggiating. */
+    t->retrig = 0; t->kill_tick = 0;
+    if (note == PHONO_NOTE_NONE && !f1 && !f2) return;
+    if (note != PHONO_NOTE_NONE) {
+        t->arp_x = t->arp_y = 0;
+        if (f1 != 'S' && f2 != 'S') t->slide_per_sample = 0.0;
+    }
+    if (f1) apply_fx(e, t, f1, f1v);
+    if (f2) apply_fx(e, t, f2, f2v);
+    if (note == PHONO_NOTE_OFF) { note_release(t); return; }
+    if (note == PHONO_NOTE_NONE) return;
+    float v = vel ? vel / 127.0f : (t->vel > 0 ? t->vel : 1.0f);
+    note_start(e, t, note + transpose, v, inst == PHONO_EMPTY ? -1 : inst);
+}
+
+static void publish_step(PhonoEngine *e, int track, int row, int chain, int cs, int ph, int ps) {
+    uint64_t h = atomic_load_explicit(&e->step_head, memory_order_relaxed);
+    PhonoStep *d = &e->steps[h & (STEP_RING - 1)];
+    d->frame = e->frame; d->track = (uint8_t)track; d->song_row = (uint16_t)row;
+    d->chain = (uint16_t)chain; d->chain_step = (uint8_t)cs; d->phrase = (uint8_t)ph; d->phrase_step = (uint8_t)ps;
+    atomic_store_explicit(&e->step_head, h + 1, memory_order_release);
+}
+
+static int block_start(PhonoEngine *e, int t, int row) {
+    while (row > 0 && atomic_load_explicit(&e->song[row - 1][t], memory_order_relaxed) != PHONO_EMPTY) row--;
+    return row;
+}
+
+static int first_chain_step(PhonoEngine *e, int ch) {
+    for (int i = 0; i < PHONO_STEPS; i++)
+        if ((atomic_load_explicit(&e->chain[ch][i], memory_order_relaxed) & 0xff) != PHONO_EMPTY) return i;
+    return -1;
+}
+
+/* Moves track t to the next phrase step; returns 0 when it has nothing to play. */
+static void advance(PhonoEngine *e, Track *t, int ti) {
+    if (e->playing == 2) { t->phrase_step = (t->phrase_step + 1) % PHONO_STEPS; return; }
+    if (++t->phrase_step < PHONO_STEPS) return;
+    t->phrase_step = 0;
+    int ch = atomic_load_explicit(&e->song[t->song_row][ti], memory_order_relaxed);
+    int next = t->chain_step + 1;
+    if (ch != PHONO_EMPTY && next < PHONO_STEPS &&
+        (atomic_load_explicit(&e->chain[ch][next], memory_order_relaxed) & 0xff) != PHONO_EMPTY) {
+        t->chain_step = next;
+        return;
+    }
+    int row = t->song_row + 1;
+    if (row >= PHONO_SONG_ROWS || atomic_load_explicit(&e->song[row][ti], memory_order_relaxed) == PHONO_EMPTY)
+        row = block_start(e, ti, t->song_row);
+    t->song_row = row;
+    e->entered_row = row;
+    ch = atomic_load_explicit(&e->song[row][ti], memory_order_relaxed);
+    t->chain_step = ch == PHONO_EMPTY ? 0 : (first_chain_step(e, ch) < 0 ? 0 : first_chain_step(e, ch));
+}
+
+static void join_tracks(PhonoEngine *e, int row) {
+    /* A track with nothing to play joins when another track reaches a song
+     * row it has a chain on - after the step, so both start on the next one. */
+    for (int ti = 0; ti < PHONO_TRACKS; ti++) {
+        Track *t = &e->tr[ti];
+        int ch = atomic_load_explicit(&e->song[row][ti], memory_order_relaxed);
+        if (t->active || ch == PHONO_EMPTY) continue;
+        t->active = 1; t->song_row = row; t->phrase_step = 0; t->delay_tick = 0;
+        int f = first_chain_step(e, ch);
+        t->chain_step = f < 0 ? 0 : f;
+    }
+}
+
+static void step_tracks(PhonoEngine *e) {
+    e->entered_row = -1;
+    for (int ti = 0; ti < PHONO_TRACKS; ti++) {
+        Track *t = &e->tr[ti];
+        if (!t->active) continue;
+        int ph, transpose = 0, ch = -1;
+        if (e->playing == 2) {
+            ph = e->loop_phrase;
+        } else {
+            ch = atomic_load_explicit(&e->song[t->song_row][ti], memory_order_relaxed);
+            if (ch == PHONO_EMPTY) { advance(e, t, ti); continue; }
+            uint32_t c = atomic_load_explicit(&e->chain[ch][t->chain_step], memory_order_relaxed);
+            ph = c & 0xff;
+            transpose = (int8_t)((c >> 8) & 0xff);
+            if (ph == PHONO_EMPTY) { advance(e, t, ti); continue; }
+        }
+        uint64_t s = atomic_load_explicit(&e->phrase[ph][t->phrase_step], memory_order_relaxed);
+        publish_step(e, ti, t->song_row, ch < 0 ? 0xffff : ch, t->chain_step, ph, t->phrase_step);
+        int f1 = (s >> 24) & 0xff, f2 = (s >> 40) & 0xff;
+        int dly = f1 == 'D' ? (int)((s >> 32) & 0xff) : f2 == 'D' ? (int)((s >> 48) & 0xff) : 0;
+        if (dly > 0 && dly < PHONO_TICKS) {
+            t->delay_tick = dly; t->delayed = s; t->delayed_transpose = transpose;
+        } else {
+            t->delay_tick = 0;
+            trigger_step(e, t, s, transpose);
+        }
+        advance(e, t, ti);
+    }
+    if (e->entered_row >= 0 && e->playing == 1) join_tracks(e, e->entered_row);
+}
+
+static void tick_tracks(PhonoEngine *e) {
+    for (int ti = 0; ti < PHONO_TRACKS; ti++) {
+        Track *t = &e->tr[ti];
+        if (t->delay_tick && t->delay_tick == e->tick) {
+            t->delay_tick = 0;
+            trigger_step(e, t, t->delayed, t->delayed_transpose);
+        }
+        if (t->kill_tick && e->tick == t->kill_tick) { note_release(t); t->kill_tick = 0; }
+        if (t->retrig && e->tick % t->retrig == 0 && e->tick && t->stage) {
+            t->env = 1.0f; t->stage = 2; t->sweep = 1.0f;
+        }
+        if ((t->arp_x || t->arp_y) && t->stage) {
+            int k = e->tick % 3, off = k == 0 ? 0 : k == 1 ? t->arp_x : t->arp_y;
+            t->freq = t->target_freq = note_hz(t->note + off);
+        }
+    }
+}
+
+static void play_song(PhonoEngine *e, int row) {
+    e->playing = 1;
+    for (int ti = 0; ti < PHONO_TRACKS; ti++) {
+        Track *t = &e->tr[ti];
+        int ch = atomic_load_explicit(&e->song[row][ti], memory_order_relaxed);
+        t->active = ch != PHONO_EMPTY;
+        t->song_row = row; t->phrase_step = 0; t->delay_tick = 0;
+        t->chain_step = t->active && first_chain_step(e, ch) > 0 ? first_chain_step(e, ch) : 0;
+    }
+    e->tick = 0; e->tick_acc = 0.0;
+    step_tracks(e);
+}
+
+static void play_phrase(PhonoEngine *e, int track, int ph) {
+    e->playing = 2; e->loop_track = track; e->loop_phrase = ph;
+    for (int ti = 0; ti < PHONO_TRACKS; ti++) {
+        e->tr[ti].active = ti == track;
+        e->tr[ti].phrase_step = 0; e->tr[ti].delay_tick = 0;
+    }
+    e->tick = 0; e->tick_acc = 0.0;
+    step_tracks(e);
+}
+
+static void stop_all(PhonoEngine *e) {
+    e->playing = 0;
+    for (int ti = 0; ti < PHONO_TRACKS; ti++) { e->tr[ti].active = 0; note_release(&e->tr[ti]); }
+}
+
+static void set_tempo(PhonoEngine *e, double bpm) {
+    if (bpm < 20) bpm = 20;
+    if (bpm > 400) bpm = 400;
+    e->bpm = bpm;
+    e->tick_len = e->sr * 60.0 / (bpm * 4.0) / PHONO_TICKS;
+}
+
+static void run_cmd(PhonoEngine *e, const PhonoCmd *c) {
+    switch (c->type) {
+    case CMD_PLAY_SONG: play_song(e, c->a < 0 ? 0 : c->a % PHONO_SONG_ROWS); break;
+    case CMD_PLAY_PHRASE: play_phrase(e, c->a & 7, c->b % PHONO_PHRASES); break;
+    case CMD_STOP: stop_all(e); break;
+    case CMD_TEMPO: set_tempo(e, c->a / 100.0); break;
+    case CMD_NOTE_ON: {
+        Track *t = &e->tr[c->a & 7];
+        t->arp_x = t->arp_y = 0; t->retrig = 0; t->kill_tick = 0; t->slide_per_sample = 0.0;
+        int vel = c->c & 0xff, inst = (c->c >> 8) & 0xff;
+        note_start(e, t, c->b, vel ? vel / 127.0f : 1.0f, inst == PHONO_EMPTY ? -1 : inst);
+        uint64_t h = atomic_load_explicit(&e->lat_head, memory_order_relaxed);
+        PhonoLatency *l = &e->lats[h & (LAT_RING - 1)];
+        l->id = c->id; l->t_ns = c->t_ns; l->frame = e->frame;
+        atomic_store_explicit(&e->lat_head, h + 1, memory_order_release);
+        break;
+    }
+    case CMD_NOTE_OFF: note_release(&e->tr[c->a & 7]); break;
+    case CMD_MUTE: e->tr[c->a & 7].muted = c->b != 0; break;
+    default: break;
+    }
+}
+
+/* --- synthesis -------------------------------------------------------------- */
+
+static inline float env_step(PhonoEngine *e, Track *t) {
+    int i = t->inst;
+    switch (t->stage) {
+    case 1: {
+        float a = ip(e, i, IP_ATTACK);
+        t->env += (float)(1.0 / (a * e->sr));
+        if (t->env >= 1.0f) { t->env = 1.0f; t->stage = 2; }
+        break;
+    }
+    case 2: {
+        float d = ip(e, i, IP_DECAY), s = ip(e, i, IP_SUSTAIN);
+        float k = (float)exp(-4.6 / ((d > 0.001f ? d : 0.001f) * e->sr));
+        t->env = s + (t->env - s) * k;
+        if (s <= 0.0001f && t->env < 0.0005f) { t->env = 0.0f; t->stage = 0; }
+        break;
+    }
+    case 3: break;
+    case 4: {
+        float r = ip(e, i, IP_RELEASE);
+        t->env *= (float)exp(-4.6 / ((r > 0.001f ? r : 0.001f) * e->sr));
+        if (t->env < 0.0005f) { t->env = 0.0f; t->stage = 0; }
+        break;
+    }
+    default: return 0.0f;
+    }
+    return t->env;
+}
+
+static inline float svf_lp(Track *t, float x, float fc01, float reso, double sr) {
+    double fc = 20.0 * pow(1000.0, fc01);           /* 20 Hz .. 20 kHz */
+    if (fc > sr * 0.45) fc = sr * 0.45;
+    float g = (float)tan(3.14159265358979323846 * fc / sr);
+    float k = 2.0f - 1.95f * reso;
+    float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+    float v3 = x - t->ic2;
+    float v1 = a1 * t->ic1 + a2 * v3;
+    float v2 = t->ic2 + a2 * t->ic1 + a3 * v3;
+    t->ic1 = 2.0f * v1 - t->ic1;
+    t->ic2 = 2.0f * v2 - t->ic2;
+    return v2;
+}
+
+static inline float voice(PhonoEngine *e, Track *t) {
+    if (!t->stage) return 0.0f;
+    int i = t->inst, type = atomic_load_explicit(&e->inst[i].type, memory_order_relaxed);
+    float env = env_step(e, t);
+    if (t->slide_per_sample != 0.0 && t->freq != t->target_freq) {
+        double r = pow(t->target_freq / t->freq, t->slide_per_sample);
+        double nf = t->freq * r;
+        if ((r > 1.0 && nf > t->target_freq) || (r < 1.0 && nf < t->target_freq)) nf = t->target_freq;
+        t->freq = nf;
+    }
+    float p1 = ip(e, i, IP_P1), p2 = ip(e, i, IP_P2);
+    double dt = t->freq / e->sr;
+    float x = 0.0f;
+    switch (type) {
+    case INST_PULSE: {
+        double pw = p1 < 0.02f ? 0.02 : p1 > 0.98f ? 0.98 : p1;
+        double sq = t->ph1 < pw ? 1.0 : -1.0;
+        sq += polyblep(t->ph1, dt);
+        double t2 = t->ph1 - pw + (t->ph1 < pw ? 1.0 : 0.0);
+        sq -= polyblep(t2, dt);
+        x = (float)sq * 0.5f;
+        t->ph1 += dt; if (t->ph1 >= 1.0) t->ph1 -= 1.0;
+        break;
+    }
+    case INST_SAW: {
+        double s = 2.0 * t->ph1 - 1.0 - polyblep(t->ph1, dt);
+        x = (float)s * 0.5f;
+        t->ph1 += dt; if (t->ph1 >= 1.0) t->ph1 -= 1.0;
+        break;
+    }
+    case INST_FM: {
+        double ratio = p1 > 0.0f ? p1 : 1.0;
+        double m = sin(TWO_PI * t->ph2) * p2 * (0.25 + 0.75 * env);
+        x = (float)sin(TWO_PI * t->ph1 + m) * 0.6f;
+        t->ph1 += dt; if (t->ph1 >= 1.0) t->ph1 -= 1.0;
+        t->ph2 += dt * ratio; if (t->ph2 >= 1.0) t->ph2 -= floor(t->ph2);
+        break;
+    }
+    case INST_KICK: {
+        double f = t->freq * (1.0 + p1 * t->sweep * t->sweep);
+        t->sweep *= (float)exp(-1.0 / ((p2 > 0.001f ? p2 : 0.001f) * e->sr));
+        x = (float)sin(TWO_PI * t->ph1);
+        t->ph1 += f / e->sr; if (t->ph1 >= 1.0) t->ph1 -= 1.0;
+        break;
+    }
+    case INST_SNARE: {
+        float tone = (float)sin(TWO_PI * t->ph1);
+        t->ph1 += dt; if (t->ph1 >= 1.0) t->ph1 -= 1.0;
+        float n = rndf(&t->rng);
+        x = (tone * (1.0f - p1) + n * p1) * 0.7f;
+        break;
+    }
+    case INST_HAT: {
+        float n = rndf(&t->rng);
+        float y = 0.97f * (t->hp_prev_out + n - t->hp_prev_in);
+        t->hp_prev_in = n; t->hp_prev_out = y;
+        x = y * 0.6f;
+        break;
+    }
+    default: break;
+    }
+    float fc = t->cutoff_override >= 0.0f ? t->cutoff_override : ip(e, i, IP_CUTOFF);
+    if (type == INST_SAW) fc += p2 * t->sweep * (1.0f - fc);
+    if (type == INST_SAW || type == INST_SNARE)
+        t->sweep *= (float)exp(-1.0 / (0.15 * e->sr));
+    if (fc < 0.999f) x = svf_lp(t, x, fc, ip(e, i, IP_RESO), e->sr);
+    return x * env * t->vel * ip(e, i, IP_VOLUME);
+}
+
+/* --- the callback ----------------------------------------------------------- */
+
+static void drain_commands(PhonoEngine *e, uint64_t buf_end) {
+    uint64_t tail = atomic_load_explicit(&e->cmd_tail, memory_order_relaxed);
+    uint64_t head = atomic_load_explicit(&e->cmd_head, memory_order_acquire);
+    while (tail != head) {
+        PhonoCmd *c = &e->cmds[tail & (CMD_RING - 1)];
+        if (c->at_frame && c->at_frame >= e->frame && e->npending < PENDING_MAX) {
+            e->pending[e->npending++] = *c;
+        } else {
+            run_cmd(e, c);
+        }
+        tail++;
+    }
+    atomic_store_explicit(&e->cmd_tail, tail, memory_order_release);
+    (void)buf_end;
+}
+
+static void process(PhonoEngine *e, float *out, uint32_t frames) {
+    drain_commands(e, e->frame + frames);
+    float peak[PHONO_TRACKS] = {0}, mpk[2] = {0};
+    uint64_t sh = atomic_load_explicit(&e->scope_head, memory_order_relaxed);
+    for (uint32_t n = 0; n < frames; n++) {
+        /* commands booked for this exact frame */
+        for (int k = 0; k < e->npending;) {
+            if (e->pending[k].at_frame <= e->frame) {
+                run_cmd(e, &e->pending[k]);
+                e->pending[k] = e->pending[--e->npending];
+            } else k++;
+        }
+        if (e->playing) {
+            if (e->tick_acc >= e->tick_len) {
+                e->tick_acc -= e->tick_len;
+                if (++e->tick >= PHONO_TICKS) { e->tick = 0; step_tracks(e); }
+                else tick_tracks(e);
+            }
+            e->tick_acc += 1.0;
+        }
+        float l = 0.0f, r = 0.0f;
+        for (int ti = 0; ti < PHONO_TRACKS; ti++) {
+            Track *t = &e->tr[ti];
+            float v = voice(e, t);
+            if (t->muted) v = 0.0f;
+            v *= atomic_load_explicit(&e->track_vol[ti], memory_order_relaxed);
+            float pan = atomic_load_explicit(&e->track_pan[ti], memory_order_relaxed)
+                      + ip(e, t->inst, IP_PAN);
+            if (pan < -1.0f) pan = -1.0f;
+            if (pan > 1.0f) pan = 1.0f;
+            l += v * (0.5f - 0.5f * pan) * 1.414f;
+            r += v * (0.5f + 0.5f * pan) * 1.414f;
+            float a = fabsf(v);
+            if (a > peak[ti]) peak[ti] = a;
+        }
+        l = tanhf(l * 0.8f); r = tanhf(r * 0.8f);
+        out[2 * n] = l; out[2 * n + 1] = r;
+        if (fabsf(l) > mpk[0]) mpk[0] = fabsf(l);
+        if (fabsf(r) > mpk[1]) mpk[1] = fabsf(r);
+        e->scope[(sh + n) & (SCOPE_RING - 1)] = 0.5f * (l + r);
+        e->frame++;
+    }
+    atomic_store_explicit(&e->scope_head, sh + frames, memory_order_release);
+    for (int ti = 0; ti < PHONO_TRACKS; ti++) atomic_store(&e->levels[ti], peak[ti]);
+    atomic_store(&e->levels[PHONO_TRACKS], mpk[0]);
+    atomic_store(&e->levels[PHONO_TRACKS + 1], mpk[1]);
+}
+
+static void publish_clock(PhonoEngine *e, uint64_t frame0, int64_t now, uint32_t frames, double cpu) {
+    /* Smooth the frame<->time mapping (a delay-locked loop): the callback's
+     * own start time jitters by scheduling, the frames do not. */
+    double predicted = e->map_ns + (frame0 - e->map_frame) / e->sr * 1e9;
+    double err = (double)now - predicted;
+    if (!e->map_init || fabs(err) > 50e6) {
+        e->map_frame = (double)frame0; e->map_ns = (double)now; e->map_init = 1;
+    } else {
+        e->map_ns = predicted + err * 0.02;
+        e->map_frame = (double)frame0;
+    }
+    uint32_t s = atomic_load_explicit(&e->clk_seq, memory_order_relaxed);
+    atomic_store_explicit(&e->clk_seq, s + 1, memory_order_release);
+    atomic_thread_fence(memory_order_release);
+    e->clk.frame = frame0; e->clk.cb_ns = now;
+    e->clk.map_frame = e->map_frame; e->clk.map_ns = e->map_ns;
+    e->clk.sample_rate = e->sr; e->clk.period = frames; e->clk.periods = e->periods;
+    e->clk.playing = e->playing; e->clk.bpm = e->bpm;
+    e->clk.cpu = e->clk.cpu * 0.9 + cpu * 0.1;
+    if (cpu > 1.0) e->clk.xruns++;
+    atomic_thread_fence(memory_order_release);
+    atomic_store_explicit(&e->clk_seq, s + 2, memory_order_release);
+}
+
+static void data_cb(ma_device *dev, void *out, const void *in, ma_uint32 frames) {
+    (void)in;
+    PhonoEngine *e = (PhonoEngine *)dev->pUserData;
+    int64_t t0 = phono_now_ns();
+    uint64_t f0 = e->frame;
+    process(e, (float *)out, frames);
+    int64_t t1 = phono_now_ns();
+    publish_clock(e, f0, t0, frames, (double)(t1 - t0) / (frames / e->sr * 1e9));
+}
+
+/* --- API -------------------------------------------------------------------- */
+
+PhonoEngine *phono_create(uint32_t sample_rate, uint32_t period, uint32_t periods) {
+    PhonoEngine *e = (PhonoEngine *)calloc(1, sizeof(PhonoEngine));
+    if (!e) return NULL;
+    e->sr = sample_rate ? sample_rate : 48000;
+    e->period = period ? period : 128;
+    e->periods = periods ? periods : 2;
+    memset((void *)e->song, PHONO_EMPTY, sizeof e->song);
+    for (int c = 0; c < PHONO_CHAINS; c++)
+        for (int s = 0; s < PHONO_STEPS; s++) atomic_init(&e->chain[c][s], PHONO_EMPTY);
+    for (int t = 0; t < PHONO_TRACKS; t++) {
+        atomic_init(&e->track_vol[t], 0.8f);
+        atomic_init(&e->track_pan[t], 0.0f);
+        e->tr[t].cutoff_override = -1.0f;
+        e->tr[t].rng = 0x9E3779B9u * (t + 1);
+        e->tr[t].vel = 1.0f;
+    }
+    for (int i = 0; i < PHONO_INSTS; i++) {
+        atomic_init(&e->inst[i].type, INST_PULSE);
+        float d[IP_COUNT] = {0.5f, 0.002f, 0.3f, 0.4f, 0.1f, 1.0f, 0.0f, 0.5f, 0.0f, 0.0f};
+        for (int p = 0; p < IP_COUNT; p++) atomic_init(&e->inst[i].p[p], d[p]);
+    }
+    set_tempo(e, 128.0);
+    snprintf(e->info, sizeof e->info, "offline %.0f Hz", e->sr);
+    return e;
+}
+
+int phono_start(PhonoEngine *e, const char *backend) {
+    ma_device_config cfg = ma_device_config_init(ma_device_type_playback);
+    cfg.playback.format = ma_format_f32;
+    cfg.playback.channels = 2;
+    cfg.sampleRate = 0;                       /* the device's own: no resampler */
+    cfg.periodSizeInFrames = e->period;
+    cfg.periods = e->periods;
+    cfg.performanceProfile = ma_performance_profile_low_latency;
+    cfg.noPreSilencedOutputBuffer = MA_TRUE;
+    cfg.noClip = MA_TRUE;
+    cfg.dataCallback = data_cb;
+    cfg.pUserData = e;
+    ma_result r;
+    if (backend && strcmp(backend, "null") == 0) {
+        ma_backend b[] = {ma_backend_null};
+        ma_context_config cc = ma_context_config_init();
+        static ma_context ctx;
+        if (ma_context_init(b, 1, &cc, &ctx) != MA_SUCCESS) return -1;
+        cfg.sampleRate = 48000;
+        r = ma_device_init(&ctx, &cfg, &e->device);
+    } else {
+        r = ma_device_init(NULL, &cfg, &e->device);
+    }
+    if (r != MA_SUCCESS) return -2;
+    e->sr = e->device.sampleRate;
+    e->period = e->device.playback.internalPeriodSizeInFrames;
+    e->periods = e->device.playback.internalPeriods;
+    set_tempo(e, e->bpm);
+    snprintf(e->info, sizeof e->info, "%.40s · %.120s · %.0f Hz · %u×%u frames",
+             ma_get_backend_name(e->device.pContext->backend), e->device.playback.name,
+             e->sr, e->period, e->periods);
+    if (ma_device_start(&e->device) != MA_SUCCESS) { ma_device_uninit(&e->device); return -3; }
+    e->device_started = 1;
+    return 0;
+}
+
+void phono_stop_device(PhonoEngine *e) {
+    if (e->device_started) { ma_device_uninit(&e->device); e->device_started = 0; }
+}
+
+void phono_destroy(PhonoEngine *e) { if (e) { phono_stop_device(e); free(e); } }
+
+const char *phono_device_info(PhonoEngine *e) { return e->info; }
+
+void phono_render(PhonoEngine *e, float *out, uint32_t frames) {
+    uint64_t f0 = e->frame;
+    process(e, out, frames);
+    /* offline: time follows the frames exactly */
+    publish_clock(e, f0, (int64_t)(f0 / e->sr * 1e9), frames, 0.0);
+}
+
+int phono_send(PhonoEngine *e, const PhonoCmd *cmd) {
+    uint64_t head = atomic_load_explicit(&e->cmd_head, memory_order_relaxed);
+    uint64_t tail = atomic_load_explicit(&e->cmd_tail, memory_order_acquire);
+    if (head - tail >= CMD_RING) return -1;
+    e->cmds[head & (CMD_RING - 1)] = *cmd;
+    atomic_store_explicit(&e->cmd_head, head + 1, memory_order_release);
+    return 0;
+}
+
+void phono_clock(PhonoEngine *e, PhonoClock *out) {
+    for (;;) {
+        uint32_t s0 = atomic_load_explicit(&e->clk_seq, memory_order_acquire);
+        if (s0 & 1) continue;
+        atomic_thread_fence(memory_order_acquire);
+        *out = e->clk;
+        atomic_thread_fence(memory_order_acquire);
+        if (atomic_load_explicit(&e->clk_seq, memory_order_acquire) == s0) return;
+    }
+}
+
+uint32_t phono_poll_steps(PhonoEngine *e, uint64_t *cursor, PhonoStep *out, uint32_t max) {
+    uint64_t h = atomic_load_explicit(&e->step_head, memory_order_acquire);
+    if (h - *cursor > STEP_RING) *cursor = h - STEP_RING;
+    uint32_t n = 0;
+    while (*cursor < h && n < max) out[n++] = e->steps[(*cursor)++ & (STEP_RING - 1)];
+    return n;
+}
+
+uint32_t phono_poll_latency(PhonoEngine *e, uint64_t *cursor, PhonoLatency *out, uint32_t max) {
+    uint64_t h = atomic_load_explicit(&e->lat_head, memory_order_acquire);
+    if (h - *cursor > LAT_RING) *cursor = h - LAT_RING;
+    uint32_t n = 0;
+    while (*cursor < h && n < max) out[n++] = e->lats[(*cursor)++ & (LAT_RING - 1)];
+    return n;
+}
+
+uint32_t phono_scope(PhonoEngine *e, uint64_t upto, float *out, uint32_t n) {
+    uint64_t h = atomic_load_explicit(&e->scope_head, memory_order_acquire);
+    if (upto > h) upto = h;
+    if (n > SCOPE_RING / 2) n = SCOPE_RING / 2;
+    if (upto < n) { memset(out, 0, n * sizeof(float)); return 0; }
+    for (uint32_t i = 0; i < n; i++) out[i] = e->scope[(upto - n + i) & (SCOPE_RING - 1)];
+    return n;
+}
+
+void phono_levels(PhonoEngine *e, float *out) {
+    for (int i = 0; i < PHONO_TRACKS + 2; i++) out[i] = atomic_load(&e->levels[i]);
+}
+
+void phono_set_song(PhonoEngine *e, int row, int track, int chain) {
+    if (row < 0 || row >= PHONO_SONG_ROWS || track < 0 || track >= PHONO_TRACKS) return;
+    atomic_store_explicit(&e->song[row][track], (uint8_t)(chain < 0 ? PHONO_EMPTY : chain), memory_order_relaxed);
+}
+
+void phono_set_chain(PhonoEngine *e, int chain, int step, int phrase, int transpose) {
+    if (chain < 0 || chain >= PHONO_CHAINS || step < 0 || step >= PHONO_STEPS) return;
+    uint32_t v = (uint32_t)(phrase < 0 ? PHONO_EMPTY : phrase) | ((uint32_t)(transpose & 0xff) << 8);
+    atomic_store_explicit(&e->chain[chain][step], v, memory_order_relaxed);
+}
+
+void phono_set_step(PhonoEngine *e, int phrase, int step, uint64_t packed) {
+    if (phrase < 0 || phrase >= PHONO_PHRASES || step < 0 || step >= PHONO_STEPS) return;
+    atomic_store_explicit(&e->phrase[phrase][step], packed, memory_order_relaxed);
+}
+
+void phono_set_inst(PhonoEngine *e, int inst, int type, const float *params) {
+    if (inst < 0 || inst >= PHONO_INSTS) return;
+    atomic_store_explicit(&e->inst[inst].type, type, memory_order_relaxed);
+    for (int p = 0; p < IP_COUNT; p++)
+        atomic_store_explicit(&e->inst[inst].p[p], params[p], memory_order_relaxed);
+}
+
+void phono_set_track(PhonoEngine *e, int track, float volume, float pan) {
+    if (track < 0 || track >= PHONO_TRACKS) return;
+    atomic_store_explicit(&e->track_vol[track], volume, memory_order_relaxed);
+    atomic_store_explicit(&e->track_pan[track], pan, memory_order_relaxed);
+}

@@ -1,1 +1,131 @@
-# phonolite
+# Phonolite (prototype)
+
+A tracker-style DAW for the two screens of the Retroid Pocket Duo, built with [PuiKit](https://github.com/crftwr/puikit).
+On a computer (macOS), two windows stand in for the two screens: a 16:9 display on top and a 4:3 editor below.
+
+## Getting started (macOS)
+
+```sh
+cd phonolite
+make venv        # create .venv on the latest python3, install PuiKit and phonolite, build the engine
+make run         # start with the demo song (SONG=file.json loads a song, ARGS="--period 64" passes options)
+```
+
+| Target | What it does |
+|---|---|
+| `make venv` / `make clean-venv` | Create / remove .venv (prefers a free-threaded Python if there is one; `FREE_THREADED=0` picks the regular build) |
+| `make install-puikit` | Reinstall PuiKit (editable if `PUIKIT_DIR` is set, otherwise from PyPI) |
+| `make engine` | Build the engine (`engine/libphono.dylib`), only when its source is newer |
+| `make run` / `make run-null` | Run / run on a silent real-time clock |
+| `make test` | Engine timing tests, and UI tests on the memory backend |
+| `make wav` | Render the demo song offline to `demo.wav` |
+| `make clean` | Remove build output and caches (keeps .venv) |
+
+To use a local PuiKit checkout as an editable install, put `PUIKIT_DIR = ../puikit` in `Makefile.local` (gitignored) before running `make venv`. XeFM works the same way.
+
+App options: `--fps 120` (frame pump rate), `--period 128 --periods 2` (audio buffer),
+`--font-size 15`, `--null-audio`
+
+## Sample songs
+
+There are five songs in `songs/`. Each one loops back to the start when it ends.
+
+| File | Song | Tempo | Length | Style |
+|---|---|---|---|---|
+| `01_night_drive.json` | Night Drive | 100 | 3:12 | Synthwave. Am–F–C–G, arpeggios and a lead |
+| `02_pixel_quest.json` | Pixel Quest | 150 | 2:08 | Chiptune. Pulse-wave melody, with a bridge |
+| `03_warehouse.json` | Warehouse | 130 | 2:42 | Techno. A 303-style acid line opened up with CUT |
+| `04_amen_rush.json` | Amen Rush | 172 | 1:51 | Drum and bass. Ghost snares and a Reese bass |
+| `05_tidepool.json` | Tidepool | 84 | 3:48 | Downtempo. A rhythm swung with DLY, FM keys and bells |
+
+```sh
+make run SONG=songs/01_night_drive.json
+# or, without make
+.venv/bin/python -m phonolite songs/01_night_drive.json
+```
+
+A song file opens on the SONG screen, so pressing Space (START on the Duo) plays it from the top. Move the cursor to another row to play from there.
+⌘S saves over the same file. To get the original songs back, regenerate them with `.venv/bin/python songs/make_songs.py`, the script they all come from.
+
+## Controls
+
+| Duo (gamepad) | Mac keyboard | Action |
+|---|---|---|
+| D-pad | Arrows | Move the cursor |
+| R1 + D-pad | ⌥ + arrows | Change the value (up/down ±1, left/right ±12/±16) |
+| L1 + left/right | ⇧ + left/right | SONG ⇄ CHAIN ⇄ PHRASE ⇄ INST |
+| L1 + up/down, or L1 / R1 alone | ⇧ + up/down | Switch tracks |
+| A | Enter | Enter a value or audition it; on a filled cell, go one level down |
+| B | Backspace | Clear |
+| Y | Z | OFF in a phrase; in SONG/CHAIN, create a new item with a free number |
+| X | X | Mute the track |
+| START | Space | Play/stop (PHRASE and INST loop the current phrase) |
+| SELECT | Tab | LATENCY screen |
+| — | a w s e d f t g y h u j k | Piano keys (recorded while REC is on) |
+| — | - / = · R · V | Octave · REC · FOLLOW |
+| — | ⌘S | Save (`song.phonolite.json` if no file was opened) |
+
+Tapping the bottom screen moves the cursor there. There are six effects: ARP (arpeggio), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill) and SLD (slide).
+
+## Architecture: built for sync and responsiveness
+
+```
+ UI thread (Python / PuiKit)                  Audio thread (C / miniaudio)
+ ───────────────────────────                  ────────────────────────────
+ edits ─── 64-bit atomic stores ─────────▶   song tables (song / chain / phrase / inst)
+ play, audition ─── lock-free SPSC queue ─▶  drained at the start of each callback
+                                              (at_frame runs a command on that exact sample)
+                                             sequencer (inside the callback, sample-accurate)
+                                             six synth types → mix → DAC
+ AVSync ◀── step events (stamped with their start frame)
+        ◀── clock (seqlock; frame ↔ time mapping smoothed by a DLL)
+        ◀── audition records (input time, frame sounded)
+        ◀── scope and levels
+```
+
+**Audio/video sync**
+- The audio clock is the master. Audio timing does not drift even if Python stalls on GC or the GIL.
+- The UI does not guess the play position. The engine reports "this step started on frame N".
+- On every video frame, the UI works out which audio frame will be coming out of the speaker when the picture reaches the screen (now + display latency + offset), and shows only the steps up to that point. The scope shows the waveform at that same frame.
+- Display and output latency are estimates. Any remaining difference is adjusted on the LATENCY screen, by matching a flash to a click.
+
+**Input responsiveness**
+- Input is timestamped from the engine's clock (`phono_now_ns`) at the very start of the handler, and the note is sent before anything is drawn.
+- **ASAP**: plays on the next audio callback. Latency is short, but jitters by up to one period.
+- **FIXED**: books the note on the frame that will be heard N ms after the input. Slightly slower, but the latency is the same every time.
+- Recording quantizes by when the key was pressed, not when the event was processed.
+
+**Measured on a cloud machine** (null device, 128×2 frames, 48 kHz)
+
+| | Input → sound | Range |
+|---|---|---|
+| ASAP | 7.0 ms on average | 1.4–12.9 ms |
+| FIXED 25 ms | 25.0 ms | 24.9–25.1 ms (zero error from the booked frame) |
+
+Steps land less than one frame (within 20 µs) from their ideal time, and booked notes land exactly on their frame.
+On a Mac, the LATENCY screen shows the figures for the actual device.
+
+## What PuiKit needs for the Duo port
+
+1. **A display-synced frame API**: with no animation running, `request_animation_ticks` drops to 10 Hz, and even at full speed it is limited to NSTimer's 60 Hz. For now the app runs its own pump on `call_later`. Frames should be driven at 120 Hz by CVDisplayLink/CADisplayLink (Mac) and Choreographer (Android), and carry their **expected presentation time**, which would make the display latency estimate unnecessary.
+2. **Event timestamps**: from NSEvent.timestamp and KeyEvent.getEventTime. The app currently uses the time the handler was entered, so any delay before that is missing from the measurements.
+3. **Key-up events and analog axes**: L2/R2 travel and stick values are not available, so notes cannot be held only while a button is down, and pressure cannot move a fader. Modifier keys stand in for now.
+4. **Gamepads in the macOS backend**: through GameController.framework, to try controls close to the real device on a Mac.
+5. **Android**: measure the cost of the JSON bridge when drawing two screens at 120 Hz, and move the Kotlin renderer from XeFM into PuiKit.
+6. **Android audio**: measure output latency with AAudio's `getTimestamp` instead of estimating it. Raise the audio thread's priority and pin it to a performance core.
+
+## Files
+
+- `engine/phono_engine.{c,h}`: the engine (synth, sequencer, queues, clock)
+- `engine/miniaudio.h`: bundled (public domain or MIT-0)
+- `phonolite/engine.py`: the ctypes bridge
+- `phonolite/model.py`: song data (saved as JSON) and the demo song
+- `phonolite/sync.py`: sync and latency calculations
+- `phonolite/ui.py`: the widgets for the two screens
+- `phonolite/app.py`: input mapping, frame pump, startup
+- `songs/make_songs.py`: generates the sample songs
+- `tests/`: engine and UI tests
+
+## License
+
+[MIT](LICENSE)

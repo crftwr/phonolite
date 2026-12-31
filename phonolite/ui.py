@@ -1,0 +1,347 @@
+"""The two screens. Both are plain PuiKit widgets that draw on the base-unit
+grid (one unit = one monospaced cell), so they run on every backend - the
+memory backend in tests, macOS windows on a Mac, the Duo's two displays.
+
+Top (16:9, looked at):  the whole song, what is heard now, scope, levels.
+Bottom (4:3, touched):  the editor of the current screen.
+"""
+
+from __future__ import annotations
+
+from puikit import Style, TextAttribute
+from puikit.event import Event, EventType
+from puikit.widgets.base import Widget
+
+from .engine import FX, INST_TYPES, STEPS, TRACKS
+from .model import hex2, inst_fields, note_name
+
+BG = (0, 0, 0)
+PANEL = (13, 16, 21)
+LINE = (34, 38, 46)
+TEXT = (214, 218, 224)
+DIM = (125, 133, 144)
+FAINT = (70, 76, 88)
+AMBER = (255, 180, 84)
+CYAN = (89, 194, 255)
+GREEN = (127, 217, 98)
+RED = (240, 113, 120)
+PURPLE = (199, 146, 234)
+PLAYBG = (18, 40, 26)
+CURBG = (70, 50, 14)
+BEATBG = (9, 11, 15)
+
+SCREENS = ("SONG", "CHAIN", "PHRASE", "INST", "LAT")
+TRACK_COLORS = (CYAN, CYAN, CYAN, GREEN, GREEN, PURPLE, PURPLE, PURPLE)
+
+
+class Painter:
+    """A few shorthands over a DrawContext."""
+
+    def __init__(self, ctx):
+        self.ctx = ctx
+        self.w, self.h = ctx.size_units
+
+    def text(self, x, y, s, fg=TEXT, bg=None, bold=False):
+        self.ctx.draw_text(x, y, s, Style(fg=fg, bg=bg, attr=TextAttribute.BOLD if bold else TextAttribute.NORMAL))
+
+    def rect(self, x, y, w, h, color):
+        if w > 0 and h > 0:
+            self.ctx.fill_rect(x, y, w, h, Style(bg=color))
+
+    def bar(self, y, color=PANEL):
+        self.rect(0, y, self.w, 1, color)
+
+
+def _fx_text(fx) -> str:
+    return "---" if not fx else f"{FX.get(fx[0], '?')}{fx[1]:02X}"
+
+
+def _hex(v: int) -> str:
+    return f"{v:02X}"
+
+
+class TopView(Widget):
+    """The top screen: display only."""
+
+    def __init__(self, app):
+        self.app = app
+
+    def draw(self, ctx) -> None:
+        a, p = self.app, Painter(ctx)
+        p.rect(0, 0, p.w, p.h, BG)
+        # header
+        p.bar(0)
+        x = 1
+        for name in SCREENS[:4]:
+            cur = name == a.screen
+            p.text(x, 0, f" {name} ", BG if cur else DIM, AMBER if cur else None, bold=cur)
+            x += len(name) + 3
+        clk = a.sync.clock
+        right = []
+        if a.recording:
+            right.append(("● REC", RED))
+        right.append(("▶ PLAY" if clk.playing else "■ STOP", GREEN if clk.playing else DIM))
+        right.append((f"{a.song.bpm:5.1f} BPM", TEXT))
+        right.append((f"CPU {clk.cpu * 100:3.0f}%", RED if clk.cpu > 0.7 else DIM))
+        s = "  ".join(t for t, _ in right)
+        x = p.w - len(s) - 1
+        for t, c in right:
+            p.text(x, 0, t, c)
+            x += len(t) + 2
+
+        self._song_matrix(p, a, 0, 2, rows=int(p.h) - 3)
+        self._side(p, a, 54)
+
+    def _song_matrix(self, p, a, x0, y0, rows):
+        p.text(x0 + 1, y0, "ROW", DIM)
+        for t in range(TRACKS):
+            muted = a.muted[t]
+            name = a.song.track_names[t][:5]
+            col = AMBER if t == a.track else (FAINT if muted else DIM)
+            p.text(x0 + 5 + t * 6, y0, name + ("·" if muted else ""), col, bold=t == a.track)
+        heard_rows = {t: a.sync.pos[t].song_row for t in range(TRACKS)} if a.sync.clock.playing else {}
+        top = a.song_scroll_for(rows)
+        for i in range(rows):
+            r = top + i
+            y = y0 + 1 + i
+            playing_here = r in heard_rows.values()
+            if playing_here:
+                p.rect(x0, y, 53, 1, PLAYBG)
+            elif r % 4 == 0:
+                p.rect(x0, y, 53, 1, BEATBG)
+            p.text(x0 + 1, y, _hex(r), GREEN if playing_here else DIM)
+            for t in range(TRACKS):
+                v = a.song.song[r][t]
+                cx = x0 + 5 + t * 6
+                cursor = a.screen == "SONG" and r == a.song_row and t == a.track
+                heard = heard_rows.get(t) == r
+                fg = FAINT if v is None else (GREEN if heard else (TEXT if not a.muted[t] else FAINT))
+                if cursor:
+                    p.text(cx - 1, y, f" {hex2(v)} ", BG, AMBER, bold=True)
+                else:
+                    p.text(cx, y, hex2(v), fg, bold=heard)
+
+    def _side(self, p, a, x0):
+        w = p.w - x0 - 1
+        p.rect(x0 - 1, 1, 0.12, p.h - 1, LINE)
+        # scope: the master output, as heard now
+        p.text(x0, 2, "SCOPE", DIM)
+        sh, sy = 7.0, 3.0
+        p.rect(x0, sy, w, sh, (6, 8, 11))
+        p.rect(x0, sy + sh / 2, w, 0.06, LINE)
+        cols = int(w * 4)
+        samples = a.scope_samples(cols * 8)
+        if samples:
+            for i in range(cols):
+                chunk = samples[i * 8:(i + 1) * 8]
+                lo, hi = min(chunk), max(chunk)
+                y1 = sy + sh / 2 - hi * sh / 2
+                y2 = sy + sh / 2 - lo * sh / 2
+                p.rect(x0 + i / 4, y1, 0.25, max(y2 - y1, 0.08), CYAN)
+        # levels
+        p.text(x0, 11, "LEVELS", DIM)
+        lv = a.levels()
+        mh = 6.0
+        for t in range(TRACKS + 2):
+            v = min(1.0, (lv[t] if t < len(lv) else 0) * 1.6)
+            x = x0 + t * 4 + (1 if t >= TRACKS else 0)
+            p.rect(x, 12, 2.5, mh, (17, 20, 26))
+            c = RED if v > 0.95 else (AMBER if t == a.track else (TEXT if t >= TRACKS else CYAN))
+            if a.muted[t] if t < TRACKS else False:
+                c = FAINT
+            p.rect(x, 12 + mh * (1 - v), 2.5, mh * v, c)
+            p.text(x + 0.5, 18, str(t + 1) if t < TRACKS else "LR"[t - TRACKS], DIM)
+        # where the current track is
+        pos = a.sync.pos[a.track]
+        y = 20
+        p.rect(x0, y - 0.5, w, 0.06, LINE)
+        p.text(x0, y, f"T{a.track + 1} {a.song.track_names[a.track]:<6}", AMBER)
+        if a.sync.clock.playing and pos.phrase >= 0:
+            p.text(x0 + 11, y, f"ROW {_hex(pos.song_row)}  CH {pos.chain if pos.chain != 0xffff else '--':>2}"
+                   f".{pos.chain_step:X}  PH {_hex(pos.phrase)}.{pos.phrase_step:X}", GREEN)
+        lat = a.sync.latency.summary()
+        live = f"LIVE {a.live_mode}" + (f" {a.fixed_ms:.0f}ms" if a.live_mode == "FIXED" else "")
+        p.text(x0, y + 1, live, DIM)
+        if lat:
+            p.text(x0 + 16, y + 1, f"in→snd {lat[0]:4.1f}ms ({lat[1]:.1f}-{lat[2]:.1f})", TEXT)
+        p.text(x0, y + 2, f"AV  out {a.sync.output_latency_ns() / 1e6:4.1f}  disp "
+               f"{a.sync.display_latency_ms:4.1f}  ofs {a.sync.offset_ms:+5.1f} ms", DIM)
+        # calibration flash: on the frame the click is heard
+        if a.calib and a.calib_flash():
+            p.rect(x0, 3, w, 15, AMBER)
+            p.text(x0 + w / 2 - 3, 10, "BEAT", BG, AMBER, bold=True)
+
+
+class BottomView(Widget):
+    """The bottom screen: the editor."""
+
+    focusable = True
+
+    def __init__(self, app):
+        self.app = app
+        self._rows_y = 2       # where the editor's rows start (for taps)
+
+    def draw(self, ctx) -> None:
+        a, p = self.app, Painter(ctx)
+        p.rect(0, 0, p.w, p.h, BG)
+        p.bar(0)
+        getattr(self, "_" + a.screen.lower())(p, a)
+        # hint bar
+        p.bar(p.h - 1)
+        p.text(1, p.h - 1, a.hint(), DIM)
+        if a.message:
+            p.text(p.w - len(a.message) - 1, p.h - 1, a.message, AMBER)
+
+    def handle_event(self, event: Event) -> bool:
+        if event.type is EventType.MOUSE_CLICK and event.y is not None:
+            return self.app.tap(int(event.x), int(event.y) - self._rows_y)
+        return False
+
+    # --- screens ---------------------------------------------------------------
+
+    def _title(self, p, a, title, sub):
+        p.text(1, 0, title, AMBER, bold=True)
+        p.text(len(title) + 2, 0, sub, DIM)
+        state = ("REC " if a.recording else "") + ("FOLLOW" if a.follow else "")
+        p.text(p.w - len(state) - 1, 0, state, RED if a.recording else CYAN)
+
+    def _row_bg(self, p, y, cursor_row, heard, beat, width):
+        if heard:
+            p.rect(0, y, width, 1, PLAYBG)
+        elif beat:
+            p.rect(0, y, width, 1, BEATBG)
+
+    def _song(self, p, a):
+        self._title(p, a, "SONG", f"T{a.track + 1} {a.song.track_names[a.track]}")
+        rows = int(p.h) - 3
+        top = a.song_scroll_for(rows)
+        p.text(1, 1, "ROW", DIM)
+        for t in range(TRACKS):
+            p.text(6 + t * 7, 1, f"T{t + 1}", AMBER if t == a.track else DIM)
+        for i in range(rows):
+            r = top + i
+            y = 2 + i
+            heard = {t for t in range(TRACKS) if a.sync.clock.playing and a.sync.pos[t].song_row == r}
+            self._row_bg(p, y, r == a.song_row, bool(heard), r % 4 == 0, p.w)
+            p.text(1, y, _hex(r), GREEN if heard else DIM)
+            for t in range(TRACKS):
+                v = a.song.song[r][t]
+                x = 6 + t * 7
+                if r == a.song_row and t == a.track:
+                    p.text(x - 1, y, f" {hex2(v)} ", BG, AMBER, bold=True)
+                else:
+                    p.text(x, y, hex2(v), FAINT if v is None else (GREEN if t in heard else TEXT))
+        self._rows_y = 2
+
+    def _chain(self, p, a):
+        ch = a.chain
+        self._title(p, a, f"CHAIN {_hex(ch)}", f"T{a.track + 1} {a.song.track_names[a.track]}")
+        p.text(1, 1, "ST  PH  TSP", DIM)
+        pos = a.sync.pos[a.track]
+        for s in range(STEPS):
+            y = 2 + s
+            ph, tsp = a.song.chains[ch][s]
+            heard = a.sync.clock.playing and pos.chain == ch and pos.chain_step == s
+            self._row_bg(p, y, s == a.chain_step, heard, s % 4 == 0, 14)
+            p.text(1, y, f"{s:X}", GREEN if heard else DIM)
+            cells = [(5, hex2(ph), ph is None), (9, f"{tsp:+03d}" if tsp else "00", ph is None)]
+            for col, (x, txt, empty) in enumerate(cells):
+                if s == a.chain_step and col == a.chain_col:
+                    p.text(x - 1, y, f" {txt} ", BG, AMBER, bold=True)
+                else:
+                    p.text(x, y, txt, FAINT if empty else TEXT)
+        # the phrase under the cursor, read only
+        ph = a.song.chains[ch][a.chain_step][0]
+        p.rect(16, 1, 0.12, 17, LINE)
+        if ph is not None:
+            p.text(18, 1, f"PHRASE {_hex(ph)}", DIM)
+            for s, st in enumerate(a.song.phrases[ph]):
+                heard = a.sync.clock.playing and pos.phrase == ph and pos.phrase_step == s
+                p.text(18, 2 + s, f"{s:X} {note_name(st.note)} {hex2(st.inst)} {_fx_text(st.fx[0])}",
+                       GREEN if heard else (FAINT if st.empty() else DIM))
+        self._rows_y = 2
+
+    def _phrase(self, p, a):
+        ph = a.phrase
+        self._title(p, a, f"PHRASE {_hex(ph)}", f"T{a.track + 1} {a.song.track_names[a.track]}"
+                    + (f" · CHAIN {_hex(a.chain)}" if a.chain is not None else ""))
+        p.text(1, 1, "ST NOTE VEL INS  FX1     FX2", DIM)
+        pos = a.sync.pos[a.track]
+        xs = [4, 9, 13, 18, 22, 26, 30]        # note, vel, inst, fx1 cmd, fx1 val, fx2 cmd, fx2 val
+        for s in range(STEPS):
+            y = 2 + s
+            st = a.song.phrases[ph][s]
+            heard = a.sync.clock.playing and pos.phrase == ph and pos.phrase_step == s
+            self._row_bg(p, y, s == a.phrase_step, heard, s % 4 == 0, 34)
+            p.text(1, y, f"{s:X}", GREEN if heard else DIM)
+            f1, f2 = st.fx
+            cells = [note_name(st.note), hex2(st.vel), hex2(st.inst),
+                     FX[f1[0]] if f1 else "---", hex2(f1[1] if f1 else None),
+                     FX[f2[0]] if f2 else "---", hex2(f2[1] if f2 else None)]
+            for col, (x, txt) in enumerate(zip(xs, cells)):
+                empty = txt.startswith("-")
+                if s == a.phrase_step and col == a.phrase_col:
+                    p.text(x - 1, y, f" {txt} ", BG, AMBER, bold=True)
+                else:
+                    p.text(x, y, txt, FAINT if empty else (GREEN if heard else TEXT))
+        # what the instrument of the cursor row is
+        st = a.song.phrases[ph][a.phrase_step]
+        inst = st.inst if st.inst is not None else a.last_inst
+        i = a.song.insts[inst]
+        p.rect(35, 1, 0.12, 17, LINE)
+        p.text(37, 2, f"INST {_hex(inst)}", DIM)
+        p.text(37, 3, f"{i.name}", TEXT, bold=True)
+        p.text(37, 4, INST_TYPES[i.type], CYAN)
+        p.text(37, 6, "OCT", DIM)
+        p.text(41, 6, str(a.octave), TEXT)
+        p.text(37, 8, "FX", DIM)
+        for k, (letter, name) in enumerate(FX.items()):
+            p.text(37 + (k % 2) * 7, 9 + k // 2, f"{name}", TEXT if (st.fx[0] or [None])[0] == letter else DIM)
+        self._rows_y = 2
+
+    def _inst(self, p, a):
+        i = a.song.insts[a.inst]
+        self._title(p, a, f"INST {_hex(a.inst)}", i.name)
+        rows = [("TYPE", INST_TYPES[i.type], None)]
+        for idx, label, lo, hi, _ in inst_fields(i.type):
+            v = i.params[idx]
+            rows.append((label, f"{v:6.3f}", (v - lo) / (hi - lo) if hi > lo else 0.0))
+        for r, (label, txt, frac) in enumerate(rows):
+            y = 2 + r
+            cur = r == a.inst_row
+            p.text(1, y, f"{label:<8}", AMBER if cur else DIM)
+            p.text(10, y, f" {txt} ", BG if cur else TEXT, AMBER if cur else None, bold=cur)
+            if frac is not None:
+                p.rect(20, y + 0.3, 30, 0.4, (17, 20, 26))
+                p.rect(20, y + 0.3, 30 * max(0.0, min(1.0, frac)), 0.4, AMBER if cur else CYAN)
+        p.text(1, 2 + len(rows) + 1, "A: 試聴   R1+十字: 値   L1+上下: 楽器番号", DIM)
+        self._rows_y = 2
+
+    def _lat(self, p, a):
+        self._title(p, a, "LATENCY", "音と映像の同期・入力の即応性")
+        clk = a.sync.clock
+        lat, jit = a.sync.latency.summary(), a.sync.jitter.summary()
+        lines = [
+            ("DEVICE", a.engine.info, None),
+            ("BUFFER", f"{clk.period}×{clk.periods} frames = {clk.period * clk.periods / (clk.sample_rate or 48000) * 1000:.1f} ms", None),
+            ("CPU", f"{clk.cpu * 100:.0f}%   xruns {clk.xruns}", None),
+            ("", "", None),
+            ("OUT +", f"{a.sync.output_extra_ms:5.1f} ms   (デバイス固有の上乗せ)", 0),
+            ("DISPLAY", f"{a.sync.display_latency_ms:5.1f} ms   (描画→表示)", 1),
+            ("OFFSET", f"{a.sync.offset_ms:+5.1f} ms   (キャリブレーション)", 2),
+            ("LIVE", a.live_mode + (f" {a.fixed_ms:.0f} ms" if a.live_mode == "FIXED" else "  (最速)"), 3),
+            ("", "", None),
+            ("IN→SND", "--" if not lat else f"{lat[0]:5.1f} ms  min {lat[1]:.1f}  max {lat[2]:.1f}  n={len(a.sync.latency.samples)}", None),
+            ("JITTER", "--" if not jit else f"{jit[0]:5.2f} ms  max {jit[2]:.2f}  (FIXED 予約とのずれ)", None),
+        ]
+        for r, (label, txt, row) in enumerate(lines):
+            y = 2 + r
+            cur = row is not None and row == a.lat_row
+            p.text(1, y, f"{label:<8}", AMBER if cur else DIM)
+            p.text(10, y, txt[: int(p.w) - 11], BG if cur else TEXT, AMBER if cur else None)
+        y = 2 + len(lines) + 1
+        p.text(1, y, "START: クリック開始/停止。上画面の点滅と音が揃うよう", DIM)
+        p.text(1, y + 1, "OFFSET を R1+左右で合わせる。鍵盤キーで入力遅延を計測。", DIM)
+        if a.calib:
+            p.text(1, y + 3, "● CALIBRATING", AMBER, bold=True)
+        self._rows_y = 2
