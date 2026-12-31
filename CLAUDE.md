@@ -11,6 +11,7 @@ make run-null      # no sound, real-time clock
 make test          # everything; or make test-engine / make test-ui
 make engine        # rebuild the C library if its source changed
 make android-apk   # the signed APK of a release (android_app/README.md, "Release")
+make android-aab   # the same build for Google Play
 make android       # the APK; then make android-emulator, make android-run (android_app/README.md)
 ```
 

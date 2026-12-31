@@ -1,7 +1,8 @@
 #!/bin/bash
-# Build the Android app: bash android_app/build.sh [debug|release]
-#   -> android_app/build/outputs/apk/<variant>/ (release is signed with
-#   the key keystore.properties names; without one it comes out unsigned)
+# Build the Android app: bash android_app/build.sh [debug|release|bundle]
+#   -> android_app/build/outputs/apk/<variant>/, or for bundle, the AAB Google
+#   Play takes, build/outputs/bundle/release/ (release and bundle are signed with
+#   the key keystore.properties names; without one they come out unsigned)
 # Stages into android_app/build/stage/ what the Gradle build reads, then runs it:
 #   jniLibs/<abi>/libphono.so   engine/phono_engine.c, built with the NDK
 #   python/                     phonolite, PuiKit (PUIKIT_SRC; default: the one
@@ -19,7 +20,8 @@ VARIANT="${1:-debug}"
 case "$VARIANT" in
     debug) TASK=assembleDebug ;;
     release) TASK=assembleRelease ;;
-    *) echo "usage: build.sh [debug|release]" >&2; exit 2 ;;
+    bundle) TASK=bundleRelease ;;
+    *) echo "usage: build.sh [debug|release|bundle]" >&2; exit 2 ;;
 esac
 
 STAGE="$HERE/build/stage"
@@ -80,4 +82,8 @@ echo "staged: libphono, phonolite, songs, puikit ($PUIKIT_SRC)"
 
 cd "$HERE"
 ./gradlew "$TASK" --console=plain -q
-ls "$HERE/build/outputs/apk/$VARIANT/"*.apk
+if [ "$VARIANT" = bundle ]; then
+    ls "$HERE/build/outputs/bundle/release/"*.aab
+else
+    ls "$HERE/build/outputs/apk/$VARIANT/"*.apk
+fi

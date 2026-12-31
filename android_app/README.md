@@ -50,6 +50,19 @@ keyPassword=...
 
 Android installs an update only over an app signed with the same key, so keep a backup of the `.jks` and its passwords outside this machine.
 
+## Google Play
+
+`make android-aab` builds what Play takes. `play/listing/` has the store's texts, English and Japanese; `play/graphics/` (not in git) the icon, the feature graphic and the screenshots. A new personal developer account needs a closed test with 12 testers, opted in for 14 days in a row, before production.
+
+Before the first upload, make the app's signing key the one in `keystore.properties` (**App integrity > App signing > Change app signing key**, with the `pepk.jar` and the `.pem` the page gives), so that the APK from GitHub and the app from Play update each other:
+
+```sh
+java -jar pepk.jar --keystore=$HOME/keys/phonolite-android.jks --alias=phonolite \
+    --output=phonolite-play-key.zip --include-cert --rsa-aes-encryption --encryption-key-path=encryption_public_key.pem
+```
+
+The forms: no login, no ads, no advertising ID, no data collected or shared, no permissions. Category Music & Audio, privacy policy https://crftwr.github.io/phonolite/privacy.html (keep it true when a permission is added).
+
 ## Driving it from a shell
 
 ```sh

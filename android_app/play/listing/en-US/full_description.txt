@@ -1,0 +1,35 @@
+Phonolite is a pocket music studio for dual-screen handhelds, built for the Retroid Pocket Duo. The top screen shows the song and what you hear; the bottom one is where you touch, draw and play.
+
+WRITE
+- Phonolite is a tracker: phrases of 16 steps line up into chains, and chains into a song of eight tracks.
+- Type the steps, or draw notes on a piano roll and velocities and effects as bars.
+- Nine effects for single steps, such as arpeggio, chord, slide, retrigger and echo.
+- Undo, copy and paste, and clone.
+
+SHAPE THE SOUND
+- Six kinds of synth: pulse, saw, FM, kick, snare and hat.
+- Envelope, filter, detune and reverb on large sliders, heard while the song plays.
+
+PLAY LIVE
+- Keys: two octaves. With REC on, what you play goes into the song, on the beat.
+- Drums: tap a rhythm while the row goes round, each round adding to the last.
+- Effects: repeat, filter, crush, gate and echo on an XY pad, for the tracks you choose.
+- Mixer: volume, mute and solo for each track.
+
+WATCH
+- The song, the notes of each track and the waveform, in time with the sound.
+- Five moving pictures that follow the music.
+
+25 SONGS INCLUDED
+Play them, look inside and change them: synthwave, chiptune, house, drum and bass, techno and more.
+
+TOUCH OR BUTTONS
+Everything can be done by touch. A gamepad's buttons have shortcuts, and the screen shows them.
+
+GOOD TO KNOW
+- On a device with one screen, both screens share it and the text gets small.
+- Songs cannot be exported as audio files yet.
+
+Free, with no ads, no account and no data collection. Phonolite asks for no permissions and does not use the network.
+
+Open source under the MIT License: https://github.com/crftwr/phonolite
