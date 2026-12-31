@@ -35,9 +35,9 @@
 /* A phrase step packed in 64 bits, so one atomic store edits it:
  * note | vel<<8 | inst<<16 | fx1<<24 | fx1v<<32 | fx2<<40 | fx2v<<48 */
 
-enum { INST_PULSE, INST_SAW, INST_FM, INST_KICK, INST_SNARE, INST_HAT, INST_TYPES };
+enum { INST_PULSE, INST_SAW, INST_FM, INST_KICK, INST_SNARE, INST_HAT, INST_SUPER, INST_VOX, INST_TYPES };
 enum { IP_VOLUME, IP_ATTACK, IP_DECAY, IP_SUSTAIN, IP_RELEASE, IP_CUTOFF, IP_RESO,
-       IP_P1, IP_P2, IP_PAN, IP_DETUNE, IP_REVERB, IP_COUNT };
+       IP_P1, IP_P2, IP_PAN, IP_DETUNE, IP_REVERB, IP_VIBRATO, IP_COUNT };
 
 enum {
     CMD_PLAY_SONG = 1,   /* a = song row */
@@ -109,6 +109,8 @@ PHONO_API const char *phono_device_info(PhonoEngine *e);
 /* Offline: render frames of stereo float into out, as the callback would.
  * Only when the device is not started. */
 PHONO_API void phono_render(PhonoEngine *e, float *out, uint32_t frames);
+/* The same as 16-bit samples, for a file. Returns the peak, 0..1. */
+PHONO_API float phono_render_s16(PhonoEngine *e, int16_t *out, uint32_t frames);
 
 PHONO_API int64_t phono_now_ns(void);
 PHONO_API int phono_send(PhonoEngine *e, const PhonoCmd *cmd);

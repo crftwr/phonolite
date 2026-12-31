@@ -22,7 +22,7 @@ Phonolite は「トラッカー」と呼ばれる種類の作曲ソフトです�
 <div class="shots">
 <figure><img src="{{ '/images/song.png' | relative_url }}" alt="SONG 画面。チェーンの番号が8列に並ぶ" loading="lazy" width="1280" height="960"><figcaption><b>ソング</b>　1列が1トラックです。番号を2回タッチすると中に入り、1ステップの単位までたどれます。</figcaption></figure>
 <figure><img src="{{ '/images/draw.png' | relative_url }}" alt="ピアノロールに描いた音符" loading="lazy" width="1280" height="960"><figcaption><b>描く</b>　音符はピアノロールに、音の強さやエフェクトは棒グラフに、指でなぞって入力します。</figcaption></figure>
-<figure><img src="{{ '/images/inst.png' | relative_url }}" alt="音色を決めるスライダー" loading="lazy" width="1280" height="960"><figcaption><b>音色</b>　パルス、ノコギリ波、FM、キック、スネア、ハットの6種類のシンセに、フィルターとリバーブが付いています。</figcaption></figure>
+<figure><img src="{{ '/images/inst.png' | relative_url }}" alt="音色を決めるスライダー" loading="lazy" width="1280" height="960"><figcaption><b>音色</b>　パルス、ノコギリ波、FM、スーパーソウ、歌う声、キック、スネア、ハットの8種類のシンセに、フィルターとリバーブが付いています。</figcaption></figure>
 </div>
 
 ## 演奏する
@@ -43,6 +43,7 @@ Phonolite は「トラッカー」と呼ばれる種類の作曲ソフトです�
 
 - **25曲を収録。** シンセウェーブやチップチューンから、ハウス、ドラムンベース、テクノまで。聴くだけでなく、中身を見て作り変えられます。
 - **タッチでもボタンでも。** すべての操作がタッチでできます。ボタンにはショートカットがあり、画面に表示されます。
+- **WAV で書き出し。** 曲全体を音声ファイルとして保存し、ほかのアプリや端末で使えます。
 - **元に戻す**、コピーと貼り付け、複製に対応。アプリを離れると自動で保存します。
 - **揺れないリズム。** シーケンサーはオーディオエンジンの中で動くので、画面の描画に影響されません。
 

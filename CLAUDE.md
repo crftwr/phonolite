@@ -28,6 +28,7 @@ make android       # the APK; then make android-emulator, make android-run (andr
 | `phonolite/engine.py` | ctypes bridge; also builds the library |
 | `phonolite/model.py` | `Song`, `Step`, `Instrument`, JSON load/save, demo song |
 | `phonolite/library.py` | `Library`: the song files the SONGS screen lists, bundled ones included |
+| `phonolite/export.py` | `Export`: the song as a WAV file, by an engine and a thread of its own; `bars_once` follows `advance` and `join_tracks` in the engine, so change both together |
 | `phonolite/sync.py` | `AVSync`: which audio frame is heard when a video frame is seen |
 | `phonolite/app.py` | `Tracker` (state and input actions), `App` (windows, frame pump), `main` |
 | `phonolite/ui.py` | `TopView` (display only) and `BottomView` (editor) |

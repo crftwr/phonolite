@@ -47,4 +47,10 @@ def run(bridge, home, libdir, song=None, fps=60.0, visual=None):
         path = library.last_opened() or own
     args = [str(path), "--backend", "android", "--fps", str(fps)]
     app.main(args + (["--visual", visual] if visual else []), on_start=started, library=library,
-             open_url=bridge.openUrl)
+             open_url=bridge.openUrl, hand_over=bridge.saveAs)
+
+
+def saved(what):
+    """What came of Bridge.saveAs, for the user to read."""
+    if _app is not None:
+        _app.t.handed = what

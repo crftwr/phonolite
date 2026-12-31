@@ -51,6 +51,10 @@ typedef struct {
     double freq, target_freq, slide_per_sample;
     double ph1;                     /* drums */
     double ph[3][2], phm[3];        /* tones: chord note, detuned pair; FM's modulators */
+    double ph7[3][7];               /* SUPER's saws */
+    double lfo;                     /* VIBRATO: turns since the note began */
+    float bp[3][2], bp_g[3], bp_k[3], bp_v[3];      /* VOX: its formants, and what they are set to */
+    int bp_wait;                    /* samples until they are set again */
     int chord_n;                    /* CHD: how many notes, and their pitch over the first */
     double chord_mul[3];
     double metal[6];                /* the hat's six squares */
@@ -227,6 +231,12 @@ static void note_start(PhonoEngine *e, Track *t, int note, float vel, int inst) 
         /* saws and pulses a third of a turn apart, or a pair would start as one */
         double apart = atomic_load_explicit(&e->inst[t->inst].type, memory_order_relaxed) == INST_FM ? 0.0 : 0.37;
         for (int k = 0; k < 3; k++) { t->ph[k][0] = t->phm[k] = 0.0; t->ph[k][1] = apart; }
+        /* spread out evenly, each time the same, so that no note starts as one loud saw */
+        for (int k = 0; k < 3; k++)
+            for (int j = 0; j < 7; j++) { double a = 0.618034 * (j + 1) + 0.29 * k; t->ph7[k][j] = a - floor(a); }
+        memset(t->bp, 0, sizeof t->bp);
+        t->bp_wait = 0;
+        t->lfo = 0.0;
         t->click = t->last;
         t->ic1 = t->ic2 = 0.0f;
     }
@@ -535,6 +545,41 @@ static inline float svf_lp(Track *t, float x, float fc01, float reso, double sr)
     return v2;
 }
 
+/* The vowels a VOX goes through, dark to bright: U O A E I. Three formants
+ * each, in Hz, and how loud they are. */
+static const float vowels[5][6] = {
+    {325, 700, 2530, 1.0f, 0.5f, 0.3f}, {500, 900, 2540, 1.0f, 0.9f, 0.5f}, {800, 1250, 2600, 1.1f, 1.3f, 1.0f},
+    {480, 1900, 2600, 1.0f, 2.2f, 1.8f}, {300, 2250, 3000, 1.0f, 2.6f, 2.4f}};
+
+static inline float formants(PhonoEngine *e, Track *t, float x, float vowel, float reso) {
+    if (t->bp_wait-- <= 0) {
+        t->bp_wait = 15;
+        float at = (vowel < 0.0f ? 0.0f : vowel > 1.0f ? 1.0f : vowel) * 4.0f;
+        int a = at >= 4.0f ? 3 : (int)at;
+        /* high notes put more into the formants: even that out */
+        float even = t->freq > 200.0 ? (float)pow(200.0 / t->freq, 0.4) : 1.0f;
+        for (int k = 0; k < 3; k++) {
+            double hz = vowels[a][k] + (at - a) * (vowels[a + 1][k] - vowels[a][k]);
+            if (k == 0 && hz < t->freq) hz = t->freq;       /* as a singer opens up for the high notes */
+            if (k == 1 && hz < t->freq * 1.6) hz = t->freq * 1.6;
+            if (hz > e->sr * 0.4) hz = e->sr * 0.4;
+            t->bp_g[k] = (float)tan(3.14159265358979323846 * hz / e->sr);
+            t->bp_k[k] = (k == 0 ? 0.42f : 0.2f) * (1.2f - reso);
+            t->bp_v[k] = vowels[a][k + 3] + (at - a) * (vowels[a + 1][k + 3] - vowels[a][k + 3]);
+            t->bp_v[k] *= even;
+        }
+    }
+    float y = x * 0.06f;
+    for (int k = 0; k < 3; k++) {
+        float g = t->bp_g[k], q = t->bp_k[k], *z = t->bp[k];
+        float a1 = 1.0f / (1.0f + g * (g + q)), v3 = x - z[1];
+        float v1 = a1 * (z[0] + g * v3), v2 = z[1] + g * v1;
+        z[0] = 2.0f * v1 - z[0]; z[1] = 2.0f * v2 - z[1];
+        y += v1 * q * t->bp_v[k];
+    }
+    return y * 1.15f;
+}
+
 static inline float voice(PhonoEngine *e, Track *t) {
     if (!t->stage) return 0.0f;
     int i = t->inst, type = atomic_load_explicit(&e->inst[i].type, memory_order_relaxed);
@@ -547,6 +592,13 @@ static inline float voice(PhonoEngine *e, Track *t) {
     }
     float p1 = ip(e, i, IP_P1), p2 = ip(e, i, IP_P2);
     double dt = t->freq / e->sr;
+    float vib = ip(e, i, IP_VIBRATO);
+    if (vib > 0.001f) {
+        /* it comes in once the note is held: up to half a semitone, 5.6 a second */
+        double since = t->lfo / 5.6, depth = since < 0.15 ? 0.0 : since < 0.5 ? (since - 0.15) / 0.35 : 1.0;
+        dt *= 1.0 + vib * depth * 0.0293 * sin(TWO_PI * t->lfo);
+        t->lfo += 5.6 / e->sr;
+    }
     float x = 0.0f;
     switch (type) {
     case INST_PULSE: case INST_SAW: case INST_FM: {
@@ -586,6 +638,33 @@ static inline float voice(PhonoEngine *e, Track *t) {
         x = (float)(sum * (pair == 2 ? 0.65 : 1.0) * (t->chord_n > 1 ? 0.6 : 1.0));
         break;
     }
+    case INST_SUPER: {
+        /* seven saws, up to 40 cents apart; WIDTH is how loud the outer six are */
+        static const double off[7] = {0.0, -0.21, 0.23, -0.61, 0.65, -1.0, 1.0};
+        double spread = ip(e, i, IP_DETUNE) * 40.0 * 0.00057779, mid = 0.0, side = 0.0;
+        for (int k = 0; k < t->chord_n; k++)
+            for (int j = 0; j < 7; j++) {
+                double d = dt * t->chord_mul[k] * (1.0 + off[j] * spread), *ph = &t->ph7[k][j];
+                double s = 2.0 * *ph - 1.0 - polyblep(*ph, d);
+                if (j) side += s; else mid += s;
+                *ph += d; *ph -= floor(*ph);
+            }
+        x = (float)((mid * 0.5 + side * 0.3 * p1) / (1.0 + p1) * (t->chord_n > 1 ? 0.6 : 1.0));
+        break;
+    }
+    case INST_VOX: {
+        /* a buzz and some breath, to be sung by formants() */
+        double sum = 0.0, spread = ip(e, i, IP_DETUNE) * 25.0 * 0.00057779;
+        int pair = spread > 0.00001 ? 2 : 1;
+        for (int k = 0; k < t->chord_n; k++)
+            for (int j = 0; j < pair; j++) {
+                double d = dt * t->chord_mul[k] * (j ? 1.0 + spread : 1.0 - spread), *ph = &t->ph[k][j];
+                sum += (2.0 * *ph - 1.0 - polyblep(*ph, d)) * (pair == 2 ? 0.35 : 0.5);
+                *ph += d; *ph -= floor(*ph);
+            }
+        x = (float)(sum * (t->chord_n > 1 ? 0.6 : 1.0)) + rndf(&t->rng) * 0.35f * p1;
+        break;
+    }
     case INST_KICK: {
         double f = t->freq * (1.0 + p1 * t->sweep * t->sweep);
         t->sweep *= (float)exp(-1.0 / ((p2 > 0.001f ? p2 : 0.001f) * e->sr));
@@ -618,8 +697,13 @@ static inline float voice(PhonoEngine *e, Track *t) {
     default: break;
     }
     float fc = t->cutoff_override >= 0.0f ? t->cutoff_override : ip(e, i, IP_CUTOFF);
-    if (type == INST_SAW) fc += p2 * t->sweep * (1.0f - fc);
-    if (type == INST_SAW || type == INST_SNARE)
+    if (type == INST_VOX) {
+        /* CUTOFF is the vowel; each note starts darker by MOVE and opens to it: "wa" */
+        t->sweep *= (float)exp(-1.0 / (0.06 * e->sr));
+        return formants(e, t, x, fc - p2 * t->sweep, ip(e, i, IP_RESO)) * env * t->vel * ip(e, i, IP_VOLUME);
+    }
+    if (type == INST_SAW || type == INST_SUPER) fc += p2 * t->sweep * (1.0f - fc);
+    if (type == INST_SAW || type == INST_SUPER || type == INST_SNARE)
         t->sweep *= (float)exp(-1.0 / (0.15 * e->sr));
     if (fc < 0.999f) x = svf_lp(t, x, fc, ip(e, i, IP_RESO), e->sr);
     return x * env * t->vel * ip(e, i, IP_VOLUME);
@@ -1061,7 +1145,7 @@ PhonoEngine *phono_create(uint32_t sample_rate, uint32_t period, uint32_t period
     }
     for (int i = 0; i < PHONO_INSTS; i++) {
         atomic_init(&e->inst[i].type, INST_PULSE);
-        float d[IP_COUNT] = {0.5f, 0.002f, 0.3f, 0.4f, 0.1f, 1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f};
+        float d[IP_COUNT] = {0.5f, 0.002f, 0.3f, 0.4f, 0.1f, 1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
         for (int p = 0; p < IP_COUNT; p++) atomic_init(&e->inst[i].p[p], d[p]);
     }
     set_tempo(e, 128.0);
@@ -1133,6 +1217,20 @@ void phono_render(PhonoEngine *e, float *out, uint32_t frames) {
     process(e, out, frames);
     /* offline: time follows the frames exactly */
     publish_clock(e, f0, (int64_t)(f0 / e->sr * 1e9), frames, 0.0, 0.0);
+}
+
+float phono_render_s16(PhonoEngine *e, int16_t *out, uint32_t frames) {
+    float buf[2 * 256], peak = 0.0f;
+    while (frames) {
+        uint32_t n = frames < 256 ? frames : 256;
+        phono_render(e, buf, n);
+        for (uint32_t i = 0; i < 2 * n; i++) {
+            if (fabsf(buf[i]) > peak) peak = fabsf(buf[i]);
+            *out++ = (int16_t)lrintf(buf[i] * 32767.0f);        /* tanh keeps it within 1 */
+        }
+        frames -= n;
+    }
+    return peak;
 }
 
 int phono_send(PhonoEngine *e, const PhonoCmd *cmd) {

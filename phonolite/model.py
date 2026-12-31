@@ -52,7 +52,7 @@ class Instrument:
     params: list = field(default_factory=lambda: [0.5, 0.002, 0.3, 0.4, 0.1, 1.0, 0.0, 0.5, 0.0, 0.0])
 
     def __post_init__(self):
-        # DETUNE and REVERB came later: a song from before has neither, so 0
+        # DETUNE, REVERB and VIBRATO came later: a song from before has none, so 0
         self.params = [*self.params, *[0.0] * (len(INST_PARAMS) - len(self.params))]
 
 
@@ -66,19 +66,24 @@ def inst_fields(type_: int) -> list[tuple[int, str, float, float, float]]:
         3: (("SWEEP", 0.0, 12.0, 0.25), ("STIME", 0.005, 0.2, 0.005)),
         4: (("NOISE", 0.0, 1.0, 0.05), ("--", 0, 0, 0)),
         5: (("--", 0, 0, 0), ("--", 0, 0, 0)),
+        6: (("WIDTH", 0.0, 1.0, 0.02), ("FENV", 0.0, 1.0, 0.02)),
+        7: (("BREATH", 0.0, 1.0, 0.02), ("MOVE", 0.0, 1.0, 0.02)),
     }[type_]
     out = [(0, "VOLUME", 0.0, 1.0, 0.02), (1, "ATTACK", 0.0005, 1.0, 0.005),
            (2, "DECAY", 0.005, 2.0, 0.01), (3, "SUSTAIN", 0.0, 1.0, 0.02),
-           (4, "RELEASE", 0.005, 2.0, 0.01), (5, "CUTOFF", 0.0, 1.0, 0.01),
+           (4, "RELEASE", 0.005, 2.0, 0.01), (5, "VOWEL" if type_ == 7 else "CUTOFF", 0.0, 1.0, 0.01),
            (6, "RESO", 0.0, 0.95, 0.02)]
     if p1[0] != "--":
         out.append((7, p1[0], p1[1], p1[2], p1[3]))
     if p2[0] != "--":
         out.append((8, p2[0], p2[1], p2[2], p2[3]))
     out.append((9, "PAN", -1.0, 1.0, 0.05))
-    if type_ <= 2:                  # the tones; drums have one oscillator
+    tone = type_ not in (3, 4, 5)   # drums have one oscillator
+    if tone:
         out.append((10, "DETUNE", 0.0, 1.0, 0.02))
     out.append((11, "REVERB", 0.0, 1.0, 0.02))
+    if tone:
+        out.append((12, "VIBRATO", 0.0, 1.0, 0.02))
     return out
 
 
@@ -249,6 +254,10 @@ class Song:
         d = json.loads(Path(path).read_text())
         if not isinstance(d, dict) or not str(d.get("format", "")).startswith("phonolite/"):
             raise ValueError(f"not a Phonolite song: {path}")
+        return cls.from_json(d, engine)
+
+    @classmethod
+    def from_json(cls, d: dict, engine=None) -> "Song":
         s = cls(engine)
         s.bpm = d.get("bpm", 128.0)
         s.track_names = d.get("tracks", s.track_names)

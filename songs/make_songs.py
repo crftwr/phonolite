@@ -10,6 +10,7 @@ send it back to the start of its block (LSDj's rule) instead of keeping quiet.
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -19,10 +20,12 @@ from phonolite.engine import INST_PARAMS  # noqa: E402
 from phonolite.model import NAMES, NOTE_NONE, NOTE_OFF, Instrument, Song, Step  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
+# The vowels of a tune, for sing(): dark ones for a verse, open ones for a chorus.
+DARK, OPEN = (0x50, 0x80, 0xA0, 0x68, 0x88), (0x90, 0x60, 0x88, 0xB8, 0x78)
 VEL = {"X": 0x7F, "x": 0x60, "o": 0x40, "g": 0x22}   # accent, normal, soft, ghost
 # How much of an instrument goes to the reverb if it does not say: by type,
-# pulse, saw, FM, kick, snare, hat. Basses say 0.02 or so, bells 0.4 and more.
-ROOM = (0.2, 0.2, 0.25, 0.02, 0.18, 0.08)
+# pulse, saw, FM, kick, snare, hat, super, vox. Basses say 0.02 or so, bells 0.4 and more.
+ROOM = (0.2, 0.2, 0.25, 0.02, 0.18, 0.08, 0.3, 0.35)
 
 
 def n(name: str) -> int:
@@ -43,7 +46,7 @@ class Builder:
 
     def inst(self, i: int, name: str, type_: int, **p) -> int:
         d = dict(volume=0.5, attack=0.002, decay=0.3, sustain=0.0, release=0.1,
-                 cutoff=1.0, reso=0.0, p1=0.5, p2=0.0, pan=0.0, detune=0.0, reverb=ROOM[type_])
+                 cutoff=1.0, reso=0.0, p1=0.5, p2=0.0, pan=0.0, detune=0.0, reverb=ROOM[type_], vibrato=0.0)
         assert not p.keys() - d.keys(), f"{name}: {p.keys() - d.keys()}"
         d.update(p)
         self.s.insts[i] = Instrument(name, type_, [d[k] for k in INST_PARAMS])
@@ -117,7 +120,23 @@ class Builder:
 
     _row = 0
 
+    def _drop_unused(self) -> None:
+        """Number the chains the rows name and their phrases afresh, without the
+        ones that were only a step on the way."""
+        blank, rows = Song(), self.s.song[:self._row]
+        chains = sorted({c for row in rows for c in row if c is not None})
+        phrases = sorted({p for c in chains for p, _ in self.s.chains[c] if p is not None})
+        chain_at, phrase_at = {c: i for i, c in enumerate(chains)}, {p: i for i, p in enumerate(phrases)}
+        new_chains = [[[None if p is None else phrase_at[p], up] for p, up in self.s.chains[c]] for c in chains]
+        new_phrases = [self.s.phrases[p] for p in phrases]
+        for row in rows:
+            row[:] = [None if c is None else chain_at[c] for c in row]
+        self.s.chains = new_chains + blank.chains[len(chains):]
+        self.s.phrases = new_phrases + blank.phrases[len(phrases):]
+        self._chains, self._phrases = dict.fromkeys(chains), dict.fromkeys(phrases)
+
     def save(self, filename: str) -> Path:
+        self._drop_unused()
         assert len(self._phrases) <= 255 and len(self._chains) <= 128
         path = HERE / filename
         self.s.save(path)
@@ -131,54 +150,83 @@ class Builder:
 # --- 1. Night Drive: synthwave, A minor ------------------------------------------
 
 def night_drive() -> Path:
-    b = Builder("Night Drive", 100, ["KICK", "SNARE", "HAT", "BASS", "ARP", "LEAD", "PAD", "OHAT"])
+    b = Builder("Night Drive", 100, ["KICK", "SNARE", "HAT", "BASS", "ARP", "LEAD", "PAD", "HARM"])
     K = b.inst(0, "KICK", 3, volume=1.0, decay=0.4, p1=5.0, p2=0.035)
     S = b.inst(1, "SNARE", 4, volume=0.55, decay=0.22, cutoff=0.8, p1=0.75)
     H = b.inst(2, "HAT", 5, volume=0.22, decay=0.04, pan=0.2)
     B = b.inst(3, "SAWBASS", 1, volume=0.5, decay=0.25, sustain=0.5, release=0.08, cutoff=0.3, reso=0.4, p2=0.35, detune=0.12, reverb=0.03)
-    A = b.inst(4, "ARP", 0, volume=0.22, decay=0.15, sustain=0.3, cutoff=0.7, p1=0.3, pan=-0.35, detune=0.2, reverb=0.3)
-    L = b.inst(5, "LEAD", 0, volume=0.28, attack=0.01, decay=0.4, sustain=0.6, release=0.25, cutoff=0.62, reso=0.2, p1=0.42, pan=0.15, detune=0.3, reverb=0.35)
-    P = b.inst(6, "PAD", 2, volume=0.17, attack=0.4, decay=1.5, sustain=0.7, release=1.2, p1=1.0, p2=0.7, pan=-0.1, detune=0.45, reverb=0.5)
-    O = b.inst(7, "OHAT", 5, volume=0.2, decay=0.22, pan=-0.2)
+    A = b.inst(4, "ARP", 0, volume=0.32, decay=0.15, sustain=0.25, cutoff=0.6, reso=0.2, p1=0.3, pan=-0.35, detune=0.2, reverb=0.3)
+    L = b.inst(5, "VOX", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, vibrato=0.4, pan=0.04, reverb=0.35)
+    P = b.inst(6, "SUPERPAD", 6, volume=0.34, attack=0.03, decay=0.8, sustain=0.75, release=0.25, cutoff=0.58, p1=0.9, pan=-0.1, detune=0.55, reverb=0.45)
+    O = b.inst(7, "OHAT", 5, volume=0.22, decay=0.18, pan=-0.2)
+    M = b.inst(8, "SUPERLD", 6, volume=0.4, attack=0.004, decay=0.35, sustain=0.45, release=0.15, cutoff=0.6, reso=0.1, p1=0.8, p2=0.3, pan=0.35, detune=0.5, reverb=0.4, vibrato=0.2)
 
-    kick = b.chain([b.drums("X...X...X...X...", "C-2", K)] * 3 + [b.drums("X...X...X...X.x.", "C-2", K)])
-    kick4 = b.chain([b.drums("X...............", "C-2", K)] * 4)
-    snare = b.chain([b.drums("....X.......X...", "D-3", S)] * 3
-                    + [b.drums("....X.......X.xx", "D-3", S, {14: ("R", 2)})])
-    fill = b.chain([b.drums("....X.......X...", "D-3", S)] * 3
-                   + [b.drums("x.x.x.x.XxXxXXXX", "D-3", S)])
+    four = "X...X...X...X..."
+    kick = steps(b, hits(f"{four}|{four}|{four}|X...X...X...X.x.", "C2", K))
+    heart = b.chain([b.drums("X.....x.........", "C-2", K)] * 4)
+    back = "....X.......X..."
+    snare = ride(b, hits(back, "D3", S), rvb={0: 0x30, 60: 0xB0}, ech=0)
+    fill = ride(b, hits(f"{back}|{back}|{back}|x.x.X.x.XxXxrrRR", "D3", S), rvb=(0x30, 0x30, 0x90), ech={58: 0xB0})
+    build = ride(b, hits("............X...|............X...|....X.......X...|X...X...X.X.XXrR", "D3", S), rvb=(0xD0, 0x40), ech=(0x80, 0))
     hat = b.chain([b.drums("x.o.x.o.x.o.x.oo", "F#6", H)] * 4)
-    ohat = b.chain([b.drums("..x...x...x...x.", "A#6", O)] * 4)
+    wide = steps(b, hits("x.g.x.g.x.g.x.gg", "F#6", H) | {i: ("A#6", 0x60, O) for i in range(2, 64, 4)})
 
-    # A minor - F - C - G, one bar each, by transposing one bass bar from A
-    bass_bar = b.line([(0, n("A-1"), 0x7F), (3, n("A-2"), 0x50), (4, n("A-1"), 0x70), (6, n("A-1"), 0x60),
-                       (8, n("A-1"), 0x7F), (10, n("A-2"), 0x50, ("S", 2)), (11, n("A-1"), 0x60),
-                       (12, n("A-1"), 0x7F), (14, n("E-2"), 0x60)], B)
-    prog = [0, -4, 3, -2]
-    bass = b.chain([(bass_bar, t) for t in prog])
-    bass_hold = b.chain([(b.line([(0, n("A-1"), 0x7F), (12, NOTE_OFF)], B), t) for t in prog])
-    arp_m = b.line([(i, n("A-4"), 0x60 if i % 4 else 0x7F, ("A", 0x37)) for i in range(0, 16, 2)], A)
-    arp_M = b.line([(i, n("A-4"), 0x60 if i % 4 else 0x7F, ("A", 0x47)) for i in range(0, 16, 2)], A)
-    arp = b.chain([(arp_m, 0), (arp_M, -4), (arp_M, 3), (arp_M, -2)])
-    pad_m = b.line([(0, n("A-3"), 0x60, ("H", 0x37)), (15, NOTE_OFF)], P)
-    pad_M = b.line([(0, n("A-3"), 0x60, ("H", 0x47)), (15, NOTE_OFF)], P)
-    pad = b.chain([(pad_m, 0), (pad_M, -4), (pad_M, 3), (pad_M, -2)])
-    m1 = b.line([(0, n("E-5"), 0x70), (4, n("C-5")), (6, n("D-5")), (8, n("E-5"), 0x70), (12, n("G-5"), ("S", 3)), (15, NOTE_OFF)], L, 0x60)
-    m2 = b.line([(0, n("F-5"), 0x70), (4, n("E-5")), (8, n("C-5"), 0x70), (14, NOTE_OFF)], L, 0x60)
-    m3 = b.line([(0, n("E-5"), 0x70), (2, n("G-5")), (4, n("C-6"), 0x70), (8, n("B-5")), (12, n("G-5")), (15, NOTE_OFF)], L, 0x60)
-    m4 = b.line([(0, n("D-5"), 0x70), (4, n("B-4")), (8, n("D-5"), 0x70, ("A", 0x05)), (14, NOTE_OFF)], L, 0x60)
-    m5 = b.line([(0, n("A-5"), 0x7F, ("S", 4)), (6, n("G-5")), (8, n("E-5"), 0x70), (12, n("C-5")), (15, NOTE_OFF)], L, 0x60)
-    lead_a = b.chain([m1, m2, m3, m4])
-    lead_b = b.chain([m5, m2, m3, (m4, 0)])
+    # each part: the bass, the pad's chords and the arpeggio's notes
+    parts = {"verse": ("A1 F1 C2 G1", "A3 C4 E4 | A3 C4 F4 | G3 C4 E4 | G3 B3 D4",
+                       "A4 E5 A5 C6 | F4 C5 A5 C6 | G4 E5 G5 C6 | G4 D5 G5 B5"),
+             "chorus": ("F1 G1 A1 D2", "A3 C4 F4 | B3 D4 G4 | C4 E4 A4 | A3 D4 F#4",
+                        "F4 C5 A5 C6 | G4 D5 B5 D6 | A4 E5 A5 C6 | F#4 D5 A5 D6"),
+             "turn": ("F1 G1 E1 A1", "A3 C4 F4 | B3 D4 G4 | B3 E4 G#4 | C4 E4 A4",
+                      "F4 C5 A5 C6 | G4 D5 B5 D6 | E4 B4 G#5 B5 | A4 E5 A5 C6"),
+             "bridge": ("D2 E2 F2 E2", "A3 D4 F4 | B3 E4 G4 | C4 F4 A4 | B3 E4 G#4",
+                        "D4 A4 F5 A5 | E4 B4 G5 B5 | F4 C5 A5 C6 | E4 B4 G#5 B5")}
+
+    def band(name: str, cut: tuple, bright: tuple, held: bool = False) -> dict:
+        low, chords, high = parts[name]
+        line = "0! . . . . . . . . . . . = . . ." if held else "0! . . 12 0 . 0 . 0! . 12~ 0 0! . 7 ."
+        return {"bass": ride(b, riff(low, line, B), cut=cut),
+                "arp": ride(b, picked(high, "0.1.2.3.21.2.1.2", A), cut=bright, ech=0x48),
+                "pad": steps(b, stacked(chords, "x..............=" if held else "=.X.=.X.=.X.=.X.", P))}
+
+    # The chorus hammers one note, then lets go of it; its fourth bar is D major,
+    # which the key does not have. The verse talks: late, in short words.
+    a1 = ("r:3 E4':1 A4:1 B4:1 C5:4 B4:1 A4:1 r:4 | r:3 C5':1 C5:1 B4:1 A4:3 G4:1 E4*:4 r:2 |"
+          "r:3 E4':1 G4:1 A4:1 C5:2 D5:1 E5:5 r:2 | D5:1 B4:3 r:2 D5':1 D5':1 B4:2 G4*:4 r:2")
+    a2 = ("r:3 E4':1 A4:1 B4:1 C5:4 D5:1 E5:1 r:4 | r:3 E5':1 F5:1 E5:1 C5:3 A4:1 G4*:4 r:2 |"
+          "r:3 E4':1 G4:1 C5:1 E5:2 G5!:4 E5:2 r:2 | D5^:3 r:1 B4:1 D5:1 G5!:2 E5~:2 D5*:4 r:2")
+    b1 = ("A4':1 A4':1 r:1 A4:2 C5:5 A4:1 G4:1 E4:4 | G4':1 G4':1 r:1 G4:2 B4:3 D5!:6 r:2 |"
+          "E5!:3 D5:1 C5:2 A4':2 r:2 C5:1 D5:1 E5~:4 | F#5!:3 E5:1 D5:2 A4*:7 r:3")
+    b2 = ("A4':1 A4':1 r:1 A4:2 C5:5 A4:1 G4:1 E4:4 | G4':1 G4':1 r:1 G4:2 B4:3 D5:3 E5:1 F5~:4 |"
+          "E5!:6 r:2 G#4:1 B4:1 D5:1 F5:3 E5~:2 | E5:1 C5:2 A4*:9 r:4")
+    low = "F4:7 E4:1 D4:2 A4*:6 | G4:5 r:1 E4':1 G4:1 B4*:8 | A4:3 C5:3 F5!:6 E5:1 C5:1 A4:2 | G#4:3 B4:1 E5*:10 r:2"
+    minor = "A B C D E F G"
+    said, sung_out = (0x50, 0x80, 0xA0, 0x68, 0x88), (0x90, 0x60, 0x88, 0xB8, 0x78)
+    verse = [sing(b, x, L, words=said) for x in (a1, a2)]
+    hook = [sing(b, x, L, throw=0xC0, words=sung_out) for x in (b1, b2)]
+    harm = [second(b, b1, M, [("F A C", 1), ("G B D", 1), ("A C E", 1), ("D F# A", 1)]),
+            second(b, b2, M, [("F A C", 1), ("G B D", 1), ("E G# B D", 1), ("A C E", 1)])]
+    # where the tune waits, the second voice answers
+    answer = [sing(b, "r:16 | r:12 A4,:2 C5,:2 | r:10 E5:2 G5:2 C6*:2 | r:16", M, 0x48, 0x40),
+              sing(b, "r:16 | r:16 | r:10 G4:2 C5:2 E5:2 | r:10 G5:2 B5:2 D6*:2", M, 0x48, 0x40)]
+    far = sing(b, "A4':1 A4':1 r:1 A4*:5 r:8 | r:16 | G4':1 G4':1 r:1 G4:2 E5*:6 r:5 | r:16", L, 0x40, 0x80, 0xE0, words=(0x40, 0x80, 0xA0))
+
+    chorus = [band("chorus", (0x48, 0x60), (0x90, 0xB0)), band("turn", (0x60, 0x80), (0xB0, 0xD0))]
+    road = [band("verse", (0x38, 0x48), (0x40, 0x60), True), band("verse", (0x48, 0x60), (0x60, 0x90), True)]
+    drive = [band("verse", (0x38, 0x58), (0x58, 0x80)), band("verse", (0x58, 0x48), (0x80, 0x60))]
+    bridge = [band("bridge", (0x40, 0x40), (0x30, 0x58), True), band("bridge", (0x30, 0x90), (0x58, 0xD0))]
+
+    def both(x: list) -> dict:
+        return {k: [part[k] for part in x] for k in x[0]}
 
     # the hook at once, and only then the empty road
-    b.section(2, kick=kick, snare=[snare, fill], hat=hat, ohat=ohat, bass=bass, arp=arp, pad=pad, lead=[lead_a, lead_b])
-    b.section(2, pad=pad, arp=arp, kick=kick4, bass=bass_hold)
-    b.section(4, kick=kick, snare=[snare, snare, snare, fill], hat=hat, bass=bass, arp=arp, pad=pad)
-    b.section(4, kick=kick, snare=[snare, snare, snare, fill], hat=hat, ohat=ohat, bass=bass, arp=arp, lead=[lead_a, lead_b])
-    b.section(2, pad=pad, lead=[lead_b, lead_a], bass=bass_hold, snare=[b.rest_chain, fill])
-    b.section(4, kick=kick, snare=[snare, snare, snare, fill], hat=hat, ohat=ohat, bass=bass, arp=arp, pad=pad, lead=[lead_a, lead_b])
-    b.section(2, pad=pad, arp=arp, hat=hat)
+    b.section(2, kick=kick, snare=[snare, fill], hat=wide, lead=hook, harm=harm, **both(chorus))
+    b.section(2, kick=heart, lead=[b.rest_chain, far], **both(road))
+    b.section(4, kick=kick, snare=[snare, snare, snare, fill], hat=[hat, hat, wide, wide], lead=verse, harm=[b.rest_chain] * 2 + answer, **both(drive))
+    b.section(4, kick=kick, snare=[snare, fill], hat=wide, lead=hook, harm=[b.rest_chain] * 2 + harm, **both(chorus))
+    b.section(2, kick=[b.rest_chain, heart], snare=[b.rest_chain, build], hat=[b.rest_chain, hat], lead=[b.rest_chain, sing(b, low, L)],
+              harm=[sing(b, low, M, 0x60, 0x50), second(b, low, M, [(minor, 2)] * 3 + [("E G# B D", 1)])], **both(bridge))
+    b.section(4, kick=kick, snare=[snare, fill], hat=wide, lead=hook, harm=harm, **both(chorus))
+    b.section(2, hat=[hat, b.rest_chain], kick=[heart, b.rest_chain], lead=[far, b.rest_chain], **both(road[::-1]))
     return b.save("01_night_drive.json")
 
 
@@ -189,192 +237,248 @@ def pixel_quest() -> Path:
     NZ = b.inst(0, "NOISE", 5, volume=0.25, decay=0.03)
     SN = b.inst(1, "NSNARE", 4, volume=0.45, decay=0.12, p1=0.95)
     BS = b.inst(2, "TRIBASS", 0, volume=0.35, decay=0.12, sustain=0.6, release=0.03, p1=0.5, cutoff=0.45, reverb=0.02)
-    LD = b.inst(3, "PULSE12", 0, volume=0.25, decay=0.2, sustain=0.6, release=0.05, p1=0.125, pan=0.1, reverb=0.12)
-    HM = b.inst(4, "PULSE25", 0, volume=0.16, decay=0.2, sustain=0.5, release=0.05, p1=0.25, pan=-0.3, reverb=0.15)
-    AR = b.inst(5, "ARP50", 0, volume=0.13, decay=0.08, sustain=0.4, release=0.02, p1=0.5, pan=0.35, reverb=0.12)
+    LD = b.inst(3, "PULSE12", 0, volume=0.25, decay=0.2, sustain=0.6, release=0.05, p1=0.125, pan=0.1, detune=0.12, reverb=0.12, vibrato=0.6)
+    HM = b.inst(4, "PULSE25", 0, volume=0.15, decay=0.2, sustain=0.5, release=0.05, p1=0.25, pan=-0.3, reverb=0.15, vibrato=0.4)
+    AR = b.inst(5, "ARP50", 0, volume=0.16, decay=0.08, sustain=0.4, release=0.02, p1=0.5, pan=0.35, reverb=0.12)
     KK = b.inst(6, "CHIPKICK", 3, volume=0.8, decay=0.18, p1=8.0, p2=0.015)
 
-    noise = b.chain([b.drums("x.o.x.o.x.o.x.o.", "C-7", NZ)] * 4)
-    noise_r = b.chain([b.drums("x.o.x.o.x.o.x.o.", "C-7", NZ)] * 3 + [b.drums("xxxxxxxxXxXxXXXX", "C-7", NZ)])
-    snare = b.chain([b.drums("....X.......X...", "G-4", SN)] * 3 + [b.drums("....X.......X.XX", "G-4", SN)])
-    kick = b.chain([b.drums("X.....X...X.....", "C-3", KK)] * 4)
+    noise = b.chain([b.drums("x.o.x.o.x.o.x.oo", "C-7", NZ)] * 4)
+    noise_r = steps(b, hits("x.o.x.o.x.o.x.oo|x.o.x.o.x.o.x.oo|x.o.x.o.x.o.x.oo|xxxxxxxxXxXxrrRR", "C7", NZ))
+    back = "....X.......X..."
+    snare = ride(b, hits(f"{back}|{back}|{back}|....X..x....X.X.", "G4", SN), rvb=0x20, ech=0)
+    fill = ride(b, hits(f"{back}|{back}|{back}|X..X..X.x.xxrrRR", "G4", SN), rvb=(0x20, 0x20, 0x80), ech={59: 0x80})
+    kick = b.chain([b.drums("X.....X...X.....", "C-3", KK), b.drums("X.....X...X..x..", "C-3", KK)] * 2)
 
-    # C - Am - F - G
-    prog = [0, -3, 5, 7]
-    bass_bar = b.line([(0, n("C-2")), (2, n("C-3")), (4, n("C-2")), (6, n("C-3")), (8, n("C-2")),
-                       (10, n("C-3")), (12, n("G-2")), (14, n("E-2"))], BS, 0x70)
-    bass = b.chain([(bass_bar, t) for t in prog])
-    arpM = b.line([(i, n("C-5"), 0x60, ("A", 0x47)) for i in range(16)], AR)
-    arpm = b.line([(i, n("C-5"), 0x60, ("A", 0x37)) for i in range(16)], AR)
-    arp = b.chain([(arpM, 0), (arpm, -3), (arpM, 5), (arpM, 7)])
+    # each part: the bass, and the chords for the arpeggio
+    parts = {"theme": ("C2 A1 F2 G2", "C5 E5 G5 | C5 E5 A5 | C5 F5 A5 | B4 D5 G5"),
+             "answer": ("C2 E2 F2 F2", "C5 E5 G5 | B4 E5 G#5 | C5 F5 A5 | C5 F5 Ab5"),
+             "bridge": ("A1 F1 G1 E1", "A4 C5 E5 | A4 C5 F5 | B4 D5 G5 | B4 E5 G#5"),
+             "climb": ("A1 F1 D2 G1", "C5 E5 A5 | C5 F5 A5 | D5 F5 A5 | D5 F5 B5")}
 
-    t1 = b.line([(0, n("E-5")), (2, n("G-5")), (4, n("C-6"), 0x7F), (8, n("B-5")), (10, n("A-5")), (12, n("G-5")), (14, n("E-5"))], LD, 0x60)
-    t2 = b.line([(0, n("A-5"), 0x7F), (4, n("G-5")), (6, n("E-5")), (8, n("C-5")), (12, n("E-5")), (14, n("D-5"))], LD, 0x60)
-    t3 = b.line([(0, n("F-5"), 0x7F), (2, n("A-5")), (4, n("C-6")), (6, n("A-5")), (8, n("F-5")), (12, n("A-5"), ("S", 2)), (14, n("C-6"))], LD, 0x60)
-    t4 = b.line([(0, n("D-6"), 0x7F), (4, n("B-5")), (8, n("G-5"), ("A", 0x0C)), (12, n("B-5")), (14, n("D-6"))], LD, 0x60)
-    t5 = b.line([(0, n("C-6"), 0x7F), (8, NOTE_OFF), (10, n("G-5")), (12, n("E-5")), (14, n("G-5"))], LD, 0x60)
-    theme_a = b.chain([t1, t2, t3, t4])
-    theme_b = b.chain([t1, t2, t3, t5])
-    h1 = b.line([(0, n("C-5")), (4, n("E-5")), (8, n("G-5")), (12, n("C-5"))], HM, 0x50)
-    harm = b.chain([(h1, t) for t in prog])
-    # bridge: Am - Em - F - G, a call and answer
-    bprog = [-3, 4, 5, 7]
-    br1 = b.line([(0, n("C-6"), 0x7F), (3, n("B-5")), (6, n("A-5")), (10, n("E-5")), (12, NOTE_OFF)], LD, 0x60)
-    br2 = b.line([(0, n("A-5"), 0x7F, ("R", 3)), (4, n("G-5")), (8, n("F-5")), (12, n("D-5"), ("S", 2))], LD, 0x60)
-    bridge = b.chain([(br1, -3), (br1, 4), (br2, 0), (br2, 2)])
-    bridge_bass = b.chain([(bass_bar, t) for t in bprog])
-    bridge_arp = b.chain([(arpm, -3), (arpm, 4), (arpM, 5), (arpM, 7)])
+    def band(name: str, cut) -> dict:
+        low, chords = parts[name]
+        return {"bass": steps(b, riff(low, "0! . 12 . 0 . 12 0 0! . 12 . 7 . 12 .", BS)),
+                "arp": ride(b, stacked(chords, "x.xxx.x.x.xxx.xx", AR, "A"), cut=cut)}
 
+    # quick steps into notes that stay; E major and F minor are not in the key
+    t1 = ("E5:1 G5:1 C6:2 r:1 C6':1 B5:1 C6:1 G5:4 E5:2 r:2 | A5:3 G5:1 E5:2 C5:1 D5:1 E5*:6 r:2 |"
+          "F5:1 A5:1 C6:2 r:1 C6':1 D6:1 C6:1 A5:2 F5:2 A5:2 C6:2 | D6!:3 B5:3 G5^:4 r:2 G5':1 A5':1 B5':1 r:1")
+    t2 = ("E5:1 G5:1 C6:2 r:1 C6':1 B5:1 C6:1 E6!:4 D6:1 C6:1 r:2 | B5:3 G#5:1 B5:2 E6:1 D6~:1 B5*:6 r:2 |"
+          "C6':1 C6':1 r:1 A5:1 C6:2 F6!:5 E6:1 D6:1 C6:3 | Ab5:3 C6:3 F6:1 Eb6~:1 C6:2 Ab5:1 G5*:3 r:2")
+    b1 = ("A5:6 r:1 E5':1 A5:1 B5:1 C6:1 D6:1 E6:4 | F6!:3 E6:1 C6:4 r:2 A5:1 C6:1 F5:4 |"
+          "G5':1 G5':1 r:1 G5:1 B5:2 D6:2 G6!:5 F6:1 D6:2 | E6:3 D6:1 B5:2 G#5*:8 r:2")
+    b2 = ("A5:6 r:1 E5':1 A5:1 B5:1 C6:1 D6:1 E6:4 | F6!:3 E6:1 C6:4 r:2 A5:1 C6:1 F6:4 |"
+          "A6!:3 F6:1 D6:2 r:2 F6':1 E6':1 D6':1 C6':1 A5:4 | B5^:3 D6^:3 G6!*:6 r:4")
+    theme, bridge = [sing(b, x, LD) for x in (t1, t2)], [sing(b, x, LD, dry=0x40) for x in (b1, b2)]
+    c, e, am, f, g, dm, fm = (("C E G", 1), ("E G# B D", 1), ("A C E", 1), ("F A C", 1), ("G B D", 1), ("D F A", 1), ("F Ab C", 1))
+    harm = [second(b, t1, HM, [c, am, f, g]), second(b, t2, HM, [c, e, f, fm])]
+    harm_b = [second(b, b1, HM, [am, f, g, e]), second(b, b2, HM, [am, f, dm, g])]
+    # what the second pulse plays while the tune is new: short calls into its gaps
+    calls = [sing(b, "r:16 | r:10 A4:1 C5:1 E5:1 A5*:3 | r:16 | r:12 G4:1 B4:1 D5:1 G5*:1", HM, 0x58, 0x30),
+             sing(b, "r:16 | r:10 G#4:1 B4:1 E5:1 G#5*:3 | r:16 | r:13 C5:1 F5:1 Ab5*:1", HM, 0x58, 0x30)]
+
+    def both(one: str, two: str, cut: tuple) -> dict:
+        x, y = band(one, cut), band(two, cut[::-1])
+        return {k: [x[k], y[k]] for k in x}
+
+    drums = dict(kick=kick, snare=[snare, fill])
     # in through the bridge, everybody playing
-    b.section(2, arp=bridge_arp, noise=[noise, noise_r], kick=kick, snare=snare, bass=bridge_bass, lead=bridge)
-    b.section(4, arp=arp, noise=noise, kick=kick, snare=snare, bass=bass, lead=[theme_a, theme_b])
-    b.section(4, arp=arp, noise=[noise, noise, noise, noise_r], kick=kick, snare=snare, bass=bass, lead=[theme_a, theme_b], harm=harm)
-    b.section(4, arp=bridge_arp, noise=noise, snare=snare, bass=bridge_bass, lead=bridge)
-    b.section(4, arp=arp, noise=[noise, noise, noise, noise_r], kick=kick, snare=snare, bass=bass, lead=[theme_a, theme_b], harm=harm)
-    b.section(2, arp=arp, lead=theme_b, harm=harm)
+    b.section(2, noise=[noise, noise_r], lead=bridge, **drums, **both("bridge", "climb", (0x80, 0xFF)))
+    b.section(4, noise=noise, lead=theme, harm=[b.rest_chain] * 2 + calls, **drums, **both("theme", "answer", (0x60, 0xA0)))
+    b.section(4, noise=[noise, noise_r], lead=theme, harm=harm, **drums, **both("theme", "answer", (0xA0, 0xE0)))
+    b.section(2, noise=noise, snare=[b.rest_chain, fill], lead=bridge, **both("bridge", "climb", (0x40, 0x60)))
+    b.section(2, noise=[noise, noise_r], lead=bridge, harm=harm_b, **drums, **both("bridge", "climb", (0x60, 0xFF)))
+    b.section(4, noise=[noise, noise_r], lead=theme, harm=harm, **drums, **both("theme", "answer", (0xC0, 0xFF)))
+    b.section(2, lead=theme, harm=calls, arp=[band("theme", (0xC0, 0x60))["arp"], band("answer", (0x60, 0x30))["arp"]])
     return b.save("02_pixel_quest.json")
 
 
 # --- 3. Warehouse: techno, acid line ------------------------------------------------
 
 def warehouse() -> Path:
-    b = Builder("Warehouse", 130, ["KICK", "CLAP", "HAT", "ACID", "STAB", "RIDE", "PERC"])
+    b = Builder("Warehouse", 130, ["KICK", "CLAP", "HAT", "ACID", "STAB", "RIDE", "PERC", "CHOP"])
     K = b.inst(0, "KICK909", 3, volume=1.0, decay=0.45, p1=7.0, p2=0.025)
     C = b.inst(1, "CLAP", 4, volume=0.45, decay=0.18, cutoff=0.7, reso=0.2, p1=0.9)
     H = b.inst(2, "HAT", 5, volume=0.22, decay=0.035, pan=0.25)
     A = b.inst(3, "303", 1, volume=0.45, decay=0.18, sustain=0.0, release=0.05, cutoff=0.25, reso=0.85, p2=0.55, reverb=0.08)
-    S = b.inst(4, "STAB", 2, volume=0.18, decay=0.35, release=0.2, p1=1.0, p2=1.8, pan=-0.2, detune=0.4, reverb=0.45)
+    S = b.inst(4, "STAB", 6, volume=0.5, attack=0.002, decay=0.22, release=0.12, cutoff=0.5, reso=0.2, p1=0.8, p2=0.45, pan=-0.2, detune=0.5, reverb=0.45)
     R = b.inst(5, "RIDE", 5, volume=0.14, decay=0.3, pan=-0.3)
-    P = b.inst(6, "PERC", 2, volume=0.25, decay=0.1, p1=1.4, p2=1.6, pan=0.4, reverb=0.3)
+    P = b.inst(6, "CONGA", 3, volume=0.2, decay=0.12, p1=1.4, p2=0.015, pan=0.4, reverb=0.2)
+    V = b.inst(7, "CHOP", 7, volume=0.75, attack=0.004, decay=0.25, sustain=0.5, release=0.05, cutoff=0.5, reso=0.5, p1=0.2, p2=0.4, pan=0.1, detune=0.3, reverb=0.3)
 
-    kick = b.chain([b.drums("X...X...X...X...", "C-2", K)] * 4)
-    kick_end = b.chain([b.drums("X...X...X...X...", "C-2", K)] * 3 + [b.drums("X...X...X.......", "C-2", K)])
-    clap = b.chain([b.drums("....X.......X...", "D-3", C)] * 4)
-    roll = b.chain([b.drums("....X.......X...", "D-3", C), b.drums("....X...X...X...", "D-3", C),
-                    b.drums("X...X...X...X...", "D-3", C, {12: ("R", 3)}), b.drums("X.X.X.X.XxXxXXXX", "D-3", C, {12: ("R", 2)})])
+    four, back = "X...X...X...X...", "....X.......X..."
+    kick, kick_end = ride(b, hits(four, "C2", K), rvb=5), ride(b, hits(f"{four}|{four}|{four}|X...X...X.......", "C2", K), rvb=5)
+    boom = ride(b, hits("X...............|................|X...............|..........x.....", "C2", K), rvb=(0x50, 0xB0))
+    clap = ride(b, hits(back, "D3", C), rvb=0x2C, ech=0)
+    clap_throw = ride(b, hits(back, "D3", C), rvb=0x2C, ech={28: 0x90, 36: 0, 60: 0xC0})
+    roll = ride(b, hits("....X.......X...|....X...X...X...|X...X...X...X...|X.X.X.X.XxXxrrRR", "D3", C), rvb=(0x2C, 0x40, 0xC0), ech=(0, 0, 0x80))
     hat = b.chain([b.drums("..x...x...x...x.", "F#6", H)] * 4)
     hat16 = b.chain([b.drums("o.x.o.x.o.x.o.xo", "F#6", H)] * 4)
-    ride = b.chain([b.drums("x.o.x.o.x.o.x.o.", "D#6", R)] * 4)
-    perc = b.chain([b.drums("...x..x....x.x..", "A-4", P)] * 4)
+    cym = b.chain([b.drums("x.o.x.o.x.o.x.o.", "D#6", R)] * 4)
+    knock = hits("...x..x....x.x..|...x..x....x.x.o", "A3", P)
+    perc, perc_far = ride(b, knock, rvb=0x40, ech=0x20), ride(b, knock, rvb=(0x40, 0xC0), ech=(0x20, 0xB0))
 
-    def acid(cut: list[int]) -> int:
-        notes = [(0, n("A-1"), 0x7F), (2, n("A-2"), 0x50), (3, n("A-1"), 0x60), (5, n("C-2"), 0x7F, ("S", 1)),
-                 (6, n("A-1"), 0x50), (8, n("A-1"), 0x7F), (10, n("E-2"), 0x60), (11, n("G-2"), 0x7F, ("S", 1)),
-                 (13, n("A-1"), 0x50), (14, n("A-2"), 0x70)]
-        cells = []
-        for k, item in enumerate(notes):
-            fx = [x for x in item[3:] if isinstance(x, tuple)]
-            cells.append((item[0], item[1], item[2], ("C", cut[k % len(cut)]), *fx))
-        return b.line(cells, A)
+    # the acid line, and its answer an octave about
+    one, two = "0! . 12 0 . 3!~ 0 . 0! . 7 10!~ . 0 12 .", "0! . 0 12 . 0 15!~ 12 . 0 10 . 7!~ . 3 0"
+    def acid(cut, ech=0, line: str = one, roots: str = "A1 A1 A1 A1") -> int:
+        return ride(b, riff(roots, line, A), cut=cut, ech=ech)
+    turn = "A1 A1 C2 G1"
+    minor = "A4 C5 E5 | A4 C5 E5 | C5 Eb5 G5 | G4 Bb4 D5"
+    def stab(pattern: str, ech, rvb=0x70) -> int:
+        return ride(b, stacked(minor, pattern, S), rvb=rvb, ech=ech)
+    chords, dub = stab("..x..o....x.....", (0x30, 0x90)), stab("...x............", (0x90, 0xE0), (0x70, 0xE0))
 
-    # the filter opens across a chain, phrase by phrase
-    acid_lo = b.chain([acid([0x18, 0x20]), acid([0x20, 0x28]), acid([0x28, 0x30]), acid([0x30, 0x38])])
-    acid_mid = b.chain([acid([0x38, 0x48]), acid([0x48, 0x58]), acid([0x58, 0x68]), acid([0x68, 0x78])])
-    acid_hi = b.chain([acid([0x80, 0x98]), acid([0x98, 0xB0]), acid([0xB0, 0x90]), acid([0x90, 0x70])])
-    stab_p = b.line([(0, n("A-4"), 0x60, ("H", 0x37)), (3, n("A-4"), 0x40, ("H", 0x37)), (10, n("A-4"), 0x50, ("H", 0x37))], S)
-    stab = b.chain([stab_p, stab_p, (stab_p, 3), (stab_p, -2)])
+    # a voice cut to pieces: two words, and the second falls into the echo
+    chop = sing(b, "r:3 A4':1 r:2 A4:1 C5':1 r:8 | r:16 | r:3 A4':1 r:2 A4:1 C5':1 r:2 G4*:4 r:2 | r:16", V, 0x68, 0x20, 0xD0, words=(0x48, 0x98, 0x70))
+    chop2 = sing(b, "r:3 A4':1 r:2 A4^:2 r:2 C5':1 r:1 A4:2 r:2 | r:6 A4':1 A4':1 r:8 | r:3 C5':1 r:2 C5^:2 r:2 Eb5!*:4 r:2 | r:16", V, 0x68, 0x20, 0xD0, words=(0x48, 0x98, 0x70, 0xB0))
 
     # the doors open on a full floor, and then it is stripped
-    b.section(2, kick=[kick, kick_end], clap=clap, hat=hat16, ride=ride, acid=[acid_mid, acid_hi], stab=stab)
-    b.section(2, kick=kick, hat=hat, perc=perc, acid=acid_lo)
-    b.section(4, kick=[kick, kick, kick, kick_end], clap=[clap, clap, clap, roll], hat=hat16, perc=perc, acid=[acid_lo, acid_mid])
-    b.section(4, kick=kick, clap=clap, hat=hat16, ride=ride, acid=[acid_mid, acid_hi], stab=stab)
-    b.section(2, acid=acid_hi, ride=ride, stab=stab)
-    b.section(2, acid=acid_mid, clap=[clap, roll], hat=hat16)
-    b.section(4, kick=kick, clap=clap, hat=hat16, ride=ride, perc=perc, acid=[acid_hi, acid_mid], stab=stab)
-    b.section(2, kick=[kick, kick_end], hat=hat, acid=acid_lo)
+    b.section(2, kick=[kick, kick_end], clap=[clap, clap_throw], hat=hat16, ride=cym, acid=[acid((0x38, 0x78)), acid((0x80, 0xB0, 0x70), (0, 0x70))], stab=chords)
+    b.section(2, kick=kick, hat=hat, perc=[perc, perc_far], acid=[acid((0x18, 0x28)), acid((0x28, 0x38), (0, 0x50))])
+    b.section(4, kick=[kick, kick, kick, kick_end], clap=[clap, clap_throw, clap, roll], hat=hat16, perc=perc, stab=[b.rest_chain, b.rest_chain, dub, dub],
+              acid=[acid((0x20, 0x40)), acid((0x40, 0x68), line=two), acid((0x50, 0x80), roots=turn), acid((0x70, 0xA8), (0, 0xA0), two, turn)])
+    b.section(4, kick=[kick, kick, kick, kick_end], clap=[clap, clap_throw], hat=hat16, ride=cym, stab=chords, perc=[b.rest_chain, perc_far], chop=[chop, chop2],
+              acid=[acid((0x60, 0x98), roots=turn), acid((0x98, 0xC0, 0x80), (0, 0x60), two, turn)])
+    # the floor drops out: the chords in the echo, the acid going under
+    b.section(2, kick=boom, stab=dub, chop=[chop, b.rest_chain], perc=[b.rest_chain, perc_far], acid=[acid((0x90, 0x30), (0, 0xC0)), acid((0x18, 0x40), 0xA0, two)])
+    b.section(2, clap=[clap, roll], hat=hat16, kick=[kick, b.rest_chain], acid=[acid((0x30, 0x68), (0xA0, 0)), acid((0x68, 0xD0), roots=turn)])
+    b.section(4, kick=[kick, kick, kick, kick_end], clap=[clap, clap_throw], hat=hat16, ride=cym, perc=perc, stab=chords, chop=[chop2, chop],
+              acid=[acid((0xB0, 0x80, 0xC0), roots=turn), acid((0xC0, 0x70), (0, 0x90), two, turn)])
+    b.section(2, kick=[kick, kick_end], hat=hat, perc=perc_far, stab=[dub, b.rest_chain], acid=[acid((0x60, 0x30)), acid((0x30, 0x18), (0, 0x70))])
     return b.save("03_warehouse.json")
 
 
 # --- 4. Amen Rush: drum & bass, 172 BPM -----------------------------------------------
 
 def amen_rush() -> Path:
-    b = Builder("Amen Rush", 172, ["KICK", "SNARE", "HAT", "REESE", "BELL", "PAD", "RIDE"])
+    b = Builder("Amen Rush", 172, ["KICK", "SNARE", "HAT", "REESE", "PLUCK", "PAD", "RIDE", "LEAD"])
     K = b.inst(0, "KICK", 3, volume=0.95, decay=0.25, p1=6.0, p2=0.02)
     S = b.inst(1, "SNARE", 4, volume=0.55, decay=0.15, cutoff=0.85, p1=0.65)
     H = b.inst(2, "HAT", 5, volume=0.2, decay=0.03, pan=0.3)
     R = b.inst(3, "REESE", 1, volume=0.45, attack=0.01, decay=0.6, sustain=0.8, release=0.1, cutoff=0.18, reso=0.35, p2=0.15, detune=0.7, reverb=0.04)
-    B = b.inst(4, "BELL", 2, volume=0.2, decay=1.6, release=1.0, p1=3.5, p2=0.8, pan=0.25, attack=0.002, detune=0.12, reverb=0.5)
-    P = b.inst(5, "PAD", 2, volume=0.14, attack=0.8, decay=2.0, sustain=0.8, release=1.5, p1=1.0, p2=0.5, pan=-0.25, detune=0.5, reverb=0.5)
+    B = b.inst(4, "PLUCK", 6, volume=0.62, attack=0.002, decay=0.16, release=0.1, cutoff=0.42, reso=0.2, p1=0.7, p2=0.5, pan=0.3, detune=0.45, reverb=0.4)
+    P = b.inst(5, "SUPERPAD", 6, volume=0.36, attack=0.12, decay=1.5, sustain=0.8, release=0.5, cutoff=0.52, p1=0.9, pan=-0.2, detune=0.6, reverb=0.5)
     RD = b.inst(6, "RIDE", 5, volume=0.12, decay=0.35, pan=-0.35)
+    L = b.inst(7, "VOX", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, vibrato=0.4, reverb=0.45)
 
-    k1, k2 = b.drums("X.........X.....", "C-2", K), b.drums("X.........X..x..", "C-2", K)
-    s1 = b.drums("....X..g.g..X...", "D-3", S)
-    s2 = b.drums("....X..g.gX.X..g", "D-3", S)
-    s3 = b.drums(".g..X..g.g..X.xX", "D-3", S, {14: ("R", 2)})
-    kick = b.chain([k1, k2, k1, k2])
-    snare = b.chain([s1, s2, s1, s3])
-    hat = b.chain([b.drums("x.x.x.x.x.x.x.x.", "F#6", H)] * 4)
-    ride = b.chain([b.drums("x.o.x.o.x.o.x.o.", "D#6", RD)] * 4)
-    # D minor: Dm - Bb - Gm - A
-    prog = [0, -4, 5, 7]
-    reese_bar = b.line([(0, n("D-1"), 0x7F), (6, n("D-1"), 0x60, ("C", 0x40)), (10, n("F-1"), 0x7F, ("S", 3)), (14, NOTE_OFF)], R)
-    reese = b.chain([(reese_bar, t) for t in prog])
-    reese_long = b.chain([(b.line([(0, n("D-1"), 0x7F, ("C", 0x30))], R), t) for t in prog])
-    bell1 = b.line([(0, n("A-5"), 0x60), (3, n("F-5"), 0x40), (6, n("D-5"), 0x50), (10, n("A-5"), 0x40)], B)
-    bell2 = b.line([(0, n("D-6"), 0x60), (4, n("C-6"), 0x40), (8, n("A-5"), 0x50), (12, n("F-5"), 0x40)], B)
-    bell = b.chain([(bell1, 0), (bell1, -4), (bell2, -2), (bell2, 0)])
-    pad_m = b.line([(0, n("D-4"), 0x60, ("H", 0x37)), (15, NOTE_OFF)], P)
-    pad_M = b.line([(0, n("D-4"), 0x60, ("H", 0x47)), (15, NOTE_OFF)], P)
-    pad = b.chain([(pad_m, 0), (pad_M, -4), (pad_m, 5), (pad_M, 7)])
+    kicks = hits("X.........X.....|X.........X..x..|X.x.......X.....|X.....X...X..x..", "C2", K)
+    one = hits("....X..g.g..X...|....X..g.gX.X..g|....X..g.g..X..g|.g..X..g.g..X.xr", "D3", S)
+    two = hits("....X..g.g..X..x|..g.X..g.gX...X.|....X..g.g..X..g|..X.X.gX.gX.rrRR", "D3", S)
+    tops = hits("x.x.x.x.x.x.x.xo", "F#6", H)
 
-    # the break alone, then the drop
-    b.section(2, kick=kick, snare=snare, hat=hat, ride=ride)
-    b.section(4, kick=kick, snare=snare, hat=hat, ride=ride, reese=reese, bell=bell)
-    b.section(2, pad=pad, bell=bell)
-    b.section(4, kick=kick, snare=snare, hat=hat, reese=reese, pad=pad)
-    b.section(2, pad=pad, bell=bell, reese=reese_long)
-    b.section(4, kick=kick, snare=snare, hat=hat, ride=ride, reese=reese, bell=bell, pad=pad)
-    b.section(2, pad=pad, reese=reese_long, snare=snare)
+    def kit(cut, other: bool = False) -> dict:
+        """The break through one filter; the other one is the busier, and rings out."""
+        open_, cut = cut or 0xFF, cut or 0xE0
+        return {"kick": ride(b, kicks, cut=cut), "hat": ride(b, tops, cut=open_),
+                "snare": ride(b, two if other else one, cut=cut, rvb={0: 0x2E, 58: 0xA0} if other else 0x2E, ech={28: 0x70, 32: 0, 60: 0xB0} if other else 0)}
+    def breaks(*kits: dict) -> dict:
+        return {k: [x[k] for x in kits] for k in kits[0]}
+    dive, plain, busy = kit((0x40, 0x58, 0xF0)), kit(None), kit(None, True)
+    cym = b.chain([b.drums("x.o.x.o.x.o.x.o.", "D#6", RD)] * 4)
+
+    # D minor falls to B flat and pushes back up through A; the second half opens to F and C
+    low = ("D1 Bb0 G1 A1", "D1 Bb0 F1 C1")
+    chords = ("F4 A4 E5 | F4 A4 D5 | F4 Bb4 D5 | E4 G4 C#5", "F4 A4 D5 | F4 Bb4 D5 | F4 A4 C5 | E4 G4 C5")
+    high = ("D5 F5 A5 E6 | D5 F5 Bb5 D6 | D5 G5 Bb5 D6 | C#5 E5 A5 C#6", "D5 F5 A5 D6 | D5 F5 Bb5 D6 | C5 F5 A5 C6 | C5 E5 G5 C6")
+    def reese(half: int, cut, line: str = "0! . . . . . 0 . . . 3!~ . 0~ . = .") -> int:
+        return ride(b, riff(low[half], line, R), cut=cut)
+    still = "0! . . . . . . . . . . . . . . ."
+    wobble = {i: (0x30, 0x70, 0x48, 0x98)[i // 4 % 4] for i in range(0, 64, 4)}
+    pads = [ride(b, stacked(x, "x..............=", P), rvb=(0x60, 0xB0)) for x in chords]
+    def bells(half: int, ech, rvb=0x90) -> int:
+        return ride(b, picked(high[half], "0.1.23.1.2.31.2.", B), ech=ech, rvb=rvb)
+
+    # chopped words, then one long one: the voice goes at the drums' speed and at half of it
+    l1 = ("r:2 D5':1 D5':1 r:1 D5:2 F5:5 E5:1 D5:1 r:2 | C5:3 D5:9 r:4 |"
+          "r:2 Bb4':1 Bb4':1 r:1 Bb4:2 D5:3 G5!:6 | E5:2 F5:1 E5:3 C#5*:8 r:2")
+    l2 = ("r:2 A4':1 D5':1 r:1 F5:2 A5!:5 G5:1 F5:1 r:2 | D5:3 F5:3 Bb5!:4 A5:1 F5:1 D5*:4 |"
+          "C5':1 C5':1 r:1 C5:2 F5:3 A5:3 C6!:5 | Bb5:1 G5:3 E5:2 C5^:4 E5*:4 r:2")
+    tune_ = [sing(b, x, L, dry=0x38, throw=0xC0, words=(0x58, 0x90, 0x78, 0xB0, 0x68)) for x in (l1, l2)]
+    far = sing(b, "r:2 D5':1 D5':1 r:1 D5*:4 r:7 | r:16 | r:2 Bb4':1 Bb4':1 r:1 D5*:4 r:7 | r:8 C#5*:6 r:2", L, 0x40, 0x80, 0xE0, words=(0x40, 0x80))
+
+    # the break alone, coming up from under water, then the drop
+    b.section(2, ride=[b.rest_chain, cym], pluck=[b.rest_chain, bells(1, (0, 0x90))], **breaks(dive, busy))
+    b.section(4, ride=cym, pluck=[bells(0, 0x50), bells(1, (0x50, 0xA0))], reese=[reese(0, (0x30, 0x50)), reese(1, (0x50, 0x78))],
+              lead=[b.rest_chain] * 2 + tune_, **breaks(plain, busy))
+    b.section(2, pad=pads, pluck=[bells(0, 0x90, (0x90, 0xF0)), bells(1, 0x60)], lead=[far, b.rest_chain])
+    b.section(4, pad=pads, reese=[reese(0, wobble), reese(1, wobble)], lead=tune_, **breaks(plain, busy))
+    b.section(2, pad=pads, pluck=[bells(0, 0x70), bells(1, 0xA0, (0x90, 0xE0))], reese=[reese(0, (0x20, 0x50), still), reese(1, (0x50, 0xA0), still)],
+              snare=[b.rest_chain, ride(b, hits("............X...|............X...|....X.......X...|X.X.X.X.XxXxrrRR", "D3", S), cut=0xE0, rvb=(0xE0, 0x50), ech=(0x80, 0))])
+    b.section(4, ride=cym, pad=pads, pluck=[bells(0, 0x40), bells(1, (0x40, 0x90))], lead=tune_,
+              reese=[reese(0, (0x50, 0x80)), reese(1, wobble)], **breaks(plain, busy))
+    b.section(2, pad=pads, lead=[far, b.rest_chain], reese=[reese(0, (0x60, 0x28), still), reese(1, (0x28, 0x18), still)],
+              **breaks(kit((0xE0, 0x48)), {k: b.rest_chain for k in plain}))
     return b.save("04_amen_rush.json")
 
 
 # --- 5. Tidepool: downtempo, E minor -----------------------------------------------------
 
 def tidepool() -> Path:
-    b = Builder("Tidepool", 84, ["KICK", "RIM", "SHAKER", "BASS", "KEYS", "BELLS", "PAD", "LEAD"])
+    b = Builder("Tidepool", 84, ["KICK", "RIM", "SHAKER", "BASS", "KEYS", "PLUCK", "PAD", "LEAD"])
     K = b.inst(0, "SOFTKICK", 3, volume=0.8, decay=0.5, p1=3.0, p2=0.04)
     RM = b.inst(1, "RIM", 4, volume=0.3, decay=0.06, cutoff=0.9, p1=0.4)
     SH = b.inst(2, "SHAKER", 5, volume=0.12, attack=0.01, decay=0.06, pan=0.3)
     BS = b.inst(3, "SUB", 2, volume=0.5, decay=0.6, sustain=0.6, release=0.2, p1=1.0, p2=0.3, reverb=0.02)
-    KY = b.inst(4, "EPIANO", 2, volume=0.2, decay=1.6, release=0.5, p1=1.0, p2=0.95, pan=-0.2, detune=0.14, reverb=0.32)
-    BL = b.inst(5, "BELLS", 2, volume=0.18, decay=2.4, release=1.6, p1=3.5, p2=0.75, pan=0.35, attack=0.003, detune=0.12, reverb=0.55)
-    PD = b.inst(6, "PAD", 2, volume=0.14, attack=1.2, decay=3.0, sustain=0.85, release=2.0, p1=1.0, p2=0.6, detune=0.5, reverb=0.55)
-    LD = b.inst(7, "FLUTE", 0, volume=0.32, attack=0.05, decay=0.5, sustain=0.6, release=0.4, cutoff=0.54, p1=0.48, pan=-0.1, detune=0.1, reverb=0.45)
+    KY = b.inst(4, "WARMKEYS", 2, volume=0.24, decay=1.1, release=0.3, cutoff=0.62, p1=1.0, p2=0.7, pan=-0.2, detune=0.14, reverb=0.32)
+    BL = b.inst(5, "PLUCK", 6, volume=0.8, attack=0.003, decay=0.3, release=0.2, cutoff=0.45, reso=0.25, p1=0.6, p2=0.35, pan=0.35, detune=0.4, reverb=0.5)
+    PD = b.inst(6, "SUPERPAD", 6, volume=0.42, attack=0.5, decay=2.0, sustain=0.85, release=0.9, cutoff=0.46, p1=0.9, detune=0.6, reverb=0.55)
+    LD = b.inst(7, "SOFTVOX", 7, volume=0.62, attack=0.03, decay=0.6, sustain=0.75, release=0.25, cutoff=0.4, reso=0.2, p1=0.3, p2=0.3, pan=-0.05, detune=0.25, reverb=0.45, vibrato=0.5)
 
     # a lazy swing: the off-beats are pushed late by two ticks (DLY)
-    kick = b.chain([b.phrase({0: ("C-2", 0x7F, K), 7: ("C-2", 0x50, K, ("D", 2)), 10: ("C-2", 0x60, K)})] * 4)
-    rim = b.chain([b.phrase({4: ("A-4", 0x60, RM), 12: ("A-4", 0x60, RM), 15: ("A-4", 0x30, RM, ("D", 3))})] * 4)
-    shaker = b.chain([b.phrase({i: ("C-7", 0x60 if i % 4 == 0 else 0x38, SH, ("D", 2) if i % 4 == 2 else None)
+    late = ("D", 2)
+    kick = b.chain([b.phrase({0: ("C-2", 0x7F, K), 7: ("C-2", 0x50, K, late), 10: ("C-2", 0x60, K)}),
+                    b.phrase({0: ("C-2", 0x7F, K), 6: ("C-2", 0x40, K, late), 10: ("C-2", 0x60, K), 15: ("C-2", 0x38, K, late)})] * 2)
+    taps = {bar * 16 + i: ("A-4", v, RM, *fx) for bar in range(4) for i, v, fx in ((4, 0x60, ()), (12, 0x60, ()), (15, 0x30, (("D", 3),)))}
+    rim = ride(b, {i: (n(c[0]), *c[1:]) for i, c in taps.items()}, rvb=0x40, ech={28: 0x90, 32: 0, 60: 0xB0})
+    shaker = b.chain([b.phrase({i: ("C-7", 0x60 if i % 4 == 0 else 0x38, SH, late if i % 4 == 2 else None)
                                 for i in range(0, 16, 2)})] * 4)
-    # Em9 - Cmaj7 - Am7 - B7, keys play the shells with CHD
-    prog = [0, -4, 5, 7]
-    bass_bar = b.line([(0, n("E-1"), 0x7F), (6, n("E-1"), 0x50, ("D", 2)), (10, n("B-1"), 0x60, ("S", 4)), (14, NOTE_OFF)], BS)
-    bass = b.chain([(bass_bar, t) for t in prog])
-    keys_m = b.line([(0, n("E-4"), 0x60, ("H", 0x7A)), (6, n("G-4"), 0x40, ("D", 2)), (10, n("B-4"), 0x50)], KY)
-    keys_M = b.line([(0, n("E-4"), 0x60, ("H", 0x7B)), (6, n("G#4"), 0x40, ("D", 2)), (10, n("B-4"), 0x50)], KY)
-    keys_7 = b.line([(0, n("E-4"), 0x60, ("H", 0x7A)), (6, n("G#4"), 0x40, ("D", 2)), (10, n("B-4"), 0x50)], KY)
-    keys = b.chain([(keys_m, 0), (keys_M, -4), (keys_m, 5), (keys_7, 7)])
-    bells1 = b.line([(0, n("B-5"), 0x50), (5, n("G-5"), 0x30), (8, n("E-6"), 0x40), (13, n("D-6"), 0x30)], BL)
-    bells2 = b.line([(2, n("F#6"), 0x40), (8, n("B-5"), 0x30), (11, n("A-5"), 0x30, ("D", 3))], BL)
-    bells = b.chain([bells1, (bells2, -4), (bells1, 5), (bells2, 7)])
-    pad_m = b.line([(0, n("E-3"), 0x60, ("H", 0x37)), (15, NOTE_OFF)], PD)
-    pad_M = b.line([(0, n("E-3"), 0x60, ("H", 0x47)), (15, NOTE_OFF)], PD)
-    pad = b.chain([(pad_m, 0), (pad_M, -4), (pad_m, 5), (pad_M, 7)])
-    f1 = b.line([(0, n("B-5"), 0x60), (4, n("A-5"), ("S", 3)), (6, n("G-5")), (8, n("E-5"), 0x60), (14, NOTE_OFF)], LD, 0x48)
-    f2 = b.line([(0, n("G-5"), 0x60), (3, n("A-5")), (6, n("B-5"), ("S", 4)), (10, n("D-6"), 0x60), (15, NOTE_OFF)], LD, 0x48)
-    f3 = b.line([(0, n("E-6"), 0x60, ("S", 5)), (8, n("D-6")), (10, n("B-5")), (12, n("A-5"), ("S", 3)), (15, NOTE_OFF)], LD, 0x48)
-    f4 = b.line([(0, n("F#5"), 0x60), (6, n("A-5")), (8, n("B-5"), 0x50), (14, NOTE_OFF)], LD, 0x48)
-    flute = b.chain([f1, f2, f3, f4])
 
-    # the flute sings first, over the keys; the band comes in together
-    b.section(1, keys=keys, lead=flute, pad=pad)
-    b.section(4, kick=kick, rim=rim, shaker=shaker, bass=bass, keys=keys, lead=flute, bells=bells)
-    b.section(2, pad=pad, bells=bells)
-    b.section(4, kick=kick, rim=rim, shaker=shaker, bass=bass, keys=keys, pad=pad)
-    b.section(2, pad=pad, bells=bells, bass=bass)
-    b.section(4, kick=kick, rim=rim, shaker=shaker, bass=bass, keys=keys, lead=flute, pad=pad)
-    b.section(2, rim=rim, shaker=shaker, bass=bass, keys=keys, bells=bells)
+    # each part: the bass, the keys (without the root), the pluck's notes
+    parts = {"pool": ("E1 C2 A1 B1", "G4 B4 D5 | G4 B4 E5 | G4 C5 E5 | F#4 A4 D#5",
+                      "E5 B5 D6 G6 | E5 B5 D6 G6 | E5 A5 C6 G6 | D#5 A5 B5 F#6"),
+             "tide": ("C2 D2 B1 E2", "G4 B4 E5 | F#4 A4 E5 | F#4 A4 D5 | G4 B4 D5",
+                      "E5 G5 B5 D6 | F#5 A5 D6 E6 | F#5 A5 B5 D6 | E5 G5 B5 F#6")}
+    line = [(0, 0, 0x7F), (6, 0, 0x50, late), (8, None), (10, 7, 0x60, ("S", 4)), (13, 12, 0x48), (14, None)]
+
+    def band(name: str, ech, rvb=0x80) -> dict:
+        low, keys, high = parts[name]
+        comp = {i: (*c, late) if i % 16 in (7, 15) and c[1] else c for i, c in stacked(keys, "x......o..o=...g", KY).items()}
+        return {"bass": bars(b, low.split(), line, BS), "keys": steps(b, comp),
+                "pluck": ride(b, picked(high, "..0..2...3....1.", BL), ech=ech, rvb=rvb),
+                "pad": ride(b, stacked(keys, "x..............=", PD), rvb=(0x60, 0xC0))}
+
+    # behind the beat, in short breaths; the B seventh gets its flat ninth, a C
+    f1 = ("r:3 B4:1 D5:1 E5:3 G5~:5 E5:1 D5:2 | B4*:7 r:3 G4':1 A4':1 B4:1 D5:3 |"
+          "C5:1 E5:4 r:2 G5:1 F#5~:1 E5:1 C5:2 A4:4 | B4:3 D#5:3 A5!~:4 F#5:1 D#5:1 B4*:4")
+    f2 = ("r:3 B4:1 D5:1 E5:3 B5!~:5 A5:1 G5:2 | E5:3 D5:1 E5*:8 r:4 |"
+          "r:1 C5':1 E5':1 G5:3 A5:1 G5:1 E5:2 C5':1 D5':1 E5:4 | D#5:5 r:1 F#5:1 A5:1 C6!~:4 B5*:2 r:2")
+    f3 = ("G5!:4 E5:1 D5:1 B4:2 r:2 E5:1 G5:1 B5:4 | A5:3 F#5:1 D5:4 r:2 F#5':1 A5':1 D6~:4 |"
+          "B5:2 A5:1 F#5:5 r:2 D5:1 F#5:1 A5:4 | G5:6 F#5:1 E5:1 B4*:6 r:2")
+    hum, open_ = (0x30, 0x58, 0x78, 0x48), (0x80, 0x58, 0x98, 0x68)
+    voice = [sing(b, x, LD, 0x50, 0x30, 0xB0, words=hum) for x in (f1, f2)]
+    high_tide = sing(b, f3, LD, 0x54, 0x38, 0xC0, words=open_)
+    pool, pool2, tide = band("pool", 0x48), band("pool", (0x48, 0xA0), (0x80, 0xD0)), band("tide", 0x60)
+    beat = dict(kick=kick, rim=rim, shaker=shaker)
+
+    def of(part: dict, *names: str) -> dict:
+        return {k: part[k] for k in names}
+
+    # the voice sings first, over the keys; the band comes in together
+    b.section(1, lead=voice[0], **of(pool, "keys", "pad"))
+    b.section(1, lead=voice[0], **beat, **of(pool, "bass", "keys", "pluck"))
+    b.section(1, lead=voice[1], **beat, **of(pool, "bass", "keys", "pluck"))
+    b.section(2, lead=high_tide, **beat, **tide)
+    b.section(2, pluck=[pool2["pluck"], tide["pluck"]], pad=[pool["pad"], tide["pad"]], kick=[b.rest_chain, kick])
+    b.section(2, **beat, **of(pool, "bass", "keys", "pad"), pluck=[b.rest_chain, pool2["pluck"]])
+    b.section(1, lead=voice[0], **beat, **of(pool, "bass", "keys", "pad"))
+    b.section(1, lead=voice[1], **beat, **pool)
+    b.section(1, bass=tide["bass"], pad=tide["pad"], lead=high_tide)
+    b.section(1, pluck=pool2["pluck"], pad=pool["pad"], shaker=shaker)
+    b.section(1, lead=voice[0], **beat, **pool)
+    b.section(1, lead=voice[1], **beat, **pool)
+    b.section(2, lead=high_tide, **beat, **tide)
+    b.section(1, rim=rim, shaker=shaker, **of(pool, "bass", "keys", "pluck"))
+    b.section(1, shaker=shaker, **of(pool2, "keys", "pluck"))
     return b.save("05_tidepool.json")
 
 
@@ -429,7 +533,7 @@ def below(text: str, scale: str, degrees: int = 2) -> str:
         items = []
         for item in bar.split():
             name, length = item.split(":")
-            if name != "r":
+            if name not in ("r", "-"):
                 k = note(name)
                 k = ladder[ladder.index(k) - degrees] if k in ladder else k - 4
                 name = NAMES[k % 12].replace("-", "") + str(k // 12 - 1)
@@ -474,7 +578,7 @@ def neon_avenue() -> Path:
     B = b.inst(4, "FMBASS", 2, volume=0.5, decay=0.22, sustain=0.35, release=0.05, p1=1.0, p2=2.4, reverb=0.03)
     P = [b.inst(5 + i, f"PIANO{i + 1}", 2, volume=0.2, decay=0.8, sustain=0.1, release=0.18, p1=1.0, p2=1.5, pan=pan, detune=0.12, reverb=0.28)
          for i, pan in enumerate((-0.4, 0.0, 0.4))]
-    L = b.inst(8, "FMLEAD", 2, volume=0.27, attack=0.006, decay=0.5, sustain=0.6, release=0.18, p1=1.0, p2=1.7, pan=0.05, detune=0.22, reverb=0.35)
+    L = b.inst(8, "VOX", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, pan=0.05, detune=0.3, reverb=0.35, vibrato=0.4)
 
     kick = b.chain([b.drums("X...X...X...X...", "C-2", K)] * 4)
     kick_end = b.chain([b.drums("X...X...X...X...", "C-2", K)] * 3 + [b.drums("X...X...X..X..X.", "C-2", K)])
@@ -496,19 +600,26 @@ def neon_avenue() -> Path:
     keys_b = {f"KEY{i + 1}": rhythm(b, chords_b[i], house, P[i]) for i in range(3)}
     held = {f"KEY{i + 1}": rhythm(b, chords_a[i], "x..............=", P[i]) for i in range(3)}
 
-    a1 = tune(b, "C5:3 Eb5:3 F5:2 r:2 Ab5:2 F5:2 Eb5:2 | F5:6 r:2 C5:2 Eb5:2 F5:2 Ab5:2 |"
-                 "Bb5:3 Ab5:3 G5:2 Eb5:6 r:2 | G5:3 F5:3 Eb5:2 C5:6 r:2", L, slide=1)
-    a2 = tune(b, "C6:3 Bb5:3 Ab5:2 r:2 F5:2 Ab5:2 C6:2 | Db6:4 C6:2 Ab5:2 F5:6 r:2 |"
-                 "Eb6:3 Db6:3 Bb5:2 G5:4 Bb5:2 Eb6:2 | C6:10 r:6", L, slide=1)
-    b1 = tune(b, "Db5:4 F5:4 Ab5:4 Bb5:4 | G5:3 E5:3 C5:2 E5:2 G5:2 Bb5:2 C6:2 |"
-                 "Ab5:3 C6:3 F5:6 r:4 | r:4 F5:2 Ab5:2 B5:1 C6:3 Ab5:2 F5:2", L, slide=1)
+    a1 = sing(b, "r:2 C5':1 C5':1 Eb5:3 C5:1 F5!:4 r:2 Eb5:1 C5:1 | Db5:3 C5:1 Ab4:6 r:2 Ab4':1 Ab4':1 C5:2 |"
+                 "r:2 Bb4':1 Bb4':1 Eb5:3 G5:1 Bb5!:4 G5:1 F5:1 Eb5:2 | G5^:4 F5:1 Eb5:1 C5*:6 r:4", L, words=DARK)
+    a2 = sing(b, "r:2 C5':1 C5':1 Eb5:3 C5:1 Ab5!:5 G5:1 F5:2 | F5:1 Ab5:3 Db6:2 C6:1 Ab5:1 F5*:6 r:2 |"
+                 "Bb5':1 Bb5':1 r:1 Bb5:2 G5:3 Eb5:2 G5:1 Bb5:1 Eb6!:4 | D6~:2 C6:1 Bb5:1 G5:4 C5*:6 r:2", L, words=DARK)
+    b1 = sing(b, "Db6!:5 C6:1 Bb5:2 F5:4 r:2 Ab5:1 Bb5:1 | C6:3 Bb5:1 G5:2 E5*:6 r:2 G5:1 Bb5:1 |"
+                 "C6^:4 Ab5:2 F5:1 Ab5:1 C6:3 Eb6!:5 | B5:1 C6:1 Ab5:2 F5*:8 r:4", L, throw=0xC0, words=OPEN)
+
+    # every fourth bar rings out; where the drums stop, the piano goes into the echo
+    clap = wet(b, clap, rvb=0x2E, ech={28: 0x80, 32: 0, 60: 0xA0})
+    clap_end = wet(b, clap_end, rvb=(0x2E, 0x2E, 0xA0), ech=0)
+    keys, keys_b, held = wet(b, keys, ech=0x18), wet(b, keys_b, ech=(0x18, 0x50)), wet(b, held, ech=0xA0)
+    rising = wet(b, bass_a, cut=(0x48, 0xC0))
+    bass_a, bass_b = wet(b, bass_a, cut=0xC0), wet(b, bass_b, cut=(0xC0, 0xE0))
 
     # the chorus first
     b.section(2, kick=[kick, kick_end], clap=[clap, clap_end], hat=hat, bass=bass_b, lead=b1, **keys_b)
     b.section(2, kick=kick, clap=clap, hat=hat, bass=bass_a, **keys)
     b.section(4, kick=kick, clap=[clap, clap, clap, clap_end], hat=hat, bass=bass_a, lead=[a1, a2], **keys)
     b.section(2, kick=[kick, kick_end], clap=[clap, clap_end], hat=hat, bass=bass_b, lead=b1, **keys_b)
-    b.section(2, bass=[b.rest_chain, bass_a], hat=[b.rest_chain, hat], **held)
+    b.section(2, bass=[b.rest_chain, rising], hat=[b.rest_chain, hat], **held)
     b.section(4, kick=kick, clap=[clap, clap, clap, clap_end], hat=hat, bass=bass_a, lead=[a1, a2], **keys)
     b.section(2, kick=[kick, kick_end], clap=[clap, clap_end], hat=hat, bass=bass_b, lead=b1, **keys_b)
     b.section(2, kick=kick, hat=hat, bass=bass_a, **keys)
@@ -518,15 +629,15 @@ def neon_avenue() -> Path:
 # --- 7. Riot Grid: breakbeat and acid, C sharp minor ---------------------------------------
 
 def riot_grid() -> Path:
-    b = Builder("Riot Grid", 140, ["KICK", "SNARE", "HAT", "ACID", "RAVE", "SIREN", "METAL", "LEAD"])
+    b = Builder("Riot Grid", 140, ["KICK", "SNARE", "HAT", "ACID", "RAVE", "SIREN", "TOM", "LEAD"])
     K = b.inst(0, "HARDKICK", 3, volume=1.0, decay=0.28, p1=9.0, p2=0.02)
     S = b.inst(1, "BREAK", 4, volume=0.55, decay=0.14, cutoff=0.88, p1=0.7)
     H = b.inst(2, "HAT", 5, volume=0.2, decay=0.03, pan=-0.25)
     A = b.inst(3, "ACID", 1, volume=0.45, decay=0.16, release=0.04, cutoff=0.3, reso=0.88, p2=0.5, reverb=0.06)
-    R = b.inst(4, "RAVE", 1, volume=0.3, decay=0.2, sustain=0.3, release=0.06, cutoff=0.68, reso=0.2, p2=0.3, pan=-0.2, detune=0.6, reverb=0.3)
+    R = b.inst(4, "RAVE", 6, volume=0.42, attack=0.002, decay=0.2, sustain=0.4, release=0.06, cutoff=0.62, reso=0.2, p1=0.9, p2=0.35, pan=-0.2, detune=0.7, reverb=0.3)
     N = b.inst(5, "SIREN", 0, volume=0.14, attack=0.03, decay=0.5, sustain=0.8, release=0.2, cutoff=0.6, reso=0.4, p1=0.3, pan=0.35, detune=0.3, reverb=0.4)
-    M = b.inst(6, "METAL", 2, volume=0.2, decay=0.14, release=0.1, p1=2.76, p2=1.8, pan=0.45, reverb=0.35)
-    L = b.inst(7, "GLASS", 2, volume=0.25, attack=0.003, decay=0.5, sustain=0.4, release=0.12, p1=2.0, p2=1.5, detune=0.2, reverb=0.4)
+    M = b.inst(6, "FIVETOM", 3, volume=0.26, decay=0.12, p1=1.6, p2=0.02, pan=0.45, reverb=0.25)
+    L = b.inst(7, "SUPERLD", 6, volume=0.85, attack=0.003, decay=0.4, sustain=0.6, release=0.1, cutoff=0.66, reso=0.15, p1=0.7, p2=0.3, detune=0.45, reverb=0.35, vibrato=0.4)
 
     k1, k2 = b.drums("X..X......X..x..", "C-2", K), b.drums("X.X.......XX....", "C-2", K)
     s1, s2 = b.drums("....X..g.g..X..g", "D-3", S), b.drums("....X..g.gX...X.", "D-3", S)
@@ -535,7 +646,7 @@ def riot_grid() -> Path:
     snare, snare_end = b.chain([s1, s2, s1, s2]), b.chain([s1, s2, s1, roll])
     hat = b.chain([b.drums("x.oox.oox.oox.oo", "F#6", H)] * 4)
     # five against four: the hits come round to the bar only after the chain
-    metal = steps(b, {i: ("E-5" if i % 15 else "B-5", 0x60 if i % 15 else 0x7F, M) for i in range(0, 64, 5)})
+    metal = steps(b, {i: ("E-3" if i % 15 else "B-3", 0x60 if i % 15 else 0x7F, M) for i in range(0, 64, 5)})
 
     def acid(first: int, last: int) -> int:
         line = [(0, 0), (2, 12), (3, 0), (4, 3), (6, 0), (7, 6), (9, 0), (10, 12), (12, 1), (14, 0), (15, 10)]
@@ -552,20 +663,25 @@ def riot_grid() -> Path:
     rave = bars(b, ["C#4", "C#4", "E4", "C4"], [(0, 0, 0x7F, minor), (2, None), (3, 0, 0x68, minor), (5, None),
                                                 (6, 0, 0x70, minor), (8, None), (11, 0, 0x7F, minor), (13, None)], R)
     siren = bars(b, ["G#4", "G#4", "B4", "G4"], [(0, 0, 0x50), (4, 6, 0x60, ("S", 20)), (8, 0, 0x60, ("S", 20)), (14, None)], N)
-    l1 = tune(b, "C#5:2 E5:2 G5:3 F#5:1 E5:2 C#5:2 B4:2 r:2 | C#5:6 r:2 G#5:3 G5:3 E5:2 |"
-                 "B5:3 A5:3 G5:2 E5:4 r:2 G5:2 | C6:2 G5:2 Eb5:2 C5:6 r:4", L)
-    l2 = tune(b, "G#5:3 G5:3 E5:2 C#6:4 r:2 B5:2 | G#5:2 E5:2 C#5:4 r:2 E5:2 F#5:2 G5:2 |"
-                 "B5:6 E6:2 D6:2 B5:2 G5:4 | Eb6:4 C6:4 G5:4 r:4", L)
+    l1 = sing(b, "C#5':1 C#5':1 r:1 E5:2 G#5:3 F#5:1 E5:1 C#5:4 r:2 | r:2 C#5':1 C#5':1 B4:1 C#5:3 G#5^:4 G5:1 E5:3 |"
+                 "B5!:3 G5:1 E5:2 r:2 B5':1 B5':1 r:1 D6:5 | Eb6!:4 C6:1 G5:1 Eb5:2 C5*:6 r:2", L)
+    l2 = sing(b, "G#5':1 G#5':1 r:1 G#5:2 C#6!:5 B5:1 G#5:1 E5:4 | r:2 E5':1 G#5':1 C#6:3 B5:1 G#5^:4 r:4 |"
+                 "E6!:6 D6:1 B5:1 G5:4 B5:1 D6:1 E6:2 | Eb6^:4 C6^:4 G5*:6 r:2", L, throw=0xC0)
+
+    snare = wet(b, snare, rvb=0x2E, ech={28: 0x90, 32: 0, 60: 0xA0})
+    snare_end = wet(b, snare_end, rvb=(0x2E, 0x2E, 0xA0), ech=0)
+    rave, siren = wet(b, rave, ech=(0x10, 0x70)), wet(b, siren, ech=0x70)
+    metal = wet(b, metal, rvb=(0x30, 0xA0), ech=(0, 0x80))
 
     # a siren, a snare roll, and the whole riot
     b.section(1, siren=siren, rave=rave, kick=kick4, hat=hat, snare=b.chain([b.rest] * 2 + [s1, roll]))
-    b.section(4, kick=kick, snare=[snare, snare, snare, snare_end], hat=hat, acid=[acid_open, acid_down], metal=metal, lead=[l1, l2])
-    b.section(2, siren=siren, acid=acid_down, metal=metal)
+    b.section(4, kick=kick, snare=[snare, snare, snare, snare_end], hat=hat, acid=[acid_open, acid_down], tom=metal, lead=[l1, l2])
+    b.section(2, siren=siren, acid=acid_down, tom=metal)
     b.section(4, kick=kick, snare=[snare, snare, snare, snare_end], hat=hat, acid=[acid_up, acid_open], rave=rave)
-    b.section(2, kick=kick, snare=[snare, snare_end], hat=hat, metal=metal)
+    b.section(2, kick=kick, snare=[snare, snare_end], hat=hat, tom=metal)
     b.section(4, kick=kick, snare=[snare, snare, snare, snare_end], hat=hat, acid=[acid_open, acid_down], rave=rave, lead=[l1, l2])
-    b.section(2, kick=kick, snare=[snare, snare_end], hat=hat, acid=acid_open, rave=rave, siren=siren, metal=metal)
-    b.section(2, kick=kick4, acid=acid_down, metal=metal)
+    b.section(2, kick=kick, snare=[snare, snare_end], hat=hat, acid=acid_open, rave=rave, siren=siren, tom=metal)
+    b.section(2, kick=kick4, acid=acid_down, tom=metal)
     return b.save("07_riot_grid.json")
 
 
@@ -580,8 +696,8 @@ def crimson_wind() -> Path:
     B = b.inst(4, "PICKBASS", 2, volume=0.46, decay=0.18, sustain=0.45, release=0.04, p1=1.0, p2=2.6, reverb=0.03)
     G1 = b.inst(5, "FMGTR1", 1, volume=0.24, decay=0.25, sustain=0.45, release=0.05, cutoff=0.62, reso=0.25, p2=0.2, pan=-0.45, detune=0.3, reverb=0.2)
     G2 = b.inst(6, "FMGTR2", 1, volume=0.22, decay=0.25, sustain=0.45, release=0.05, cutoff=0.62, reso=0.25, p2=0.2, pan=0.45, detune=0.36, reverb=0.2)
-    L = b.inst(7, "FMBRASS", 2, volume=0.29, attack=0.008, decay=0.4, sustain=0.7, release=0.12, p1=1.0, p2=2.1, pan=-0.05, detune=0.25, reverb=0.32)
-    M = b.inst(8, "FMHARM", 2, volume=0.19, attack=0.01, decay=0.4, sustain=0.65, release=0.12, p1=1.0, p2=1.7, pan=0.25, detune=0.3, reverb=0.35)
+    L = b.inst(7, "LEADGTR", 1, volume=0.46, attack=0.006, decay=0.4, sustain=0.75, release=0.1, cutoff=0.64, reso=0.35, p2=0.3, pan=-0.05, detune=0.35, reverb=0.32, vibrato=0.6)
+    M = b.inst(8, "HARMGTR", 1, volume=0.3, attack=0.008, decay=0.4, sustain=0.7, release=0.1, cutoff=0.6, reso=0.3, p2=0.25, pan=0.25, detune=0.4, reverb=0.35, vibrato=0.5)
 
     kick = b.chain([b.drums("X.....X.X.X.....", "C-2", K)] * 4)
     kick2 = b.chain([b.drums("X.xxX.xxX.xxX.xx", "C-2", K)] * 4)
@@ -604,23 +720,26 @@ def crimson_wind() -> Path:
         return {"bass": rhythm(b, low, gallop, B), "gtr1": rhythm(b, gtr, pattern, G1),
                 "gtr2": rhythm(b, [fifth[g] for g in gtr], pattern, G2)}
 
-    scale = "A B C D E F G"
-    theme = ["A4:2 B4:2 C5:4 E5:4 D5:2 C5:2 | A5:6 G5:2 F5:4 C5:4 | B5:4 A5:2 G5:2 D5:4 G5:4 | A5:10 r:2 E5:2 G5:2",
-             "A5:4 C6:4 B5:2 A5:2 E5:4 | F5:4 A5:4 C6:6 A5:2 | D6:4 B5:4 G5:2 A5:2 B5:4 | G#5:6 B5:2 E6:6 r:2"]
-    chorus = ["C6:6 A5:2 F5:4 A5:4 | B5:6 G5:2 D5:4 G5:4 | G5:4 B5:4 E6:4 D6:4 | C6:6 B5:2 A5:6 r:2",
-              "C6:6 D6:2 C6:4 A5:4 | D6:6 E6:2 D6:4 B5:4 | C#6:8 E6:4 C#6:4 | E6:12 r:4"]
-    # not plain thirds: they would rub against the guitars' fifths, and the end is A major
-    under = ["A5:6 F5:2 C5:4 F5:4 | G5:6 D5:2 B4:4 D5:4 | E5:4 G5:4 B5:8 | A5:6 G5:2 E5:6 r:2",
-             "A5:6 B5:2 A5:4 F5:4 | B5:6 C6:2 B5:4 G5:4 | A5:8 C#6:4 A5:4 | C#6:12 r:4"]
+    theme = ["r:2 E5':1 E5':1 A5:5 G5:1 E5:2 C5:2 D5:2 | E5:1 F5:3 C5:4 r:2 A4:1 C5:1 F5:4 |"
+             "G5!:3 A5:1 B5:4 A5:1 G5:1 D5:4 B4:2 | C5:1 D5:1 E5*:10 r:4",
+             "r:2 E5':1 E5':1 A5:5 B5:1 C6:2 E6:4 | F6!:3 E6:1 C6:4 A5:2 F5:2 A5:1 C6:3 |"
+             "D6:3 B5:1 G5:2 r:2 B5':1 C6':1 D6:6 | E6^:4 D6:1 B5:1 G#5:2 B5:2 E5*:4 r:2"]
+    chorus = ["C6!:7 A5:1 F5:2 r:2 A5:1 C6:1 F6:2 | E6:1 D6:5 r:2 B5':1 B5':1 G5:2 B5:2 D6:2 |"
+              "E6!:3 D6:1 B5:2 G5:4 r:2 B5:1 D6:1 E6:2 | C6:1 B5:1 A5*:10 r:4",
+              "C6!:7 A5:1 F5:2 r:2 A5:1 C6:1 F6:2 | G6!:3 F6:1 D6:2 B5:6 r:1 D6:1 E6:1 F6:1 |"
+              "C#6:3 E6:5 r:2 C#6:1 E6:1 A6!:4 | -:4 E6^:4 C#6:2 A5*:4 r:2"]
+    f, g, am = ("F A C", 1), ("G B D", 1), ("A C E", 1)
     solo = ("A5:1 C6:1 E6:1 C6:1 A5:1 C6:1 E6:1 C6:1 A5:1 C6:1 E6:1 C6:1 B5:1 C6:1 D6:1 E6:1 |"
             "F6:4 E6:2 C6:2 A5:1 C6:1 F5:1 A5:1 C6:4 | D6:1 B5:1 G5:1 B5:1 D6:1 B5:1 G5:1 B5:1 G6:4 F6:2 D6:2 |"
             "E6:2 D6:2 B5:2 G#5:2 B5:2 G#5:2 E5:4")
-    lead = [tune(b, x, L) for x in theme]
-    harm = [tune(b, below(x, scale), M) for x in theme]
-    high, low = [tune(b, x, L) for x in chorus], [tune(b, x, M) for x in under]
+    lead = [sing(b, x, L) for x in theme]
+    harm = [second(b, theme[0], M, [am, f, g, am]), second(b, theme[1], M, [am, f, g, ("E G# B D", 1)])]
+    high = [sing(b, x, L, throw=0xC0) for x in chorus]
+    low = [second(b, chorus[0], M, [f, g, ("E G B", 1), am]), second(b, chorus[1], M, [f, g, ("A C# E", 1), ("A C# E", 1)])]
+    snare, fill = wet(b, snare, rvb={0: 0x30, 60: 0x90}, ech=0), wet(b, fill, rvb=(0x30, 0x30, 0xA0), ech=0)
 
     # the guitar hero cannot wait
-    b.section(1, cymbal=cym_crash, lead=tune(b, solo, L), snare=b.chain([b.rest] * 3 + [b.drums("X.xxX.xxXxXxXXXX", "D-3", S)]), **band("a2", ring))
+    b.section(1, cymbal=cym_crash, lead=wet(b, tune(b, solo, L), ech=(0x20, 0x70)), snare=b.chain([b.rest] * 3 + [b.drums("X.xxX.xxXxXxXXXX", "D-3", S)]), **band("a2", ring))
     for again in range(2):
         for i, name in enumerate(("a", "a2", "a", "a2")):
             b.section(1, kick=kick, snare=fill if i == 3 else snare, cymbal=cym if i % 2 else cym_crash,
@@ -628,7 +747,7 @@ def crimson_wind() -> Path:
         for i, name in enumerate(("b", "b2")):
             b.section(1, kick=kick2, snare=fill if i else snare, cymbal=cym_crash, lead=high[i], harm=low[i], **band(name, ring))
         if not again:
-            b.section(2, kick=kick, snare=[snare, fill], cymbal=[cym_crash, cym], lead=tune(b, solo, L), **band("a2"))
+            b.section(2, kick=kick, snare=[snare, fill], cymbal=[cym_crash, cym], lead=wet(b, tune(b, solo, L), ech=(0x20, 0x70)), **band("a2"))
     b.section(2, kick=kick2, snare=[snare, fill], cymbal=cym_crash, lead=high, harm=low,
               **{k: [x, y] for (k, x), y in zip(band("b", ring).items(), band("b2", ring).values())})
     b.section(2, kick=kick, snare=[snare, fill], cymbal=[cym_crash, cym], **band("a2"))
@@ -642,11 +761,11 @@ def sky_citadel() -> Path:
     T = b.inst(0, "TIMPANI", 3, volume=0.8, decay=0.7, p1=0.6, p2=0.03, reverb=0.3)
     S = b.inst(1, "FIELDDRM", 4, volume=0.28, decay=0.1, cutoff=0.85, p1=0.8, pan=0.1, reverb=0.4)
     C = b.inst(2, "CELLO", 1, volume=0.4, attack=0.03, decay=0.5, sustain=0.7, release=0.12, cutoff=0.42, reso=0.1, p2=0.08, pan=0.2, detune=0.25, reverb=0.4)
-    V = b.inst(3, "VIOLA", 1, volume=0.2, attack=0.09, decay=0.8, sustain=0.8, release=0.3, cutoff=0.52, reso=0.1, pan=0.35, detune=0.5, reverb=0.5)
-    W = b.inst(4, "VIOLIN", 1, volume=0.2, attack=0.09, decay=0.8, sustain=0.8, release=0.3, cutoff=0.56, reso=0.1, pan=-0.35, detune=0.5, reverb=0.5)
+    V = b.inst(3, "VIOLA", 6, volume=0.34, attack=0.09, decay=0.8, sustain=0.8, release=0.3, cutoff=0.52, reso=0.1, p1=0.8, pan=0.35, detune=0.5, reverb=0.5)
+    W = b.inst(4, "VIOLIN", 6, volume=0.34, attack=0.09, decay=0.8, sustain=0.8, release=0.3, cutoff=0.56, reso=0.1, p1=0.8, pan=-0.35, detune=0.5, reverb=0.5)
     H = b.inst(5, "CEMBALO", 0, volume=0.15, decay=0.28, release=0.1, cutoff=0.85, p1=0.12, pan=-0.2, detune=0.12, reverb=0.4)
-    R = b.inst(6, "BRASS", 1, volume=0.34, attack=0.03, decay=0.4, sustain=0.75, release=0.15, cutoff=0.5, reso=0.1, p2=0.28, detune=0.3, reverb=0.45)
-    F = b.inst(7, "FLUTE", 0, volume=0.24, attack=0.04, decay=0.4, sustain=0.75, release=0.2, cutoff=0.54, p1=0.5, pan=0.1, detune=0.1, reverb=0.45)
+    R = b.inst(6, "BRASS", 1, volume=0.5, attack=0.03, decay=0.4, sustain=0.75, release=0.15, cutoff=0.5, reso=0.1, p2=0.28, detune=0.3, reverb=0.45, vibrato=0.35)
+    F = b.inst(7, "FLUTE", 0, volume=0.36, attack=0.04, decay=0.4, sustain=0.75, release=0.2, cutoff=0.54, p1=0.5, pan=0.1, detune=0.1, reverb=0.45, vibrato=0.7)
 
     # each chord: the cello's note, then viola, violin and what the cembalo adds on top
     chord = {"Dm": "D2 F3 A4 D5", "Bb": "Bb1 F3 Bb4 D5", "Gm": "G2 G3 Bb4 D5", "A": "A1 E3 A4 C#5",
@@ -663,7 +782,7 @@ def sky_citadel() -> Path:
         cello = ([(0, 0, 0x7F), (3, 0, 0x50), (4, 12, 0x68), (6, 0, 0x58), (8, 0, 0x78), (11, 0, 0x50), (12, 12, 0x68), (14, 7, 0x60)]
                  if march else [(0, 0, 0x70), (8, 7, 0x58), (15, None)])
         return {"cello": bars(b, list(low), cello, C), "viola": rhythm(b, list(mid), "x..............=", V),
-                "violin": rhythm(b, list(top), "x..............=", W), "cembalo": steps(b, figure)}
+                "violin": rhythm(b, list(top), "x..............=", W), "cembalo": ride(b, figure, ech=(0x10, 0x40) if march else (0x50, 0x90))}
 
     first, second = orchestra("Dm Bb Gm A"), orchestra("Dm C Bb A")
     calm, calm2 = orchestra("F C Dm Bb", march=False), orchestra("F C Bb A", march=False)
@@ -672,13 +791,18 @@ def sky_citadel() -> Path:
                         + [b.drums("ggooggooxxxxXXXX", "D-3", S, {12: ("R", 2), 13: ("R", 2), 14: ("R", 2), 15: ("R", 2)})])
     timpani = rhythm(b, ["D2", "D2", "D2", "A1"], "X.......X..x....", T)
     timpani_end = b.chain([b.drums("X.......X..x....", "D-2", T)] * 3 + [b.drums("X.x.X.x.XxxxXXXX", "A-1", T)])
-    theme = [tune(b, "D4:6 A4:2 D5:6 E5:2 | F5:6 E5:2 D5:4 Bb4:4 | G4:4 Bb4:4 D5:4 G5:4 | E5:8 C#5:6 r:2", R),
-             tune(b, "F5:6 E5:2 D5:4 F5:4 | E5:6 D5:2 C5:4 G4:4 | D5:6 C5:2 Bb4:4 D5:4 | C#5:8 A4:6 r:2", R)]
+    theme = [sing(b, "D4:3 D4':1 A4:5 G4:1 F4:2 A4:2 D5:2 | F5!:6 E5:1 D5:1 Bb4:4 r:2 D5:1 F5:1 |"
+                     "G5:3 F5:1 D5:2 Bb4:4 G4:1 A4:1 Bb4:4 | A4:3 C#5:1 E5:2 G5!:6 E5*:2 r:2", R, dry=0x10),
+             sing(b, "D4:3 D4':1 A4:5 D5:1 F5:2 E5:2 D5:2 | E5:3 C5:1 G4:4 r:2 C5':1 D5':1 E5:4 |"
+                     "F5:3 D5:1 Bb4:2 Bb5!:6 A5:1 F5:1 D5:2 | E5:3 C#5:1 A4*:8 r:4", R, dry=0x10)]
     # the flute answers where the brass holds still
-    answer = [tune(b, "r:8 A5:2 F5:2 A5:2 D6:2 | Bb5:8 r:8 | r:8 G5:2 A5:2 Bb5:2 D6:2 | C#6:4 E6:4 A5:6 r:2", F),
-              tune(b, "A5:8 r:8 | r:8 G5:2 E5:2 G5:2 C6:2 | F6:4 D6:4 Bb5:8 | E6:4 C#6:4 E6:6 r:2", F)]
-    song = [tune(b, "A5:4 C6:4 A5:2 G5:2 F5:4 | G5:6 E5:2 C5:8 | F5:4 A5:4 D6:4 C6:4 | Bb5:6 A5:2 F5:6 r:2", F, slide=1),
-            tune(b, "C6:4 A5:4 F5:4 A5:4 | G5:4 C6:4 E6:8 | D6:6 C6:2 Bb5:4 F5:4 | E5:8 C#6:6 r:2", F, slide=1)]
+    answer = [sing(b, "r:10 A5':1 D6':1 F6:2 E6:1 D6:1 | r:10 Bb5':1 D6':1 F6*:4 | r:10 G5:1 Bb5:1 D6*:4 | r:12 E6^:4", F),
+              sing(b, "r:10 F6:1 E6:1 D6:4 | r:8 G5':1 C6':1 E6*:6 | r:12 D6:1 F6:1 D6:2 | r:4 C#6':1 E6':1 A6!*:8 r:2", F)]
+    song = [sing(b, "C6!:5 A5:1 F5:2 r:2 G5:1 A5:1 C6:4 | E6:3 D6:1 C6:2 G5:6 r:2 G5':1 A5':1 |"
+                    "A5:2 D6:1 F6!:5 E6:1 D6:1 A5:4 r:2 | D6:3 C6:1 Bb5:2 F5*:8 r:2", F),
+            sing(b, "C6!:5 A5:1 F5:2 r:2 A5:1 C6:1 F6:4 | G6!:3 E6:1 C6:6 r:2 E6':1 F6':1 E6:2 |"
+                    "F6:6 D6:1 Bb5:1 F5:4 Bb5:1 D6:1 F6:2 | E6:3 F6:1 E6:1 C#6:3 A5*:6 r:2", F)]
+    drum, drum_roll = wet(b, drum, rvb=(0x50, 0x70)), wet(b, drum_roll, rvb=(0x50, 0x50, 0xB0))
 
     def pair(x: dict, y: dict) -> dict:
         return {k: [x[k], y[k]] for k in x}
@@ -705,10 +829,10 @@ def bamboo_shade() -> Path:
     H = b.inst(2, "HAT", 5, volume=0.18, decay=0.035, pan=0.25)
     TK = b.inst(3, "TAIKO", 3, volume=0.9, decay=0.6, p1=1.2, p2=0.05, reverb=0.25)
     B = b.inst(4, "SLAP", 2, volume=0.5, decay=0.2, sustain=0.25, release=0.04, p1=1.0, p2=2.8, reverb=0.03)
-    E1 = b.inst(5, "EPIANO1", 2, volume=0.2, decay=1.1, sustain=0.15, release=0.3, p1=1.0, p2=1.0, pan=-0.35, detune=0.14, reverb=0.3)
-    E2 = b.inst(6, "EPIANO2", 2, volume=0.2, decay=1.1, sustain=0.15, release=0.3, p1=1.0, p2=1.0, pan=0.35, detune=0.14, reverb=0.3)
-    O = b.inst(7, "KOTO", 2, volume=0.24, attack=0.001, decay=0.8, release=0.4, p1=2.0, p2=1.5, pan=0.2, detune=0.08, reverb=0.4)
-    F = b.inst(8, "SHAKU", 0, volume=0.26, attack=0.05, decay=0.4, sustain=0.75, release=0.22, cutoff=0.52, reso=0.15, p1=0.46, pan=-0.1, detune=0.08, reverb=0.45)
+    E1 = b.inst(5, "EPIANO1", 2, volume=0.2, decay=1.1, sustain=0.15, release=0.3, cutoff=0.66, p1=1.0, p2=0.8, pan=-0.35, detune=0.14, reverb=0.3)
+    E2 = b.inst(6, "EPIANO2", 2, volume=0.2, decay=1.1, sustain=0.15, release=0.3, cutoff=0.66, p1=1.0, p2=0.8, pan=0.35, detune=0.14, reverb=0.3)
+    O = b.inst(7, "KOTO", 1, volume=0.8, attack=0.001, decay=0.3, release=0.2, cutoff=0.42, reso=0.35, p2=0.65, pan=0.2, detune=0.1, reverb=0.35)
+    F = b.inst(8, "SHAKU", 0, volume=0.42, attack=0.05, decay=0.4, sustain=0.75, release=0.22, cutoff=0.52, reso=0.15, p1=0.46, pan=-0.1, detune=0.08, reverb=0.45, vibrato=0.8)
 
     k1, k2 = b.drums("X..x..X...x..x..", "C-2", K), b.drums("X..x..X..xX.....", "C-2", K)
     s1, s2 = b.drums("....X..g.g..X..g", "D-3", S), b.drums("....X..g.g..X.xx", "D-3", S)
@@ -727,13 +851,18 @@ def bamboo_shade() -> Path:
     chords_b = {"ep1": rhythm(b, ep_b[0], comp, E1), "ep2": rhythm(b, ep_b[1], comp, E2)}
 
     # E F# G B C, the hirajoshi scale
-    koto = tune(b, "E5:2 F#5:1 G5:1 B5:4 C6:2 B5:2 G5:4 | E5:2 G5:2 C6:4 B5:2 G5:2 F#5:4 |"
-                   "F#5:2 A5:2 B5:4 F#6:4 D6:4 | E6:1 C6:1 B5:1 G5:1 F#5:1 E5:3 B4:8", O, 0x58)
+    koto = sing(b, "E5':1 B4':1 E5':1 F#5:1 G5:2 B5!:4 r:2 C6:1 B5:1 G5:2 | G5:1 F#5:1 E5:4 r:2 C5':1 E5':1 G5:2 B5:4 |"
+                   "A5':1 A5':1 r:1 A5:1 F#5:2 D5:4 F#5:1 A5:1 D6!:4 | B5^:4 G5:1 F#5:1 E5:2 B4*:6 r:2", O)
     pluck = tune(b, "E4:3 B4:3 E5:2 G5:3 F#5:3 E5:2 | C5:3 G5:3 B5:2 C6:3 B5:3 G5:2 |"
                     "A4:3 E5:3 A5:2 C6:3 B5:3 A5:2 | B4:3 F#5:3 A5:2 B5:3 D#6:3 F#6:2", O, 0x50)
-    s_a = tune(b, "B4:6 C5:2 B4:4 G4:4 | E5:8 F#5:2 G5:2 F#5:2 E5:2 | A5:6 B5:2 A5:4 F#5:4 | G5:10 r:6", F, slide=3)
-    s_b = tune(b, "E6:4 C6:2 B5:2 G5:4 F#5:2 G5:2 | C6:6 B5:2 G5:4 E5:4 | A5:4 B5:2 C6:2 E6:4 C6:4 |"
-                  "B5:8 D#5:2 F#5:2 B5:2 r:2", F, slide=3)
+    s_a = sing(b, "r:2 B4':1 B4':1 E5:4 F#5~:1 G5:3 F#5:1 E5:1 B4:2 | C5:6 r:2 B4':1 C5':1 E5~:2 G5:4 |"
+                  "A5!:5 F#5:1 D5:2 r:2 D5':1 F#5':1 A5:4 | B5:1 C6~:1 B5~:2 G5:1 F#5:1 E5*:8 r:2", F)
+    s_b = sing(b, "E6!:7 C6:1 B5:2 G5:1 F#5:1 B5:4 | C6^:4 B5:1 G5:3 E5:6 r:2 |"
+                  "r:1 A5':1 C6':1 E6:3 C6:1 B5:1 A5:4 C6:1 E6:3 | D#6~:6 r:2 B5:1 F#5:1 D#5:2 F#5*:2 r:2", F, throw=0xC0)
+    pluck = wet(b, pluck, ech=(0x20, 0x80))
+    snare, fill = wet(b, snare, rvb=0x2C, ech={28: 0x70, 32: 0, 60: 0x90}), wet(b, fill, rvb=(0x2C, 0x2C, 0x90), ech=0)
+    chords_a, chords_b = wet(b, chords_a, ech=(0x10, 0x50)), wet(b, chords_b, ech=(0x50, 0x10))
+    taiko = wet(b, taiko, rvb=(0x40, 0xA0))
 
     # straight into the groove
     b.section(2, kick=kick, snare=[snare, fill], hat=hat, bass=bass_a, koto=koto, **chords_a)
@@ -770,24 +899,28 @@ def stabs(b: Builder, chords: str, pattern: str, inst: int) -> int:
     return steps(b, cells)
 
 
-def ostinato(b: Builder, chords: str, order: str, inst: int) -> int:
+def picked(chords: str, order: str, inst: int) -> dict[int, tuple]:
     """Each bar's notes ('G4 Bb4 D5 | ...') picked in turn by order's digits."""
-    return steps(b, {bar * 16 + i: (note(names.split()[int(ch)]), 0x68 if i % 4 == 0 else 0x48, inst)
-                     for bar, names in enumerate(chords.split("|")) for i, ch in enumerate(order) if ch != "."})
+    return {bar * 16 + i: (note(names.split()[int(ch)]), 0x68 if i % 4 == 0 else 0x48, inst)
+            for bar, names in enumerate(chords.split("|")) for i, ch in enumerate(order) if ch != "."}
+
+
+def ostinato(b: Builder, chords: str, order: str, inst: int) -> int:
+    return steps(b, picked(chords, order, inst))
 
 
 # --- 11. Palm Shadow: synth funk, G minor -----------------------------------------------------
 
 def palm_shadow() -> Path:
-    b = Builder("Palm Shadow", 114, ["KICK", "SNARE", "HAT", "BASS", "CLAV", "MALLET", "LEAD", "ECHO"])
+    b = Builder("Palm Shadow", 114, ["KICK", "SNARE", "HAT", "BASS", "CLAV", "PLUCK", "LEAD", "VOX"])
     K = b.inst(0, "LINNKICK", 3, volume=0.95, decay=0.24, p1=5.0, p2=0.02)
     S = b.inst(1, "GATESNR", 4, volume=0.6, decay=0.2, sustain=0.0, release=0.04, cutoff=0.82, p1=0.78, reverb=0.32)
     H = b.inst(2, "HAT", 5, volume=0.19, decay=0.035, pan=0.2)
     B = b.inst(3, "SYNBASS", 1, volume=0.62, decay=0.2, sustain=0.35, release=0.05, cutoff=0.4, reso=0.5, p2=0.45, detune=0.15, reverb=0.03)
     C = b.inst(4, "CLAV", 0, volume=0.2, decay=0.12, release=0.04, cutoff=0.78, reso=0.2, p1=0.2, pan=-0.35, detune=0.12, reverb=0.15)
-    M = b.inst(5, "MALLET", 2, volume=0.23, attack=0.001, decay=0.45, release=0.25, p1=4.0, p2=0.8, pan=0.35, detune=0.08, reverb=0.35)
-    L = b.inst(6, "PLUCK", 1, volume=0.44, decay=0.28, sustain=0.35, release=0.08, cutoff=0.6, reso=0.3, p2=0.35, detune=0.25, reverb=0.25)
-    E = b.inst(7, "PLUCKECH", 1, volume=0.38, decay=0.25, sustain=0.25, release=0.1, cutoff=0.5, reso=0.2, p2=0.2, pan=0.45, detune=0.35, reverb=0.4)
+    M = b.inst(5, "PLUCK", 6, volume=0.62, attack=0.002, decay=0.16, release=0.1, cutoff=0.42, reso=0.25, p1=0.7, p2=0.5, pan=0.35, detune=0.4, reverb=0.35)
+    L = b.inst(6, "PLUCKLD", 1, volume=0.68, decay=0.28, sustain=0.35, release=0.08, cutoff=0.6, reso=0.3, p2=0.35, detune=0.25, reverb=0.25, vibrato=0.3)
+    E = b.inst(7, "VOX", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, pan=0.05, detune=0.3, reverb=0.35, vibrato=0.4)
 
     k = b.drums("X.....x.X.x.....", "C-2", K)
     kick = b.chain([k, k, k, b.drums("X.....x.X.x...x.", "C-2", K)])
@@ -802,26 +935,33 @@ def palm_shadow() -> Path:
     clav_a = stabs(b, "G3m G3m Eb3 F3", "..x=..x=.x=...x=", C)
     clav_b = stabs(b, "C4m D4m Eb4 F4", "..x=..x=.x=...x=", C)
     pick = "0.2.1.20..1.2.1."
-    mallet_a = ostinato(b, "G4 Bb4 D5 | G4 Bb4 D5 | G4 Bb4 Eb5 | F4 A4 C5", pick, M)
-    mallet_b = ostinato(b, "G4 C5 Eb5 | F4 A4 D5 | G4 Bb4 Eb5 | A4 C5 F5", pick, M)
-    a1 = ("r:2 D5:2 G5:3 D5:1 F5:2 r:1 D5:1 C5:2 D5:2 | Bb4:3 C5:1 D5:4 r:4 G4:2 Bb4:2 |"
-          "r:2 Bb4:2 Eb5:3 Bb4:1 D5:2 r:1 C5:1 Bb4:2 G4:2 | A4:3 C5:1 F5:4 r:2 F5:2 F#5:2 r:2")
-    a2 = ("G5:2 r:1 G5:1 Bb5:3 A5:1 G5:2 F5:2 D5:4 | r:4 F5:2 G5:2 D5:2 C5:2 Bb4:4 |"
-          "Eb5:2 r:1 Eb5:1 G5:3 F5:1 Eb5:2 D5:2 Bb4:4 | C5:3 F5:3 A5:2 C6:4 r:4")
-    b1 = "G5:6 F5:2 Eb5:4 C5:4 | F5:6 D5:2 A4:4 D5:4 | G5:6 Bb5:2 Eb6:4 D6:4 | C6:6 A5:2 F5:6 r:2"
-    lead = [tune(b, x, L) for x in (a1, a2)]
-    late = [echo(b, x, E) for x in (a1, a2)]
-    lead_b, late_b = tune(b, b1, L, slide=1), echo(b, b1, E)
+    pick_a = ostinato(b, "G4 Bb4 D5 | G4 Bb4 D5 | G4 Bb4 Eb5 | F4 A4 C5", pick, M)
+    pick_b = ostinato(b, "G4 C5 Eb5 | F4 A4 D5 | G4 Bb4 Eb5 | A4 C5 F5", pick, M)
+    a1 = ("G5':1 G5':1 r:1 Bb5:2 G5:1 F5:1 D5:5 r:2 F5:1 F#5:1 | G5:2 r:1 D5':1 F5':1 D5:1 C5:1 Bb4:3 r:2 D5:4 |"
+          "Eb5':1 Eb5':1 r:1 G5:2 Bb5!:5 A5:1 G5:1 Eb5:2 r:2 | F5:3 A5:1 C6:2 A5:1 F5:1 C5*:6 r:2")
+    a2 = ("G5':1 G5':1 r:1 Bb5:2 G5:1 F5:1 D6!:5 C6:1 Bb5:1 G5:2 | D5:1 F5:1 G5:4 r:2 Bb5^:4 G5:1 F5:1 D5:2 |"
+          "r:1 Eb5':1 G5':1 Bb5:1 Eb6!:6 D6:1 C6:1 Bb5:2 G5:2 | A5:3 C6:3 F6!*:6 r:4")
+    b1 = ("G5!:7 F5:1 Eb5:2 r:2 C5:1 Eb5:1 G5:2 | A5:3 F5:1 D5:6 r:2 F5':1 G5':1 A5:2 |"
+          "Bb5!:5 G5:1 Eb5:2 G5:1 Bb5:1 Eb6:6 | D6:1 C6:3 A5:2 F5*:8 r:2")
+    lead = [sing(b, x, L, dry=0x38) for x in (a1, a2)]
+    # a voice throws in a word, and has the chorus to itself
+    late = [sing(b, "r:16 | r:11 G4':1 Bb4*:3 r:1 | r:16 | r:10 C5':1 C5':1 A4*:3 r:1", E, 0x58, words=OPEN),
+            sing(b, "r:16 | r:16 | r:16 | r:10 C5':1 C5':1 F5!*:4", E, 0x58, words=OPEN)]
+    late_b = sing(b, b1, E, throw=0xC0, words=OPEN)
+    lead_b = second(b, b1, L, [("C Eb G", 1), ("D F A", 1), ("Eb G Bb", 1), ("F A C", 1)])
+    snare, fill = wet(b, snare, rvb={0: 0x52, 60: 0xB0}, ech=0), wet(b, fill, rvb=(0x52, 0x52, 0xB0), ech=0)
+    pick_a, pick_b = wet(b, pick_a, cut=(0x50, 0x88), ech=0x60), wet(b, pick_b, cut=(0x88, 0x60), ech=0x38)
+    clav_a, clav_b = wet(b, clav_a, ech=(0, 0x50)), wet(b, clav_b, ech=(0x50, 0))
 
     # the tune with the whole band, then the band without it
-    b.section(2, kick=kick, snare=[snare, fill], hat=hat, bass=bass_a, clav=clav_a, lead=lead, echo=late)
-    b.section(2, kick=kick, snare=[snare, fill], hat=hat, bass=bass_b, clav=clav_b, mallet=mallet_b)
-    b.section(4, kick=kick, snare=[snare, snare, snare, fill], hat=hat, bass=bass_a, clav=clav_a, lead=lead, echo=late)
-    b.section(2, kick=kick, snare=[snare, fill], hat=hat, bass=bass_b, clav=clav_b, mallet=mallet_b, lead=lead_b, echo=late_b)
-    b.section(2, mallet=mallet_a, hat=hat, kick=[b.rest_chain, kick])
-    b.section(2, mallet=mallet_a, kick=kick, snare=[snare, fill], hat=hat, bass=bass_a, clav=clav_a)
-    b.section(4, kick=kick, snare=[snare, snare, snare, fill], hat=hat, bass=bass_a, clav=clav_a, mallet=mallet_a, lead=lead, echo=late)
-    b.section(2, kick=kick, snare=[snare, fill], hat=hat, bass=bass_b, clav=clav_b, mallet=mallet_b, lead=lead_b, echo=late_b)
+    b.section(2, kick=kick, snare=[snare, fill], hat=hat, bass=bass_a, clav=clav_a, lead=lead, vox=late)
+    b.section(2, kick=kick, snare=[snare, fill], hat=hat, bass=bass_b, clav=clav_b, pluck=pick_b)
+    b.section(4, kick=kick, snare=[snare, snare, snare, fill], hat=hat, bass=bass_a, clav=clav_a, lead=lead, vox=late)
+    b.section(2, kick=kick, snare=[snare, fill], hat=hat, bass=bass_b, clav=clav_b, pluck=pick_b, lead=lead_b, vox=late_b)
+    b.section(2, pluck=pick_a, hat=hat, kick=[b.rest_chain, kick])
+    b.section(2, pluck=pick_a, kick=kick, snare=[snare, fill], hat=hat, bass=bass_a, clav=clav_a)
+    b.section(4, kick=kick, snare=[snare, snare, snare, fill], hat=hat, bass=bass_a, clav=clav_a, pluck=pick_a, lead=lead, vox=late)
+    b.section(2, kick=kick, snare=[snare, fill], hat=hat, bass=bass_b, clav=clav_b, pluck=pick_b, lead=lead_b, vox=late_b)
     return b.save("11_palm_shadow.json")
 
 
@@ -834,10 +974,10 @@ def convertible_sky() -> Path:
     H = b.inst(2, "HAT", 5, volume=0.17, decay=0.04, pan=0.2)
     CR = b.inst(3, "CRASH", 5, volume=0.24, decay=0.9, pan=-0.15)
     B = b.inst(4, "SEQBASS", 1, volume=0.45, decay=0.16, sustain=0.35, release=0.04, cutoff=0.42, reso=0.35, p2=0.35, detune=0.15, reverb=0.03)
-    Y = b.inst(5, "DIGIKEYS", 2, volume=0.22, decay=0.6, release=0.25, p1=1.0, p2=1.3, pan=-0.35, detune=0.2, reverb=0.35)
+    Y = b.inst(5, "SUPERKEY", 6, volume=0.5, attack=0.002, decay=0.2, release=0.12, cutoff=0.46, reso=0.2, p1=0.7, p2=0.5, pan=-0.35, detune=0.4, reverb=0.35)
     R1 = b.inst(6, "SYNBRS1", 1, volume=0.3, attack=0.012, decay=0.3, sustain=0.6, release=0.1, cutoff=0.56, reso=0.15, p2=0.3, pan=-0.3, detune=0.4, reverb=0.3)
     R2 = b.inst(7, "SYNBRS2", 1, volume=0.3, attack=0.012, decay=0.3, sustain=0.6, release=0.1, cutoff=0.56, reso=0.15, p2=0.3, pan=0.3, detune=0.46, reverb=0.3)
-    X = b.inst(8, "SAX", 0, volume=0.33, attack=0.015, decay=0.4, sustain=0.7, release=0.12, cutoff=0.6, reso=0.35, p1=0.28, pan=0.05, detune=0.14, reverb=0.35)
+    X = b.inst(8, "SAX", 0, volume=0.33, attack=0.015, decay=0.4, sustain=0.7, release=0.12, cutoff=0.6, reso=0.35, p1=0.28, pan=0.05, detune=0.14, reverb=0.35, vibrato=0.6)
 
     kick = b.chain([b.drums("X...X...X...X...", "C-2", K)] * 4)
     s = b.drums("....X.......X...", "D-3", S)
@@ -858,11 +998,19 @@ def convertible_sky() -> Path:
                 "brass2": rhythm(b, two.split(), brass, R2), "keys": ostinato(b, keys, "0.12.02.1.02.12.", Y)}
 
     punch, hold = "X.=...X.=..X..=.", "X............=.."
-    verse = [tune(b, "F#5:3 E5:3 D5:2 A4:4 D5:4 | E5:3 D5:3 C5:2 G4:6 r:2 | B4:2 D5:2 G5:4 F#5:2 E5:2 D5:4 | A4:4 D5:4 F#5:6 r:2", X, slide=1),
-             tune(b, "A5:3 F#5:3 D5:2 F#5:4 A5:4 | G5:3 E5:3 C5:2 E5:6 r:2 | D5:2 G5:2 B5:4 A5:2 G5:2 D5:4 | F#5:4 E5:2 D5:8 r:2", X, slide=1)]
-    chorus = tune(b, "B5:4 A5:2 F#5:2 D5:4 F#5:4 | G5:6 A5:2 B5:4 D6:4 | A5:6 F#5:2 D5:4 F#5:4 | E5:4 A5:4 C#6:6 r:2", X, slide=1)
-    lift = tune(b, "B5:4 G5:4 E5:4 G5:4 | B5:4 D6:4 B5:2 A5:2 G5:4 | A5:6 B5:2 C#6:4 E6:4 | E6:12 r:4", X, slide=1)
+    verse = [sing(b, "r:2 A4':1 D5':1 F#5:4 E5:1 D5:1 A4:4 r:2 | C5':1 C5':1 r:1 E5:2 G5:5 E5:1 D5:1 C5:4 |"
+                     "B4:3 D5:1 G5:2 F#5:1 D5:5 r:2 B4:1 D5:1 | F#5:1 E5:1 D5:4 A4*:6 r:4", X),
+             sing(b, "r:2 A4':1 D5':1 F#5:4 G5:1 A5:5 r:2 | G5':1 G5':1 r:1 G5:2 E5:3 C5:2 E5:1 G5:1 C6!:4 |"
+                     "B5:3 A5:1 G5:2 D5:4 r:2 G5:1 A5:1 B5:2 | A5^:4 F#5:1 E5:1 D5*:8 r:2", X)]
+    chorus = sing(b, "B5!:3 A5:1 F#5:2 D5:2 r:2 D5':1 F#5':1 B5:4 | A5:1 G5:5 r:2 G5':1 B5':1 D6!:6 |"
+                     "C#6:1 A5:5 F#5:2 r:2 A5:1 B5:1 D6:4 | C#6:3 B5:1 A5:2 E5*:8 r:2", X)
+    # one figure, a step up each bar
+    lift = sing(b, "G5':1 G5':1 r:1 G5:1 B5:4 A5:1 G5:1 E5:6 | B5':1 B5':1 r:1 B5:1 D6:4 B5:1 A5:1 G5:6 |"
+                   "C#6':1 C#6':1 r:1 C#6:1 E6!:6 C#6:1 D6:1 E6:4 | F#6~:1 E6:3 C#6:2 A5*:8 r:2", X, throw=0xC0)
+    snare, fill = wet(b, snare, rvb={0: 0x58, 60: 0xB0}, ech=0), wet(b, fill, rvb=(0x58, 0x58, 0xB0), ech=0)
     v, c, up, open_ = band("verse", punch), band("chorus", hold), band("lift", hold), band("verse", hold)
+    for part, cut, ech in ((v, 0x70, 0x20), (c, (0x70, 0x98), 0x38), (up, (0x98, 0xC0), 0x38), (open_, (0x30, 0x70), 0x90)):
+        part["keys"] = wet(b, part["keys"], cut=cut, ech=ech)
 
     # a fanfare: held brass, and the drums answering each bar
     b.section(1, kick=b.chain([b.drums("X.......X.......", "C-2", K)] * 4), hat=b.chain([b.phrase({0: ("C-6", 0x7F, CR)})] * 4),
@@ -883,16 +1031,16 @@ def convertible_sky() -> Path:
 # --- 13. Night Stakeout: slow suspense, C minor ------------------------------------------------------
 
 def night_stakeout() -> Path:
-    b = Builder("Night Stakeout", 98, ["KICK", "SNARE", "HAT", "SEQ", "PAD1", "PAD2", "BELL", "LEAD"])
+    b = Builder("Night Stakeout", 98, ["KICK", "SNARE", "HAT", "SEQ", "PAD1", "PAD2", "PLUCK", "LEAD"])
     K = b.inst(0, "KICK", 3, volume=0.9, decay=0.3, p1=4.0, p2=0.025)
     R = b.inst(1, "RIM", 4, volume=0.36, decay=0.07, cutoff=0.9, p1=0.45, pan=-0.15, reverb=0.35)
     S = b.inst(2, "GATESNR", 4, volume=0.6, decay=0.26, release=0.04, cutoff=0.78, p1=0.8, reverb=0.35)
     H = b.inst(3, "HAT", 5, volume=0.15, decay=0.03, pan=0.25)
     Q = b.inst(4, "SEQ", 1, volume=0.52, decay=0.14, sustain=0.15, release=0.04, cutoff=0.35, reso=0.6, p2=0.3, detune=0.12, reverb=0.1)
-    P1 = b.inst(5, "PAD1", 1, volume=0.26, attack=0.35, decay=1.5, sustain=0.8, release=0.7, cutoff=0.46, reso=0.1, pan=-0.45, detune=0.55, reverb=0.45)
-    P2 = b.inst(6, "PAD2", 1, volume=0.26, attack=0.35, decay=1.5, sustain=0.8, release=0.7, cutoff=0.46, reso=0.1, pan=0.45, detune=0.6, reverb=0.45)
-    G = b.inst(7, "GLASS", 2, volume=0.2, attack=0.003, decay=2.0, release=1.4, p1=3.5, p2=0.8, pan=0.3, detune=0.12, reverb=0.6)
-    L = b.inst(8, "SOFTLEAD", 0, volume=0.27, attack=0.03, decay=0.5, sustain=0.7, release=0.25, cutoff=0.55, reso=0.25, p1=0.4, detune=0.28, reverb=0.4)
+    P1 = b.inst(5, "PAD1", 6, volume=0.4, attack=0.35, decay=1.5, sustain=0.8, release=0.7, cutoff=0.46, reso=0.1, p1=0.9, pan=-0.45, detune=0.55, reverb=0.45)
+    P2 = b.inst(6, "PAD2", 6, volume=0.4, attack=0.35, decay=1.5, sustain=0.8, release=0.7, cutoff=0.46, reso=0.1, p1=0.9, pan=0.45, detune=0.6, reverb=0.45)
+    G = b.inst(7, "PLUCK", 6, volume=1.0, attack=0.002, decay=0.3, release=0.2, cutoff=0.4, reso=0.3, p1=0.6, p2=0.4, pan=0.3, detune=0.4, reverb=0.5)
+    L = b.inst(8, "HUM", 7, volume=0.66, attack=0.02, decay=0.6, sustain=0.75, release=0.2, cutoff=0.3, reso=0.3, p1=0.2, p2=0.25, detune=0.28, reverb=0.45, vibrato=0.5)
 
     k = b.drums("X......x..X.....", "C-2", K)
     kick = b.chain([k] * 4)
@@ -914,21 +1062,27 @@ def night_stakeout() -> Path:
     swell = "x.............=."
     pad = {"pad1": rhythm(b, pads[0], swell, P1), "pad2": rhythm(b, pads[1], swell, P2)}
     pad_b = {"pad1": rhythm(b, pads_b[0], swell, P1), "pad2": rhythm(b, pads_b[1], swell, P2)}
-    bell = tune(b, "r:3 G5:3 C6:5 D6:5 | r:3 Eb6:3 D6:5 G5:5 | r:3 Eb5:3 Ab5:5 C6:5 | r:3 D6:3 Bb5:5 F5:5", G, 0x48)
-    bell_b = tune(b, "r:3 C6:3 Ab5:5 F5:5 | r:3 G5:3 Eb5:5 G5:5 | r:3 F5:3 Ab5:5 Db6:5 | r:3 D6:3 B5:5 G5:5", G, 0x48)
-    theme = tune(b, "G5:8 Eb5:4 F5:4 | D5:2 Eb5:4 C5:2 G4:8 | C5:6 Eb5:2 Ab5:8 | F5:4 Bb5:4 D5:6 r:2", L, slide=3)
-    theme_b = tune(b, "Ab5:6 G5:2 F5:4 C5:4 | Eb5:6 D5:2 C5:8 | F5:4 Ab5:4 Db6:6 Ab5:2 | B5:10 r:6", L, slide=3)
+    drops = tune(b, "r:3 G5:3 C6:5 D6:5 | r:3 Eb6:3 D6:5 G5:5 | r:3 Eb5:3 Ab5:5 C6:5 | r:3 D6:3 Bb5:5 F5:5", G, 0x48)
+    drops_b = tune(b, "r:3 C6:3 Ab5:5 F5:5 | r:3 G5:3 Eb5:5 G5:5 | r:3 F5:3 Ab5:5 Db6:5 | r:3 D6:3 B5:5 G5:5", G, 0x48)
+    hum = (0x30, 0x60, 0x88, 0x48)
+    theme = sing(b, "r:4 G4':1 G4':1 C5:2 Eb5!:6 D5:2 | C5:3 Eb5:1 G4*:8 r:4 |"
+                    "r:4 Ab4':1 C5':1 Eb5:2 Ab5!:5 G5:1 Eb5:2 | F5:6 D5:1 C5:1 Bb4*:6 r:2", L, throw=0xC0, words=hum)
+    theme_b = sing(b, "Ab5!:6 G5:1 F5:1 C5:4 r:2 F5:1 G5:1 | Eb5:1 D5:1 C5:6 r:2 C5':1 Eb5':1 G5:4 |"
+                      "F5:3 Ab5:1 Db6!:8 C6:1 Ab5:1 F5:2 | B5:3 D6:1 B5:2 G5*:8 r:2", L, throw=0xC0, words=OPEN)
+    drops, drops_b = wet(b, drops, ech=0x80, rvb=(0x60, 0xA0)), wet(b, drops_b, ech=0xA0, rvb=(0xA0, 0x60))
+    rim = wet(b, rim, ech={24: 0x80, 32: 0, 58: 0xA0}, rvb=0x58)
+    snare, fill = wet(b, snare, rvb={0: 0x58, 60: 0xB0}, ech=0), wet(b, fill, rvb=(0x58, 0x58, 0xC0), ech=0)
 
     # the theme with no beat under it; then the watch begins
-    b.section(1, lead=theme, bell=bell, **pad)
-    b.section(2, seq=seq(watch, 0x40, 0x60), bell=bell, kick=kick, snare=rim, hat=hat, **pad)
+    b.section(1, lead=theme, pluck=drops, **pad)
+    b.section(2, seq=seq(watch, 0x40, 0x60), pluck=drops, kick=kick, snare=rim, hat=hat, **pad)
     b.section(2, seq=seq(watch, 0x50, 0x68), kick=kick, snare=rim, hat=hat, lead=theme, **pad)
     b.section(1, seq=seq(turn, 0x60, 0x90), kick=kick, snare=fill, hat=hat, lead=theme_b, **pad_b)
-    b.section(2, seq=seq(watch, 0x60, 0x80), kick=kick, snare=[snare, fill], hat=hat, bell=bell, lead=theme, **pad)
-    b.section(1, bell=bell_b, **pad_b)
-    b.section(1, seq=seq(watch, 0x18, 0x60), bell=bell, snare=rim)
-    b.section(2, seq=seq(watch, 0x60, 0x80), kick=kick, snare=[snare, fill], hat=hat, bell=bell, lead=theme, **pad)
-    b.section(1, seq=seq(turn, 0x68, 0xA0), kick=kick, snare=fill, hat=hat, lead=theme_b, bell=bell_b, **pad_b)
+    b.section(2, seq=seq(watch, 0x60, 0x80), kick=kick, snare=[snare, fill], hat=hat, pluck=drops, lead=theme, **pad)
+    b.section(1, pluck=drops_b, **pad_b)
+    b.section(1, seq=seq(watch, 0x18, 0x60), pluck=drops, snare=rim)
+    b.section(2, seq=seq(watch, 0x60, 0x80), kick=kick, snare=[snare, fill], hat=hat, pluck=drops, lead=theme, **pad)
+    b.section(1, seq=seq(turn, 0x68, 0xA0), kick=kick, snare=fill, hat=hat, lead=theme_b, pluck=drops_b, **pad_b)
     b.section(1, seq=seq(watch, 0x80, 0x28), kick=kick, snare=rim, hat=hat, **pad)
     return b.save("13_night_stakeout.json")
 
@@ -952,11 +1106,11 @@ def azure_circuit() -> Path:
     CR = b.inst(3, "CRASH", 5, volume=0.26, decay=0.9, pan=-0.15, reverb=0.2)
     B = b.inst(4, "POPBASS", 2, volume=0.48, decay=0.22, sustain=0.3, release=0.04, p1=1.0, p2=2.8, reverb=0.03)
     O = b.inst(5, "ORGAN", 0, volume=0.17, decay=0.16, sustain=0.5, release=0.05, cutoff=0.66, p1=0.35, pan=-0.35, detune=0.25, reverb=0.25)
-    P = b.inst(6, "STRINGS", 1, volume=0.13, attack=0.08, decay=0.8, sustain=0.8, release=0.3, cutoff=0.55, pan=0.3, detune=0.55, reverb=0.45)
-    L = b.inst(7, "BRASSLD", 1, volume=0.46, attack=0.008, decay=0.35, sustain=0.65, release=0.12, cutoff=0.6, reso=0.15, p2=0.25,
-               detune=0.3, reverb=0.32)
-    M = b.inst(8, "BRASSHM", 1, volume=0.25, attack=0.012, decay=0.35, sustain=0.6, release=0.12, cutoff=0.55, reso=0.1, p2=0.2,
-               pan=0.25, detune=0.35, reverb=0.35)
+    P = b.inst(6, "STRINGS", 6, volume=0.24, attack=0.08, decay=0.8, sustain=0.8, release=0.3, cutoff=0.55, p1=0.9, pan=0.3, detune=0.55, reverb=0.45)
+    L = b.inst(7, "BRASSLD", 1, volume=0.62, attack=0.008, decay=0.35, sustain=0.65, release=0.12, cutoff=0.6, reso=0.15, p2=0.25,
+               detune=0.3, reverb=0.32, vibrato=0.5)
+    M = b.inst(8, "BRASSHM", 1, volume=0.38, attack=0.012, decay=0.35, sustain=0.6, release=0.12, cutoff=0.55, reso=0.1, p2=0.2,
+               pan=0.25, detune=0.35, reverb=0.35, vibrato=0.4)
 
     k1, k2 = b.drums("X..x..x.X.x.....", "C-2", K), b.drums("X..x..x.X.x...x.", "C-2", K)
     kick = b.chain([k1, k2, k1, k2])
@@ -980,17 +1134,22 @@ def azure_circuit() -> Path:
         return {"bass": bars(b, low.split(), line, B), "organ": stabs(b, chords, cut, O), "pad": stabs(b, held, "x.............=.", P)}
 
     def lead(text: str, scales: list[tuple]) -> dict:
-        return {"lead": tune(b, text, L, slide=1), "harm": tune(b, under(text, scales), M, 0x58, slide=1)}
+        return {"lead": sing(b, text, L), "harm": second(b, text, M, scales, 0x50)}
 
-    a1 = lead("r:2 B4:2 E5:3 F#5:3 G#5:2 B5:4 | A5:3 F#5:3 D5:4 r:2 E5:2 F#5:2 |"
-              "E5:3 C#5:3 A4:2 C#5:2 E5:2 A5:4 | G#5:3 F#5:3 D#5:2 F#5:6 r:2", [major, flat7, flat7, major])
-    a2 = lead("r:2 E5:2 G#5:3 B5:3 C#6:2 B5:4 | A5:3 D6:3 C#6:2 A5:4 F#5:4 |"
-              "C#6:3 B5:3 A5:2 E5:4 A5:4 | B5:3 A5:3 F#5:2 B5:6 r:2", [major, flat7, flat7, major])
-    answer = lead("G#5:6 E5:2 C#5:4 E5:4 | A5:6 G#5:2 E5:8 | F#5:3 G#5:3 A5:2 C#6:4 A5:4 | B5:6 A5:2 F#5:4 D#5:4", [major] * 4)
-    lift = lead("G5:4 E5:4 C6:6 B5:2 | A5:4 F#5:4 D6:6 C#6:2 | B5:12 r:4 | r:4 E5:2 G#5:2 B5:2 C#6:2 E6:2 r:2",
-                [turn, flat7, major, major])
+    a1 = lead("r:2 B4':1 E5':1 G#5:3 F#5:1 E5:2 B5!:6 | A5:1 F#5:3 D5:4 r:2 D5':1 F#5':1 A5:4 |"
+              "C#6:3 B5:1 A5:2 E5:4 r:2 A5:1 B5:1 C#6:2 | D#6!:3 C#6:1 B5:2 F#5*:8 r:2", [major, flat7, flat7, major])
+    a2 = lead("r:2 B4':1 E5':1 G#5:3 B5:1 E6!:6 D#6:1 C#6:1 | D6:3 A5:1 F#5:4 r:2 A5:1 D6:1 F#6:4 |"
+              "E6^:4 C#6:1 A5:1 E5:2 A5:1 C#6:1 E6:6 | D#6:1 E6:1 F#6!:4 D#6:2 B5*:6 r:2", [major, flat7, flat7, major])
+    # the same words twice, a step higher, and a different end each time
+    answer = lead("G#5':1 G#5':1 r:1 G#5:2 E5:1 C#5:5 r:1 E5:1 G#5:3 | C#6!:5 B5:1 A5:2 E5:6 r:2 |"
+                  "A5':1 A5':1 r:1 A5:2 F#5:1 C#5:5 r:1 F#5:1 A5:3 | D#6!:5 C#6:1 B5:2 F#5:4 B5:1 D#6:1 F#6:2", [("C# E G#", 1)] + [major] * 3)
+    lift = lead("G6!:5 E6:1 C6:2 r:2 E6:1 G6:1 E6:4 | F#6:5 D6:1 A5:2 r:2 D6:1 F#6:1 A6:4 | G#6!:12 r:4 |"
+                "r:4 E5':1 G#5':1 B5':1 r:1 C#6:1 B5:1 G#5:2 E6*:4", [turn, flat7, major, major])
+    snare, fill = wet(b, snare, rvb={0: 0x40, 60: 0x90}, ech=0), wet(b, fill, rvb=(0x40, 0x40, 0xB0), ech=0)
     chop = "..x=x=.x=.x=.x=."
     theme, reply, up = band("theme", pop, chop), band("answer", drive, chop), band("lift", drive, "x=.x=.x=x=.x=.x=")
+    for part, ech in ((theme, (0, 0x40)), (reply, 0x40), (up, (0x40, 0x80))):
+        part["organ"] = wet(b, part["organ"], ech=ech)
     drums = dict(kick=kick, hat=[hat_crash, hat])
 
     # flat out from the line
@@ -1011,7 +1170,7 @@ def azure_circuit() -> Path:
 # --- 15. Palm Coast Run: Latin fusion, C major ---------------------------------------------------------------
 
 def palm_coast_run() -> Path:
-    b = Builder("Palm Coast Run", 146, ["KICK", "SNARE", "PERC", "BASS", "KEYS", "MARIMBA", "LEAD", "HARM"])
+    b = Builder("Palm Coast Run", 146, ["KICK", "SNARE", "PERC", "BASS", "KEYS", "NYLON", "LEAD", "HARM"])
     K = b.inst(0, "KICK", 3, volume=0.9, decay=0.22, p1=4.5, p2=0.02)
     S = b.inst(1, "SNARE", 4, volume=0.5, decay=0.15, cutoff=0.9, p1=0.62, reverb=0.22)
     R = b.inst(2, "RIM", 4, volume=0.36, decay=0.06, cutoff=0.9, p1=0.42, reverb=0.25)
@@ -1019,9 +1178,9 @@ def palm_coast_run() -> Path:
     C = b.inst(4, "CONGA", 3, volume=0.42, decay=0.17, p1=0.35, p2=0.015, pan=-0.3, reverb=0.22)
     B = b.inst(5, "FMBASS", 2, volume=0.5, decay=0.3, sustain=0.35, release=0.05, p1=1.0, p2=2.0, reverb=0.03)
     Y = b.inst(6, "FMKEYS", 2, volume=0.19, decay=0.7, sustain=0.1, release=0.12, p1=1.0, p2=1.2, pan=-0.3, detune=0.16, reverb=0.3)
-    X = b.inst(7, "MARIMBA", 2, volume=0.2, attack=0.001, decay=0.3, release=0.2, p1=4.0, p2=0.55, pan=0.35, detune=0.06, reverb=0.35)
-    L = b.inst(8, "FMBRASS", 2, volume=0.28, attack=0.012, decay=0.45, sustain=0.65, release=0.14, p1=1.0, p2=1.9, detune=0.22, reverb=0.35)
-    M = b.inst(9, "FMHORN", 2, volume=0.17, attack=0.016, decay=0.45, sustain=0.6, release=0.14, p1=1.0, p2=1.5, pan=0.25, detune=0.3, reverb=0.4)
+    X = b.inst(7, "NYLON", 1, volume=0.42, attack=0.001, decay=0.2, release=0.12, cutoff=0.4, reso=0.25, p2=0.55, pan=0.35, detune=0.1, reverb=0.3)
+    L = b.inst(8, "BRASSLD", 1, volume=0.46, attack=0.01, decay=0.4, sustain=0.7, release=0.12, cutoff=0.58, reso=0.15, p2=0.3, detune=0.3, reverb=0.35, vibrato=0.5)
+    M = b.inst(9, "BRASSHM", 1, volume=0.28, attack=0.014, decay=0.4, sustain=0.65, release=0.12, cutoff=0.54, reso=0.1, p2=0.25, pan=0.25, detune=0.35, reverb=0.4, vibrato=0.4)
 
     kick = b.chain([b.drums("X..xX..xX..xX..x", "C-2", K)] * 4)
     s = b.drums("....X..g..g.X..g", "D-3", S)
@@ -1037,7 +1196,7 @@ def palm_coast_run() -> Path:
     tumble = [(0, 0, 0x7F), (3, 7, 0x60), (5, None), (6, 12, 0x70), (7, None), (8, 0, 0x74), (10, None), (11, 7, 0x60), (12, 12, 0x70),
               (13, None), (14, 0, 0x68)]
     # The keys leave the root to the bass: A minor over F is F's major seventh.
-    # (bass, keys' chords, the marimba's notes)
+    # (bass, keys' chords, the guitar's notes)
     parts = {"theme": ("F1 G1 E1 A1", "A3m E4m G3 C4", "A4 C5 E5 | B4 D5 G5 | B4 D5 G5 | C5 E5 G5"),
              "hill": ("D2 G1 C2 A1", "F4 G4 E4m A3", "A4 C5 F5 | B4 D5 G5 | B4 E5 G5 | A4 C#5 E5"),
              "sea": ("Bb1 A1 G1 C2", "D4m C4 Bb3 C4", "A4 D5 F5 | G4 C5 E5 | Bb4 D5 F5 | G4 C5 E5")}
@@ -1045,21 +1204,26 @@ def palm_coast_run() -> Path:
     def band(name: str, cut: str = "x.=x=.x=..x=x=..") -> dict:
         low, chords, picked = parts[name]
         return {"bass": bars(b, low.split(), tumble, B), "keys": stabs(b, chords, cut, Y),
-                "marimba": ostinato(b, picked, "0.12.02.1.20.12.", X)}
+                "nylon": ostinato(b, picked, "0.12.02.1.20.12.", X)}
 
     c_major, f_major = ("C D E F G A B",), ("F G A Bb C D E",)
 
     def lead(text: str, scales: list[tuple]) -> dict:
-        return {"lead": tune(b, text, L, slide=1), "harm": tune(b, under(text, scales), M, 0x58, slide=1)}
+        return {"lead": sing(b, text, L), "harm": second(b, text, M, scales, 0x50)}
 
-    a1 = lead("r:2 E5:2 A5:2 G5:1 E5:3 C5:2 D5:2 E5:2 | D5:3 B4:3 G4:4 r:2 A4:2 B4:2 |"
-              "D5:3 E5:3 G5:2 B5:4 A5:2 G5:2 | E5:3 D5:3 C5:2 A4:6 r:2", [c_major] * 4)
-    a2 = lead("r:2 A5:2 C6:2 B5:1 A5:3 G5:2 E5:4 | D5:2 G5:2 B5:4 A5:2 G5:2 D5:4 |"
-              "E5:3 G5:3 B5:2 D6:4 B5:4 | C6:3 B5:3 G5:2 A5:6 r:2", [c_major] * 4)
-    hill = lead("F5:4 A5:4 C6:6 A5:2 | B5:6 G5:2 F5:4 D5:4 | E5:4 G5:4 B5:6 G5:2 | A5:6 G5:2 E5:4 C#5:4",
-                [c_major] * 3 + [("A C# E G", 1)])
-    sea = lead("D5:8 F5:4 A5:4 | G5:6 E5:2 C5:8 | Bb4:4 D5:4 F5:4 G5:4 | E5:12 r:4", [("D F A", 1)] + [f_major] * 3)
+    a1 = lead("r:2 A4':1 C5':1 E5:4 D5:1 C5:1 A4:2 C5:1 E5:3 | D5:1 B4:3 G4:4 r:2 B4:1 D5:1 G5:4 |"
+              "B5!:5 A5:1 G5:2 E5:2 r:2 D5:1 E5:1 G5:2 | A5:1 G5:1 E5:4 C5:2 A4*:6 r:2", [c_major] * 4)
+    a2 = lead("r:2 A4':1 C5':1 E5:4 G5:1 A5:1 C6!:6 | B5:3 A5:1 G5:2 D5:4 r:2 G5:1 A5:1 B5:2 |"
+              "D6^:4 B5:1 G5:1 E5:4 G5:1 B5:1 D6:4 | C6:1 B5:1 A5:2 r:1 E6!:5 C6*:4 r:2", [c_major] * 4)
+    hill = lead("F5:3 A5:1 D6!:6 C6:1 A5:1 F5:4 | B5:5 A5:1 G5:2 D5:4 r:2 F5:1 G5:1 |"
+                "E5':1 G5':1 r:1 B5:5 G5:1 E5:1 C5:2 E5:4 | C#6!:3 B5:1 A5:2 G5:4 E5*:4 r:2", [c_major] * 3 + [("A C# E G", 1)])
+    sea = lead("D6!:7 C6:1 A5:2 F5:6 | E5:1 G5:1 C6:6 r:2 A5:1 G5:1 E5:4 |"
+               "Bb5:5 A5:1 G5:2 D5:4 F5:1 A5:1 Bb5:2 | G5:1 A5:1 G5:2 E5*:8 r:4", [("D F A", 1)] + [f_major] * 3)
+    snare, fill = wet(b, snare, rvb={0: 0x38, 60: 0x90}, ech=0), wet(b, fill, rvb=(0x38, 0x38, 0xA0), ech=0)
+    rim = wet(b, rim, rvb=0x40, ech={28: 0x60, 32: 0, 60: 0x90})
     theme, climb, calm = band("theme"), band("hill"), band("sea", "x.............=.")
+    for part, ech in ((theme, 0x10), (climb, (0x10, 0x50)), (calm, 0x90)):
+        part["nylon"], part["keys"] = wet(b, part["nylon"], ech=ech), wet(b, part["keys"], ech=ech)
     drums = dict(kick=kick, perc=perc)
 
     # the hill first, with the horns
@@ -1090,9 +1254,9 @@ def sweep(b: Builder, roots: str, line: tuple, inst: int, first: int, last: int)
                      for bar, root in enumerate(roots.split()) for i, up in enumerate(line) if up is not None})
 
 
-def sung(b: Builder, text: str, lead: int, harm: int, scales: list[tuple]) -> dict:
+def sung(b: Builder, text: str, lead: int, harm: int, scales: list[tuple], words: tuple = OPEN) -> dict:
     """The LEAD and VOICES tracks: a tune, and the same lower by each bar's scale."""
-    return {"lead": tune(b, text, lead, slide=1), "voices": tune(b, under(text, scales), harm, 0x54, slide=1)}
+    return {"lead": sing(b, text, lead, throw=0xC0, words=words), "voices": second(b, text, harm, scales, 0x54)}
 
 
 FLOOR = "X...X...X...X..."
@@ -1108,9 +1272,9 @@ def midnight_current() -> Path:
     O = b.inst(3, "OPENHAT", 5, volume=0.22, decay=0.14, pan=0.2)
     B = b.inst(4, "OCTBASS", 1, volume=0.52, decay=0.2, sustain=0.4, release=0.04, cutoff=0.42, reso=0.3, p2=0.3, detune=0.12, reverb=0.02)
     G = b.inst(5, "CUTGTR", 0, volume=0.17, decay=0.1, sustain=0.1, release=0.04, cutoff=0.74, reso=0.15, p1=0.22, pan=-0.4, detune=0.15, reverb=0.18)
-    Q = b.inst(6, "SEQ", 1, volume=0.3, decay=0.13, sustain=0.1, release=0.05, cutoff=0.5, reso=0.45, p2=0.2, pan=0.4, detune=0.2, reverb=0.3)
-    L = b.inst(7, "VOXLEAD", 0, volume=0.3, attack=0.012, decay=0.4, sustain=0.7, release=0.14, cutoff=0.64, reso=0.15, p1=0.38, detune=0.22, reverb=0.35)
-    V = b.inst(8, "VOICES", 1, volume=0.3, attack=0.03, decay=0.5, sustain=0.75, release=0.2, cutoff=0.54, pan=0.2, detune=0.5, reverb=0.5)
+    Q = b.inst(6, "SEQ", 1, volume=0.5, decay=0.13, sustain=0.1, release=0.05, cutoff=0.5, reso=0.45, p2=0.2, pan=0.4, detune=0.2, reverb=0.3)
+    L = b.inst(7, "VOXLEAD", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, reverb=0.35, vibrato=0.4)
+    V = b.inst(8, "VOICES", 6, volume=0.5, attack=0.03, decay=0.5, sustain=0.75, release=0.2, cutoff=0.54, p1=0.9, pan=0.2, detune=0.55, reverb=0.5)
 
     kick = b.chain([b.drums(FLOOR, "C-2", K)] * 4)
     s = b.drums("....X.......X...", "D-3", S)
@@ -1126,12 +1290,20 @@ def midnight_current() -> Path:
     cut = {k: stabs(b, v, "..x=x=.x=.x=x=o=", G) for k, v in chords.items()}
     seq = [sweep(b, "A3 A3 A3 A3", arch, Q, a, z) for a, z in ((0x50, 0x70), (0x70, 0x98), (0x98, 0xB8))]
 
-    v1 = "A4:2 A4:2 A4:1 C5:3 B4:2 A4:2 G4:4 | A4:2 A4:2 A4:1 E5:3 D5:2 C5:2 A4:4 | C5:2 C5:2 C5:1 D5:3 C5:2 A4:2 F4:4 | B4:3 D5:3 B4:2 G4:4 r:4"
-    v2 = "E5:2 E5:2 E5:1 G5:3 E5:2 D5:2 C5:4 | E5:2 E5:2 D5:1 C5:3 D5:2 E5:2 A4:4 | A4:2 C5:2 F5:4 E5:2 D5:2 C5:4 | D5:6 B4:2 D5:4 r:4"
-    verse = [tune(b, x, L, slide=1) for x in (v1, v2)]
-    c1 = sung(b, "A5:3 A5:3 G5:2 F5:4 C5:4 | B5:3 B5:3 A5:2 G5:4 D5:4 | G5:3 G5:3 E5:2 B4:4 E5:4 | C6:3 C6:3 A5:2 E5:6 r:2", L, V, [("C D E F G A B",)] * 4)
-    c2 = sung(b, "F5:2 A5:2 C6:4 A5:2 G5:2 F5:4 | G5:2 B5:2 D6:4 B5:2 A5:2 G5:4 | E6:3 D6:3 B5:2 G5:4 B5:4 | A5:12 r:4", L, V, [("C D E F G A B",)] * 4)
+    v1 = ("A4':1 A4':1 r:1 A4:2 C5:1 B4:1 A4:1 G4:4 r:2 E4:1 G4:1 | A4':1 A4':1 r:1 A4:2 E5!:5 D5:1 C5:1 A4:2 r:2 |"
+          "C5':1 C5':1 r:1 C5:2 D5:1 C5:1 A4:1 F4:4 r:2 A4:1 C5:1 | D5:3 B4:1 G4*:8 r:4")
+    v2 = ("E5':1 E5':1 r:1 E5:2 G5:1 E5:1 D5:1 C5:4 r:2 A4:1 C5:1 | E5':1 E5':1 r:1 E5:2 A5!:5 G5:1 E5:1 C5:2 r:2 |"
+          "A5:3 G5:1 F5:2 C5:4 r:2 F5:1 G5:1 A5:2 | B5^:4 A5:1 G5:1 D5*:8 r:2")
+    verse = [sing(b, x, L, words=DARK) for x in (v1, v2)]
+    c1 = sung(b, "A5!:6 G5:1 F5:1 C5:4 r:2 F5:1 A5:1 | B5:6 A5:1 G5:1 D5:4 r:2 G5:1 B5:1 |"
+                 "D6^:4 B5:1 G5:1 E5:2 r:2 E5':1 G5':1 B5:4 | C6:3 B5:1 A5:2 E5*:8 r:2", L, V, [("C D E F G A B",)] * 4)
+    c2 = sung(b, "A5!:6 G5:1 F5:1 C6:4 r:2 A5:1 C6:1 | D6:6 C6:1 B5:1 G5:4 r:2 B5:1 D6:1 |"
+                 "E6!:5 D6:1 B5:2 G5:2 B5:1 D6:1 E6:4 | C6^:4 B5:1 A5*:9 r:2", L, V, [("C D E F G A B",)] * 4)
     held = [rhythm(b, x, "x.............=.", V) for x in (["E4", "E4", "C4", "D4"], ["C4", "D4", "E4", "E4"])]
+
+    snare, fill = wet(b, snare, rvb={0: 0x38, 60: 0xA0}, ech=0), wet(b, fill, rvb=(0x38, 0x38, 0xB0), ech=0)
+    cut = {"verse": wet(b, cut["verse"], ech=(0, 0x60)), "chorus": wet(b, cut["chorus"], ech=0x20)}
+    seq = [wet(b, x, ech=e) for x, e in zip(seq, ((0x90, 0x60), 0x60, (0x40, 0x80)))]
 
     # the chorus over the kick alone; the band answers
     b.section(1, kick=kick, **c1)
@@ -1156,10 +1328,10 @@ def lantern_river() -> Path:
     C = b.inst(2, "CLAP", 4, volume=0.48, decay=0.15, cutoff=0.8, reso=0.15, p1=0.88, reverb=0.3)
     H = b.inst(3, "HAT", 5, volume=0.2, decay=0.04, pan=0.25)
     B = b.inst(4, "BASS", 1, volume=0.52, decay=0.25, sustain=0.4, release=0.05, cutoff=0.38, reso=0.3, p2=0.25, reverb=0.02)
-    M = b.inst(5, "SHAMISEN", 2, volume=0.24, attack=0.001, decay=0.35, release=0.15, p1=3.0, p2=1.3, pan=-0.35, detune=0.06, reverb=0.28)
+    M = b.inst(5, "SHAMISEN", 1, volume=0.46, attack=0.001, decay=0.16, release=0.08, cutoff=0.5, reso=0.4, p2=0.6, pan=-0.35, detune=0.06, reverb=0.25)
     O = b.inst(6, "ORGAN", 0, volume=0.12, attack=0.02, decay=0.5, sustain=0.7, release=0.15, cutoff=0.58, p1=0.45, pan=0.35, detune=0.3, reverb=0.4)
-    L = b.inst(7, "FUE", 0, volume=0.32, attack=0.025, decay=0.4, sustain=0.75, release=0.18, cutoff=0.6, reso=0.1, p1=0.46, detune=0.1, reverb=0.42)
-    V = b.inst(8, "VOICES", 1, volume=0.31, attack=0.03, decay=0.5, sustain=0.75, release=0.2, cutoff=0.54, pan=0.15, detune=0.5, reverb=0.5)
+    L = b.inst(7, "FUE", 0, volume=0.32, attack=0.025, decay=0.4, sustain=0.75, release=0.18, cutoff=0.6, reso=0.1, p1=0.46, detune=0.1, reverb=0.42, vibrato=0.8)
+    V = b.inst(8, "VOICES", 7, volume=0.42, attack=0.02, decay=0.5, sustain=0.75, release=0.2, cutoff=0.5, reso=0.3, p1=0.15, p2=0.4, pan=0.15, detune=0.6, reverb=0.5, vibrato=0.3)
 
     kick = b.chain([b.drums(FLOOR, "C-2", K)] * 4)
     def drum(low: str, clap: str) -> int:
@@ -1178,13 +1350,21 @@ def lantern_river() -> Path:
     shami_b = ostinato(b, "D4 F4 D5 | C4 G4 C5 | C4 A4 E5 | D4 A4 D5", pick, M)
     dm, c, bb, am = ("D F A", 1), ("C E G", 1), ("Bb D F", 1), ("A C E", 1)
 
-    a1 = "D5:2 F5:1 G5:5 A5:4 G5:2 F5:2 | G5:3 F5:3 D5:2 C5:6 r:2 | D5:2 F5:2 D5:2 C5:2 F4:4 D5:4 | C5:3 D5:3 F5:2 G5:4 r:4"
-    a2 = "A5:2 C6:1 D6:5 C6:2 A5:2 G5:4 | C6:3 A5:3 G5:2 G5:4 r:4 | F5:2 G5:2 F5:2 D5:2 F5:4 D5:4 | G5:3 A5:3 G5:2 E5:4 r:4"
-    verse = [tune(b, x, L, slide=2) for x in (a1, a2)]
-    c1 = "D6:4 F5:4 Bb5:4 F5:4 | G5:6 E5:2 C6:4 G5:4 | A5:4 C6:4 A5:4 E5:4 | D5:4 F5:4 A5:6 r:2"
-    c2 = "F5:3 F5:3 D5:2 Bb5:4 D6:4 | E5:3 E5:3 G5:2 C6:8 | E6:4 C6:4 A5:4 E5:4 | F5:4 A5:4 D6:6 r:2"
-    chorus = [sung(b, x, L, V, [bb, c, am, dm]) for x in (c1, c2)]
+    a1 = ("A4:1 D5:5 F5:1 G5:1 A5:4 G5:1 F5:1 D5:2 | G5:3 F5:1 D5:2 C5*:6 r:2 C5:1 D5:1 |"
+          "F5:1 G5:1 F5:4 D5:2 r:2 D5':1 F5':1 Bb4:4 | C5:3 D5:1 F5~:1 G5*:9 r:2")
+    a2 = ("A5:1 D6!:5 C6:1 A5:1 G5:4 A5:1 C6:1 A5:2 | G5:3 A5:1 G5:1 E5:1 C5*:6 r:2 G5:1 A5:1 |"
+          "D6:5 C6:1 A5:2 F5:4 r:2 F5:1 G5:1 | A5^:4 G5:1 F5~:1 G5*:8 r:2")
+    verse = [sing(b, x, L) for x in (a1, a2)]
+    c1 = ("D6!:7 C6:1 Bb5:2 F5:4 r:2 | E5':1 G5':1 r:1 C6:5 A5:1 G5:1 E5:4 r:2 |"
+          "A5:3 C6:1 E6!:6 D6:1 C6:1 A5:4 | F5:1 G5:1 A5:2 D5*:10 r:2")
+    c2 = ("D6!:7 C6:1 Bb5:2 F5:4 r:2 | E5':1 G5':1 r:1 C6:5 D6:1 E6:1 G6!:4 r:2 |"
+          "E6:3 D6:1 C6:2 A5:4 C6:1 D6:1 E6:4 | F6!:3 E6:1 D6*:10 r:2")
+    chorus = [sung(b, x, L, V, [bb, c, am, dm], words=()) for x in (c1, c2)]
     call = rhythm(b, ["D4", "E4", "D4", "E4"], "x.....x.....=...", V)
+    call = wet(b, call, cut=(0x50, 0xC0), ech=(0x20, 0xA0))        # "oh" to "eh"
+    chorus = [{**x, "voices": wet(b, x["voices"], cut=(0x80, 0x60))} for x in chorus]
+    taiko, alone = wet(b, taiko, rvb=0x40), wet(b, alone, rvb=(0x40, 0xC0))
+    shami_a, shami_b = wet(b, shami_a, ech=(0x10, 0x60)), wet(b, shami_b, ech=0x20)
 
     # drums and voices call, as at a festival
     b.section(1, kick=kick, taiko=alone, shami=shami_a, voices=call)
@@ -1195,7 +1375,7 @@ def lantern_river() -> Path:
             b.section(1, kick=kick, taiko=taiko, hat=hat, bass=bass_b, organ=organ_b, shami=shami_b, **chorus[1])
         b.section(1, kick=kick, taiko=taiko, hat=hat, bass=bass_a, shami=shami_a, voices=call)
         if not again:                       # the flute alone, across the water
-            b.section(1, lead=verse[0])
+            b.section(1, lead=wet(b, verse[0], ech=0x90), organ=organ_a)
             b.section(1, taiko=alone, voices=call, organ=organ_a)
     b.section(1, kick=kick, taiko=taiko, hat=hat, bass=bass_a, shami=shami_a, voices=call)
     return b.save("17_lantern_river.json")
@@ -1210,10 +1390,10 @@ def deep_tank() -> Path:
     H = b.inst(2, "HAT", 5, volume=0.18, decay=0.03, pan=0.25)
     O = b.inst(3, "OPENHAT", 5, volume=0.2, decay=0.18, pan=0.25)
     B = b.inst(4, "SUBBASS", 2, volume=0.5, decay=0.22, sustain=0.4, release=0.05, p1=1.0, p2=1.2, reverb=0.02)
-    P = b.inst(5, "BUBBLE", 2, volume=0.18, attack=0.001, decay=0.16, release=0.12, p1=2.0, p2=0.7, pan=-0.45, detune=0.08, reverb=0.5)
+    P = b.inst(5, "DROPLET", 6, volume=0.85, attack=0.001, decay=0.09, release=0.06, cutoff=0.4, reso=0.5, p1=0.5, p2=0.5, pan=-0.45, detune=0.35, reverb=0.5)
     Q = b.inst(6, "SEQ", 1, volume=0.36, decay=0.15, sustain=0.1, release=0.05, cutoff=0.4, reso=0.6, p2=0.2, pan=0.3, detune=0.12, reverb=0.25)
-    D = b.inst(7, "DUBCHORD", 1, volume=0.32, decay=0.22, release=0.2, cutoff=0.56, reso=0.2, p2=0.15, pan=-0.15, detune=0.45, reverb=0.65)
-    V = b.inst(8, "VOICES", 1, volume=0.34, attack=0.09, decay=0.8, sustain=0.8, release=0.4, cutoff=0.56, detune=0.5, reverb=0.55)
+    D = b.inst(7, "DUBCHORD", 6, volume=0.9, attack=0.002, decay=0.2, release=0.2, cutoff=0.5, reso=0.25, p1=0.9, p2=0.3, pan=-0.15, detune=0.55, reverb=0.6)
+    V = b.inst(8, "VOICES", 7, volume=0.66, attack=0.03, decay=0.8, sustain=0.8, release=0.4, cutoff=0.4, reso=0.35, p1=0.2, p2=0.3, detune=0.5, reverb=0.55, vibrato=0.4)
 
     kick = b.chain([b.drums(FLOOR, "C-2", K)] * 4)
     drop = b.chain([b.drums(FLOOR, "C-2", K)] * 3 + [b.drums("X...X...X.......", "C-2", K)])
@@ -1231,8 +1411,15 @@ def deep_tank() -> Path:
     def seq(a: int, z: int, roots: str = "C3 C3 Ab2 Bb2") -> int:
         return sweep(b, roots, line, Q, a, z)
     dub, dub_b = (stabs(b, x, "...x=.....x=....", D) for x in ("C4m C4m Ab3 Bb3", "F3m C4m Ab3 Bb3"))
-    theme = tune(b, "G5:12 F5:4 | Eb5:12 r:4 | C5:6 Eb5:2 Ab5:8 | F5:12 r:4", V, slide=3)
-    theme_b = tune(b, "C6:8 Ab5:8 | G5:12 Eb5:4 | Ab5:6 G5:2 Eb5:8 | F5:6 D5:2 Bb4:8", V, slide=3)
+    hum = (0x40, 0x70, 0x98, 0x58)
+    theme = sing(b, "G4':1 G4':1 r:1 C5:9 Bb4:1 G4:1 r:2 | r:4 Eb5:8 D5:1 C5*:3 |"
+                    "C5:3 Eb5:1 Ab4*:8 r:4 | F5!:6 D5:1 C5:1 Bb4*:6 r:2", V, throw=0xD0, words=hum)
+    theme_b = sing(b, "Ab4':1 C5':1 r:1 F5:9 Eb5:1 C5:1 r:2 | G5:6 Eb5:1 D5:1 C5*:6 r:2 |"
+                      "Eb5:3 C5:1 Ab4:4 r:2 C5:1 Eb5:1 Ab5!:4 | F5:3 D5:1 Bb4*:10 r:2", V, throw=0xD0, words=hum)
+    # the echo is an instrument here: chords, drops and claps are played into it
+    drops = wet(b, drops, ech=(0x40, 0xB0), rvb=(0x60, 0xB0))
+    dub, dub_b = wet(b, dub, ech=(0x60, 0xC0), cut=(0x68, 0x98)), wet(b, dub_b, ech=(0xC0, 0x80), cut=(0x98, 0x70))
+    clap, roll = wet(b, clap, rvb=0x58, ech={28: 0x90, 32: 0, 60: 0xC0}), wet(b, roll, rvb=(0x58, 0xC0), ech=0)
 
     b.section(1, blip=drops)
     b.section(2, blip=drops, kick=kick, hat=[b.rest_chain, tick])
@@ -1260,9 +1447,9 @@ def television_gold() -> Path:
     Z = b.inst(4, "SYNDRUM", 3, volume=0.5, decay=0.3, p1=1.6, p2=0.12, pan=0.2, reverb=0.3)
     B = b.inst(5, "DISCOBAS", 2, volume=0.48, decay=0.22, sustain=0.35, release=0.04, p1=1.0, p2=2.3, reverb=0.02)
     G = b.inst(6, "CUTGTR", 0, volume=0.16, decay=0.09, sustain=0.1, release=0.03, cutoff=0.78, reso=0.1, p1=0.2, pan=-0.4, detune=0.12, reverb=0.15)
-    T = b.inst(7, "STRINGS", 1, volume=0.25, attack=0.03, decay=0.5, sustain=0.75, release=0.2, cutoff=0.6, pan=0.35, detune=0.5, reverb=0.42)
-    L = b.inst(8, "VOXLEAD", 0, volume=0.31, attack=0.01, decay=0.4, sustain=0.7, release=0.12, cutoff=0.66, reso=0.12, p1=0.36, detune=0.24, reverb=0.32)
-    V = b.inst(9, "VOICES", 1, volume=0.28, attack=0.02, decay=0.5, sustain=0.7, release=0.16, cutoff=0.56, pan=-0.15, detune=0.5, reverb=0.45)
+    T = b.inst(7, "STRINGS", 6, volume=0.42, attack=0.03, decay=0.5, sustain=0.75, release=0.2, cutoff=0.6, p1=0.9, pan=0.35, detune=0.5, reverb=0.42, vibrato=0.4)
+    L = b.inst(8, "VOXLEAD", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, reverb=0.35, vibrato=0.4)
+    V = b.inst(9, "VOICES", 7, volume=0.4, attack=0.02, decay=0.5, sustain=0.75, release=0.16, cutoff=0.5, reso=0.3, p1=0.15, p2=0.3, pan=-0.2, detune=0.6, reverb=0.45, vibrato=0.4)
 
     kick = b.chain([b.drums(FLOOR, "C-2", K)] * 4)
     s = b.drums("....X.......X..g", "D-3", S)
@@ -1281,12 +1468,19 @@ def television_gold() -> Path:
     verse, chorus = band("verse"), band("chorus")
     riff = tune(b, "D5:1 E5:1 G5:2 A5:2 B5:4 A5:2 G5:4 | D5:1 E5:1 F#5:2 A5:2 D6:4 B5:2 A5:4 |"
                    "E5:1 G5:1 B5:2 D6:2 E6:4 D6:2 B5:4 | C6:3 B5:3 G5:2 E5:4 r:4", T, 0x68)
-    v1 = tune(b, "B4:2 D5:2 D5:2 E5:2 D5:4 B4:4 | A4:2 D5:2 D5:2 E5:2 F#5:4 D5:4 | G5:3 F#5:3 E5:2 B4:4 E5:4 | E5:3 D5:3 C5:2 G4:4 r:4", L, slide=1)
-    v2 = tune(b, "D5:2 G5:2 G5:2 A5:2 B5:4 G5:4 | A5:3 G5:3 F#5:2 D5:6 r:2 | B5:3 A5:3 G5:2 E5:4 G5:4 | C6:3 B5:3 G5:2 E5:4 r:4", L, slide=1)
+    v1 = sing(b, "B4':1 D5':1 r:1 D5:2 E5:1 D5:5 r:1 B4:1 D5:3 | A4:1 D5:5 F#5:1 E5:1 D5:4 A4:2 r:2 |"
+                 "G5:3 F#5:1 E5:2 B4:4 r:2 E5:1 F#5:1 G5:2 | E5^:4 D5:1 C5:1 G4*:8 r:2", L, words=DARK)
+    v2 = sing(b, "B4':1 D5':1 r:1 G5:2 A5:1 B5!:5 r:1 A5:1 G5:3 | A5:1 F#5:5 D5:1 F#5:1 A5:6 r:2 |"
+                 "B5:3 A5:1 G5:2 E5:4 r:2 G5:1 A5:1 B5:2 | C6!:3 B5:1 G5:2 E5*:8 r:2", L, words=DARK)
     key = ("G A B C D E F#",)
-    scales = [key, key, ("D E F# A B",), key]
-    c1 = sung(b, "E5:2 G5:2 G5:4 A5:2 G5:2 E5:4 | F#5:2 A5:2 A5:4 B5:2 A5:2 F#5:4 | D6:3 B5:3 A5:2 F#5:4 B5:4 | B5:3 A5:3 G5:2 E5:6 r:2", L, V, scales)
-    c2 = sung(b, "G5:3 E5:3 G5:2 C6:4 B5:2 A5:2 | A5:3 F#5:3 A5:2 D6:4 C6:2 A5:2 | B5:4 D6:4 F#5:4 D5:4 | G5:4 A5:2 B5:2 E6:6 r:2", L, V, scales)
+    scales = [key, key, ("D E F# A B",), ("E G B", 1)]
+    c1 = sung(b, "E5':1 G5':1 r:1 C6!:5 B5:1 A5:1 G5:4 r:2 | F#5':1 A5':1 r:1 D6!:5 C6:1 B5:1 A5:4 r:2 |"
+                 "B5:3 D6:1 F#6!:6 D6:1 B5:1 F#5:4 | G5:1 A5:1 B5:2 E5*:10 r:2", L, V, scales)
+    c2 = sung(b, "E5':1 G5':1 r:1 C6!:5 B5:1 A5:1 G5:4 r:2 | F#5':1 A5':1 r:1 D6!:5 C6:1 B5:1 A5:4 r:2 |"
+                 "D6^:4 B5:1 F#5:1 D5:2 F#5:1 B5:1 D6:6 | G6!:3 F#6:1 E6*:10 r:2", L, V, scales)
+    snare, fill = wet(b, snare, rvb={0: 0x40, 60: 0xA0}, ech=0), wet(b, fill, rvb=(0x40, 0x40, 0xA0), ech=0)
+    for part, ech in ((verse, (0, 0x50)), (chorus, 0x28)):
+        part["guitar"] = wet(b, part["guitar"], ech=ech)
     show = {**verse, "strings": riff}
     drums = dict(kick=kick, hat=hat)
 
@@ -1299,7 +1493,7 @@ def television_gold() -> Path:
             b.section(1, snare=fill, **chorus, **c2, **drums)
         b.section(2, snare=[snare, fill], **show, **drums)
         if not again:                       # guitar, claps and the singers
-            b.section(2, kick=kick, snare=[snare, fill], guitar=chorus["guitar"], bass=[b.rest_chain, chorus["bass"]], voices=[c1["voices"], c2["voices"]])
+            b.section(2, kick=kick, snare=[snare, fill], guitar=wet(b, chorus["guitar"], ech=0x90), bass=[b.rest_chain, chorus["bass"]], voices=[c1["voices"], c2["voices"]])
     b.section(1, snare=snare, **chorus, **c1, **drums)
     b.section(1, snare=fill, **chorus, **c2, **drums)
     return b.save("19_television_gold.json")
@@ -1314,10 +1508,10 @@ def first_train_home() -> Path:
     R = b.inst(2, "CLICK2", 4, volume=0.26, decay=0.04, cutoff=0.92, p1=0.4, pan=-0.2, reverb=0.35)
     H = b.inst(3, "HAT", 5, volume=0.16, decay=0.035, pan=0.25)
     B = b.inst(4, "ROUNDBAS", 2, volume=0.48, decay=0.6, sustain=0.5, release=0.1, p1=1.0, p2=0.8, reverb=0.02)
-    P = b.inst(5, "PIANO", 2, volume=0.24, attack=0.001, decay=1.1, release=0.35, p1=1.0, p2=1.2, pan=-0.2, detune=0.1, reverb=0.42)
-    D = b.inst(6, "PAD", 1, volume=0.13, attack=0.3, decay=1.5, sustain=0.85, release=0.8, cutoff=0.5, pan=0.3, detune=0.55, reverb=0.55)
-    L = b.inst(7, "VOXLEAD", 0, volume=0.33, attack=0.025, decay=0.5, sustain=0.7, release=0.25, cutoff=0.58, reso=0.1, p1=0.42, detune=0.2, reverb=0.45)
-    V = b.inst(8, "VOICES", 1, volume=0.3, attack=0.05, decay=0.6, sustain=0.75, release=0.3, cutoff=0.54, pan=-0.1, detune=0.5, reverb=0.55)
+    P = b.inst(5, "SOFTKEYS", 2, volume=0.27, attack=0.001, decay=0.8, release=0.3, cutoff=0.62, p1=1.0, p2=0.8, pan=-0.2, detune=0.1, reverb=0.42)
+    D = b.inst(6, "SUPERPAD", 6, volume=0.25, attack=0.25, decay=1.5, sustain=0.85, release=0.7, cutoff=0.5, p1=0.9, pan=0.3, detune=0.55, reverb=0.55)
+    L = b.inst(7, "VOXLEAD", 7, volume=0.5, attack=0.02, decay=0.5, sustain=0.75, release=0.2, cutoff=0.45, reso=0.3, p1=0.2, p2=0.3, detune=0.25, reverb=0.45, vibrato=0.5)
+    V = b.inst(8, "VOICES", 7, volume=0.4, attack=0.05, decay=0.6, sustain=0.75, release=0.3, cutoff=0.4, reso=0.25, p1=0.2, p2=0.3, pan=-0.15, detune=0.6, reverb=0.55, vibrato=0.4)
 
     pulse = b.chain([b.drums("X.........X.....", "C-2", K)] * 4)
     floor = b.chain([b.drums(FLOOR, "C-2", K)] * 4)
@@ -1332,30 +1526,39 @@ def first_train_home() -> Path:
     piano_b = ostinato(b, "C4 A4 E5 | B3 F#4 D5 | C4 G4 E5 | D4 A4 F#5", "0.12.12.0.12.121", P)
     wash = "x.............=."
     pad, pad_b = stabs(b, "C4 G3 D4 E3m", wash, D), stabs(b, "A3m B3m C4 D4", wash, D)
-    t1 = "E5:4 G5:4 E5:6 C5:2 | B4:8 D5:4 G5:4 | F#5:6 E5:2 D5:4 A4:4 | G4:4 B4:4 E5:6 r:2"
-    t2 = "G5:4 E5:2 G5:2 C6:4 G5:4 | D6:6 B5:2 G5:8 | A5:6 F#5:2 D5:4 F#5:4 | G5:2 F#5:2 E5:4 B4:6 r:2"
-    t3 = "C5:4 E5:4 A5:8 | B5:6 A5:2 F#5:8 | G5:4 C6:4 E6:6 D6:2 | D6:12 r:4"
-    solo = [tune(b, x, L, slide=2) for x in (t1, t2, t3)]
+    t1 = ("r:2 E4':1 G4':1 E5!:6 D5:1 C5:1 G4:4 | B4:1 D5:1 B4*:6 r:4 G4:1 B4:1 D5:2 |"
+          "F#5:5 E5:1 D5:2 A4:4 r:2 D5:1 E5:1 | G5:3 F#5:1 E5:2 B4*:8 r:2")
+    t2 = ("r:2 E4':1 G4':1 E5!:6 G5:1 A5:1 G5:4 | D5:1 G5:1 B5*:6 r:2 A5:1 G5:1 D5:4 |"
+          "A5:5 F#5:1 D5:2 F#5:4 r:2 F#5:1 G5:1 | A5:1 G5:3 E5:2 B4*:8 r:2")
+    # one figure climbing with the chords
+    t3 = ("C5:1 E5:1 A5:6 G5:1 E5:1 C5:4 r:2 | D5:1 F#5:1 B5:6 A5:1 F#5:1 D5:4 r:2 |"
+          "G5:1 C6:1 E6!:6 D6:1 C6:1 G5:4 r:2 | F#5:1 A5:1 D6!*:12 r:2")
+    solo = [sing(b, x, L, words=DARK) for x in (t1, t2, t3)]
     chords = [("C E G", 1), ("G B D", 1), ("D F# A", 1), ("E G B", 1)]
     full = [sung(b, x, L, V, chords) for x in (t1, t2)]
     rise = sung(b, t3, L, V, [("A C E", 1), ("B D F#", 1), ("C E G", 1), ("D F# A", 1)])
     low, low_run = bars(b, home.split(), slow, B), bars(b, home.split(), run, B)
     low_b, low_run_b = bars(b, away.split(), slow, B), bars(b, away.split(), run, B)
 
+    quiet, quiet_b = wet(b, piano, ech=0x70), wet(b, piano_b, ech=0x70)
+    piano, piano_b = wet(b, piano, ech=0x20), wet(b, piano_b, ech=(0x20, 0x60))
+    snare, fill = wet(b, snare, rvb={0: 0x60, 60: 0xB0}, ech=0), wet(b, fill, rvb=(0x60, 0x60, 0xC0), ech=0)
+    rails = wet(b, rails, rvb=(0x58, 0x90), ech=(0, 0x50))
+
     # a choir over the piano, before the words
-    b.section(1, piano=piano_b, pad=pad_b, **rise)
-    b.section(2, piano=piano, snare=rails, lead=solo[:2])
+    b.section(1, piano=quiet_b, pad=pad_b, **rise)
+    b.section(2, piano=quiet, snare=rails, lead=solo[:2])
     b.section(2, piano=piano, snare=rails, kick=pulse, bass=low, pad=pad, lead=solo[:2])
     b.section(1, piano=piano_b, snare=fill, kick=pulse, bass=low_b, pad=pad_b, hat=hat, lead=solo[2])
     b.section(1, kick=floor, snare=snare, hat=hat, bass=low_run, piano=piano, pad=pad, **full[0])
     b.section(1, kick=floor, snare=fill, hat=hat, bass=low_run, piano=piano, pad=pad, **full[1])
-    b.section(1, piano=piano, pad=pad, snare=rails)
+    b.section(1, piano=quiet, pad=pad, snare=rails)
     b.section(1, piano=piano_b, pad=pad_b, snare=fill, **rise)
     b.section(1, kick=floor, snare=snare, hat=hat, bass=low_run, piano=piano, pad=pad, **full[0])
     b.section(1, kick=floor, snare=snare, hat=hat, bass=low_run, piano=piano, pad=pad, **full[1])
     b.section(1, kick=floor, snare=fill, hat=hat, bass=low_run_b, piano=piano_b, pad=pad_b, **rise)
     b.section(1, kick=floor, snare=snare, hat=hat, bass=low_run, piano=piano, pad=pad, **full[1])
-    b.section(1, piano=piano, pad=pad, snare=rails)
+    b.section(1, piano=quiet, pad=pad, snare=rails)
     return b.save("20_first_train_home.json")
 
 
@@ -1431,6 +1634,82 @@ def ride(b: Builder, cells: dict[int, tuple], cut=None, rvb=None, ech=None) -> i
                 put(i, cmd, v)
                 last = v
     return steps(b, cells)
+
+
+def stacked(chords: str, pattern: str, inst: int, cmd: str = "H") -> dict[int, tuple]:
+    """Each bar's three notes ('A3 C4 E4 | ...') on one track in a drum pattern:
+    together (CHD), or one after another (cmd "A", ARP). Written note by note,
+    so that a chord can move to the nearest notes of the next."""
+    cells = {}
+    for bar, names in enumerate(chords.split("|")):
+        low, mid, top = (note(x) for x in names.split())
+        assert 0 < mid - low < 16 and 0 < top - low < 16, names
+        for i, ch in enumerate(pattern):
+            if ch == "=":
+                cells[bar * 16 + i] = (NOTE_OFF, None, None)
+            elif ch in VEL:
+                cells[bar * 16 + i] = (low, VEL[ch], inst, (cmd, (mid - low) << 4 | (top - low)))
+    return cells
+
+
+MARKS = re.compile(r"[!,~*'^]")
+
+
+def sing(b: Builder, text: str, inst: int, vel: int = 0x58, dry: int = 0x28, throw: int = 0xA0, cut=None, words: tuple = ()) -> int:
+    """A melody with its phrasing, in the form of notes(). After a pitch:
+    '!' loud, ',' soft, '~' slides into it, '*' thrown into the echo (ECH throw,
+    back to dry with the next note), "'" cut short, '^' stuttered. '-' holds the
+    note, across a bar too. words: the vowels a VOX sings, one a note, in turn."""
+    cells, echoes, at, thrown, sung_ = {}, {0: dry}, 0, False, 0
+    for k, bar in enumerate(text.split("|")):
+        assert at == 16 * k, f"bar {k} is not 16 steps: {text}"
+        for item in bar.split():
+            name, length = item.split(":")
+            pitch, length = MARKS.sub("", name), int(length)
+            if pitch == "r":
+                cells[at] = (NOTE_OFF, None, None)
+            elif pitch != "-":
+                loud = 0x7F if "!" in name else 0x38 if "," in name else vel + (0x10 if length >= 4 else 0)
+                fx = [(cmd, v) for mark, cmd, v in (("~", "S", 3), ("^", "R", 2), ("'", "K", 4)) if mark in name][:1]
+                if "*" in name or thrown:
+                    thrown = "*" in name
+                    echoes[at] = throw if thrown else dry
+                if words and len(fx) + (at in echoes) < 2:
+                    fx.append(("C", words[sung_ % len(words)]))
+                sung_ += 1
+                cells[at] = (note(pitch), loud, inst, *fx)
+            at += length
+    assert at == 64, f"not four bars: {text}"
+    return ride(b, cells, ech=echoes, cut=cut)
+
+
+def second(b: Builder, text: str, inst: int, scales: list[tuple], vel: int = 0x48, **levels) -> int:
+    """A second voice under a tune of sing()'s, by each bar's scale (see under)."""
+    return sing(b, under(MARKS.sub("", text), scales), inst, vel, **levels)
+
+
+def cells_of(b: Builder, chain: int, without: str = "") -> dict[int, tuple]:
+    """What a chain is made of, without the effects of these letters."""
+    cells = {}
+    for bar, (phrase, up) in enumerate(b.s.chains[chain][:4]):
+        for i, st in enumerate(b.s.phrases[phrase]):
+            fx = [tuple(f) for f in st.fx if f and f[0] not in without]
+            if st.note != NOTE_NONE or fx:
+                pitch = st.note if st.note in (NOTE_NONE, NOTE_OFF) else st.note + up
+                cells[bar * 16 + i] = (pitch, st.vel, st.inst, *fx)
+    return cells
+
+
+def wet(b: Builder, chain, **levels):
+    """A chain once more, with its effects turned (see ride) in
+    place of any it had of the same kind; a list or a dict
+    of chains as well."""
+    if isinstance(chain, dict):
+        return {k: wet(b, x, **levels) for k, x in chain.items()}
+    if isinstance(chain, list):
+        return [wet(b, x, **levels) for x in chain]
+    letters = {"cut": "C", "rvb": "V", "ech": "E"}
+    return ride(b, cells_of(b, chain, "".join(letters[k] for k in levels)), **levels)
 
 
 # --- 21. Rubber Parade: acid on one note, A -----------------------------------------------------------------

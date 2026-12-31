@@ -46,23 +46,23 @@ There are twenty-five songs in `songs/`. Each one loops back to the start when i
 
 | File | Song | Tempo | Length | Style |
 |---|---|---|---|---|
-| `01_night_drive.json` | Night Drive | 100 | 3:12 | Synthwave. Am–F–C–G, arpeggios and a lead |
-| `02_pixel_quest.json` | Pixel Quest | 150 | 2:08 | Chiptune. Pulse-wave melody, with a bridge |
-| `03_warehouse.json` | Warehouse | 130 | 2:42 | Techno. A 303-style acid line opened up with CUT |
-| `04_amen_rush.json` | Amen Rush | 172 | 1:51 | Drum and bass. Ghost snares and a Reese bass |
-| `05_tidepool.json` | Tidepool | 84 | 3:37 | Downtempo. A rhythm swung with DLY, FM keys and bells |
-| `06_neon_avenue.json` | Neon Avenue | 118 | 2:42 | House. FM bass, piano stabs in three voices, a bluesy lead |
-| `07_riot_grid.json` | Riot Grid | 140 | 2:24 | Breakbeat and rave. Acid line, siren, a metallic pulse in fives |
+| `01_night_drive.json` | Night Drive | 100 | 3:12 | Synthwave. A sung hook over pumping chords, arpeggios |
+| `02_pixel_quest.json` | Pixel Quest | 150 | 2:08 | Chiptune. Pulse-wave melody that borrows chords from outside its key |
+| `03_warehouse.json` | Warehouse | 130 | 2:42 | Techno. A 303-style acid line opened up with CUT, a voice in pieces |
+| `04_amen_rush.json` | Amen Rush | 172 | 1:51 | Drum and bass. Ghost snares, a Reese bass and a chopped voice |
+| `05_tidepool.json` | Tidepool | 84 | 3:37 | Downtempo. A rhythm swung with DLY, warm keys and a soft voice |
+| `06_neon_avenue.json` | Neon Avenue | 118 | 2:42 | House. FM bass, piano stabs in three voices, a sung lead |
+| `07_riot_grid.json` | Riot Grid | 140 | 2:24 | Breakbeat and rave. Acid line, siren, a tom in fives |
 | `08_crimson_wind.json` | Crimson Wind | 166 | 1:49 | FM rock. Galloping bass, power chords, a lead in harmony |
 | `09_sky_citadel.json` | Sky Citadel | 124 | 2:27 | Orchestral. Brass theme, strings, harpsichord, timpani |
 | `10_bamboo_shade.json` | Bamboo Shade | 106 | 2:24 | Funk on a Japanese scale. Slap bass, koto, shakuhachi |
-| `11_palm_shadow.json` | Palm Shadow | 114 | 2:48 | Synth funk. A clipped lead with its echo, FM mallets |
+| `11_palm_shadow.json` | Palm Shadow | 114 | 2:48 | Synth funk. A clipped lead, and a voice for the chorus |
 | `12_convertible_sky.json` | Convertible Sky | 134 | 2:16 | Driving synth pop. Sequenced bass, synth brass, a sax-like lead |
-| `13_night_stakeout.json` | Night Stakeout | 98 | 2:17 | Slow suspense. A filtered sequence, glassy bells, gated snare |
+| `13_night_stakeout.json` | Night Stakeout | 98 | 2:17 | Slow suspense. A filtered sequence, a hummed tune, gated snare |
 | `14_azure_circuit.json` | Azure Circuit | 156 | 1:50 | Fast, bright funk rock. Popping bass, a brassy lead in thirds |
-| `15_palm_coast_run.json` | Palm Coast Run | 146 | 2:24 | Latin fusion for a long drive. FM keys and brass, congas, marimba |
+| `15_palm_coast_run.json` | Palm Coast Run | 146 | 2:24 | Latin fusion for a long drive. FM keys, brass, congas, nylon guitar |
 | `16_midnight_current.json` | Midnight Current | 128 | 2:22 | Dance rock. Octave bass, cut guitar, a sung lead with voices |
-| `17_lantern_river.json` | Lantern River | 120 | 2:08 | A folk song scale over a club beat. Taiko, shamisen, flute |
+| `17_lantern_river.json` | Lantern River | 120 | 2:08 | A folk song scale over a club beat. Taiko, shamisen, flute, voices |
 | `18_deep_tank.json` | Deep Tank | 125 | 2:33 | Minimal techno built a layer at a time, with a slow choir |
 | `19_television_gold.json` | Television Gold | 132 | 2:25 | Disco from an old song show. Strings, cut guitar, syndrums |
 | `20_first_train_home.json` | First Train Home | 96 | 2:30 | A quiet piano song that ends on the dance floor |
@@ -106,7 +106,8 @@ MENU | SONG 02 › CHAIN 05 › PHRASE 08 › INST 05 | LIVE › | ▶ PLAY
 - **Going back:** touch a name further left, or press B.
 - **The bar at the bottom** has what is done most on the screen: open or add, NEW, CLEAR, − and + (held, they repeat), UNDO. **MORE** has the rest: copy, cut, paste, clone, big steps, tracks, mute, solo, tempo, octave, REC, FOLLOW and so on.
 - **PICK / DRAW** turns SONG, CHAIN and PHRASE into a touch pad for what the cursor is on, and **LIST** back.
-- **MENU** has SONGS, SAVE, HELP (the levels and all shortcuts), the visualizer, LATENCY and the privacy policy.
+- **MENU** has SONGS, SAVE, HELP (the levels and all shortcuts), the visualizer, LATENCY, EXPORT WAV and the privacy policy.
+- **EXPORT WAV** writes the song as it plays from its first row, once through, with the echo and reverb ringing out: 48 kHz, 16 bits, stereo. Mutes and faders count; the performance effects do not. On Android you choose where it goes; on a computer it goes to `~/Music/Phonolite`. You can go on playing and editing meanwhile.
 - SONG and SONGS scroll with the finger.
 
 | PICK / DRAW on | The pad |
@@ -197,11 +198,13 @@ Held, L2 and R2 give the buttons a second set of functions; the bottom bar shows
 
 Edits to the open song are saved before another is opened. SONGS lists the folder of the song that was opened, or `songs/`.
 
-On the INST screen, REVERB is how much of the instrument goes to the room all tracks share, and DETUNE adds a second oscillator a little off the first (pulse, saw and FM), which thickens leads and pads. Songs from before they existed have both at 0.
+On the INST screen, REVERB is how much of the instrument goes to the room all tracks share, and DETUNE adds a second oscillator a little off the first (pulse, saw and FM), which thickens leads and pads. VIBRATO comes in once a note is held. Songs from before they existed have all three at 0.
+
+Besides PULSE, SAW, FM and the drums there are two richer sounds. SUPER is seven saws side by side: DETUNE spreads them, WIDTH is how loud the outer six are, FENV opens the filter at each note. VOX is a voice: its CUTOFF is the vowel, from dark to bright (U, O, A, E, I), so CUT makes it say something else; MOVE lets each note open up ("wa"), BREATH adds air.
 
 The top screen's TRACKS window shows what each track plays as it is heard: its note and the effects at work. RET, KIL and DLY show for their step, ARP, CHD and SLD for as long as the note, CUT, RVB and ECH until the next of their kind (they do act on all notes until then).
 
-A step has room for two of nine effects: ARP (arpeggio), CHD (chord: two more notes, that many semitones up, e.g. 37 for a minor triad), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill), SLD (slide), RVB (how much of the track goes to the reverb, in place of the instrument's REVERB) and ECH (how much goes to the song's echo, a dotted eighth).
+A step has room for two of nine effects: ARP (arpeggio), CHD (chord: two more notes, that many semitones up, e.g. 37 for a minor triad), RET (retrigger), CUT (cutoff; on a VOX, the vowel), DLY (delay), KIL (kill), SLD (slide), RVB (how much of the track goes to the reverb, in place of the instrument's REVERB) and ECH (how much goes to the song's echo, a dotted eighth).
 
 CUT, RVB and ECH are levels: they stay where they are put, for the track's next phrases too, until the next one or until play starts again. To ride one through a part, write it on several steps; to end it, write the old level (ECH 00).
 
@@ -214,7 +217,7 @@ CUT, RVB and ECH are levels: they stay where they are put, for the track's next 
  play, audition ─── lock-free SPSC queue ─▶  drained at the start of each callback
                                               (at_frame runs a command on that exact sample)
                                              sequencer (inside the callback, sample-accurate)
-                                             six synth types → faders → live effects → DAC
+                                             eight synth types → faders → live effects → DAC
  AVSync ◀── step events (stamped with their start frame)
         ◀── clock (seqlock; frame ↔ time mapping smoothed by a DLL)
         ◀── audition records (input time, frame sounded)
@@ -261,6 +264,7 @@ On a Mac, the LATENCY screen shows the figures for the actual device.
 - `phonolite/library.py`: the song files the SONGS screen lists
 - `phonolite/sync.py`: sync and latency calculations
 - `phonolite/ui.py`: the widgets for the two screens
+- `phonolite/export.py`: the song as a WAV file, rendered by an engine of its own on another thread
 - `phonolite/shell.py`: the bars around the bottom screen, MORE, MENU and HELP; the shortcuts shown
 - `phonolite/buttons.py`: which face button is OK, and what is printed on them
 - `phonolite/pads.py`: the touch pads of the edit screens

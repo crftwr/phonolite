@@ -5,9 +5,10 @@ WRITE
 - Type the steps, or draw notes on a piano roll and velocities and effects as bars.
 - Nine effects for single steps, such as arpeggio, chord, slide, retrigger and echo.
 - Undo, copy and paste, and clone.
+- Export the song as a WAV file.
 
 SHAPE THE SOUND
-- Six kinds of synth: pulse, saw, FM, kick, snare and hat.
+- Eight kinds of synth: pulse, saw, FM, super saw, a singing voice, kick, snare and hat.
 - Envelope, filter, detune and reverb on large sliders, heard while the song plays.
 
 PLAY LIVE
@@ -28,7 +29,6 @@ Everything can be done by touch. A gamepad's buttons have shortcuts, and the scr
 
 GOOD TO KNOW
 - On a device with one screen, both screens share it and the text gets small.
-- Songs cannot be exported as audio files yet.
 
 Free, with no ads, no account and no data collection. Phonolite asks for no permissions and does not use the network.
 

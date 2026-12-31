@@ -48,6 +48,7 @@ from __future__ import annotations
 import argparse
 import math
 import sys
+import tempfile
 import time
 import webbrowser
 from collections import deque
@@ -60,7 +61,9 @@ from puikit.event import Event, EventType
 from puikit.layout import Item, VSplit
 
 from .buttons import REPEAT, Buttons
-from .engine import CHAINS, EMPTY, FX_ORDER, INSTS, NOTE_NONE, NOTE_OFF, PHRASES, SONG_ROWS, STEPS, TRACKS, Engine
+from .engine import (CHAINS, EMPTY, FX_ORDER, INST_TYPES, INSTS, NOTE_NONE, NOTE_OFF, PHRASES, SONG_ROWS, STEPS, TRACKS,
+                     Engine)
+from .export import Export, first_row, free_name
 from .library import Library
 from .live import Live, chain_length, own_phrase
 from .model import Instrument, Song, Step, demo_song, inst_fields, new_song
@@ -179,6 +182,10 @@ class Tracker:
         self.sync = AVSync(engine)
         self.muted = [False] * TRACKS
         self.open_url = lambda url: False   # shows a web page, False if it cannot; main() sets it
+        self.export: Export | None = None   # the WAV file being written
+        self.export_to = Path.home() / "Music" / "Phonolite"
+        self.hand_over = None               # Android: asks where to put the finished file; see on_export
+        self.handed: str | None = None      # what came of that: a message, set from any thread
         # where the user is
         self.screen = "PHRASE"
         self.prev_screen = "PHRASE"
@@ -383,6 +390,53 @@ class Tracker:
 
     def on_help(self, _):
         self._sheet("help")
+
+    def on_export(self, _):
+        """The song once through as a WAV file, with the mutes and faders as
+        they are. It goes to ``export_to``; with ``hand_over(path, name)`` it is
+        a temporary file, for the system to put where the user says."""
+        if self.export:
+            return self._say_export()
+        if first_row(self.song) is None:
+            return self.say("THE SONG IS EMPTY", 3)
+        try:
+            if self.hand_over:
+                path = Path(tempfile.gettempdir()) / "export.wav"
+            else:
+                self.export_to.mkdir(parents=True, exist_ok=True)
+                path = free_name(self.export_to, self._export_name())
+        except OSError as e:
+            return self.say(f"NOT EXPORTED: {e.strerror}", 3)
+        self._export_as = self._export_name()
+        self.export = Export(self.song, path, self.muted, self.live.volume)
+        self.export.start()
+        self._say_export()
+
+    def _export_name(self) -> str:
+        return self.path.stem.removesuffix(".phonolite") if self.path else "song"
+
+    def _say_export(self) -> None:
+        text = f"EXPORTING {int(self.export.progress * 100)}%"
+        if text != self.message:
+            self.say(text, 3)
+
+    def _export_frame(self) -> None:
+        """Once a frame: how far it is, and what to do with the file."""
+        if self.handed:
+            self.handed, text = None, self.handed
+            self.say(text, 4)
+        if not self.export:
+            return
+        if self.export.is_alive():
+            return self._say_export()
+        done, self.export = self.export, None
+        if done.error:
+            self.say(f"NOT EXPORTED: {done.error}", 4)
+        elif self.hand_over:
+            self.say("CHOOSE WHERE TO SAVE IT")
+            self.hand_over(str(done.path), f"{self._export_as}.wav")
+        else:
+            self.say(f"EXPORTED TO {done.path.parent.name}/{done.path.name}", 5)
 
     def on_privacy(self, _):
         """The privacy policy, in the browser; its address where there is none."""
@@ -846,7 +900,7 @@ class Tracker:
         inst = self.song.insts[self.inst]
         inst = Instrument(inst.name, inst.type, list(inst.params))
         if self.inst_row == 0:
-            inst.type = (inst.type + delta) % 6
+            inst.type = (inst.type + delta) % len(INST_TYPES)
         else:
             fields = inst_fields(inst.type)
             if self.inst_row - 1 >= len(fields):
@@ -1251,6 +1305,7 @@ class Tracker:
     def frame(self) -> tuple[bool, bool]:
         """(top needs a redraw, bottom needs a redraw)."""
         moved = self.sync.update()
+        self._export_frame()
         self.shell.frame()
         self.pads.frame()
         if self.recording and self.click and self.sync.clock.playing == 1:
@@ -1447,11 +1502,14 @@ class App:
             pass
 
 
-def main(argv=None, on_start=None, library: Library | None = None, open_url=webbrowser.open) -> None:
+def main(argv=None, on_start=None, library: Library | None = None, open_url=webbrowser.open,
+         hand_over=None) -> None:
     """``on_start`` gets the App once it is made (the Android launcher keeps it).
     ``library``: the songs to choose from; by default the ones beside the song,
     or in songs/.
-    ``open_url(url)`` shows a web page, and returns False if it cannot."""
+    ``open_url(url)`` shows a web page, and returns False if it cannot.
+    ``hand_over(path, name)`` saves an exported file where the user says, and
+    answers through ``Tracker.handed``; by default it goes to ~/Music/Phonolite."""
     ap = argparse.ArgumentParser(description="Phonolite (PuiKit)")
     ap.add_argument("song", nargs="?", help="a song .json (default: the demo)")
     ap.add_argument("--backend", default="gui")
@@ -1484,12 +1542,16 @@ def main(argv=None, on_start=None, library: Library | None = None, open_url=webb
         tracker = Tracker(engine, song, path=path, library=library)
         tracker.visual = args.visual
         tracker.open_url = open_url
+        tracker.hand_over = hand_over
         if path:
             tracker.screen = "SONG"      # a song file opens on its arrangement
         app = App(backend, tracker, fps=args.fps, handheld=handheld, font_size=args.font_size)
         if on_start is not None:
             on_start(app)
         app.run()
+    if tracker.export:
+        tracker.export.cancelled = True     # half a file is none
+        tracker.export.join(2)
     engine.close()
 
 

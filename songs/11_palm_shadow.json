@@ -7,210 +7,210 @@
   "HAT",
   "BASS",
   "CLAV",
-  "MALLET",
+  "PLUCK",
   "LEAD",
-  "ECHO"
+  "VOX"
  ],
  "song": [
   [
    1,
-   2,
-   4,
-   5,
-   7,
-   0,
    11,
-   13
-  ],
-  [
-   1,
+   2,
    3,
-   4,
-   5,
-   7,
-   0,
-   12,
-   14
-  ],
-  [
-   1,
-   2,
-   4,
-   6,
-   8,
-   10,
-   0,
-   0
-  ],
-  [
-   1,
-   3,
-   4,
-   6,
-   8,
-   10,
-   0,
-   0
-  ],
-  [
-   1,
-   2,
-   4,
-   5,
-   7,
-   0,
-   11,
-   13
-  ],
-  [
-   1,
-   2,
-   4,
-   5,
-   7,
-   0,
-   12,
-   14
-  ],
-  [
-   1,
-   2,
-   4,
-   5,
-   7,
-   0,
-   11,
-   13
-  ],
-  [
-   1,
-   3,
-   4,
-   5,
-   7,
-   0,
-   12,
-   14
-  ],
-  [
-   1,
-   2,
-   4,
-   6,
-   8,
-   10,
    15,
-   16
-  ],
-  [
-   1,
-   3,
-   4,
-   6,
-   8,
-   10,
-   15,
-   16
-  ],
-  [
    0,
-   0,
-   4,
-   0,
-   0,
-   9,
-   0,
-   0
-  ],
-  [
-   1,
-   0,
-   4,
-   0,
-   0,
-   9,
-   0,
-   0
-  ],
-  [
-   1,
-   2,
-   4,
    5,
-   7,
-   9,
-   0,
-   0
+   7
   ],
   [
    1,
-   3,
-   4,
-   5,
-   7,
-   9,
-   0,
-   0
-  ],
-  [
-   1,
-   2,
-   4,
-   5,
-   7,
-   9,
-   11,
-   13
-  ],
-  [
-   1,
-   2,
-   4,
-   5,
-   7,
-   9,
    12,
-   14
+   2,
+   3,
+   15,
+   0,
+   6,
+   8
   ],
   [
    1,
-   2,
-   4,
-   5,
-   7,
-   9,
    11,
-   13
-  ],
-  [
-   1,
-   3,
-   4,
-   5,
-   7,
-   9,
-   12,
-   14
-  ],
-  [
-   1,
    2,
    4,
-   6,
-   8,
-   10,
-   15,
-   16
+   16,
+   14,
+   0,
+   0
   ],
   [
    1,
-   3,
+   12,
+   2,
    4,
-   6,
-   8,
-   10,
+   16,
+   14,
+   0,
+   0
+  ],
+  [
+   1,
+   11,
+   2,
+   3,
    15,
-   16
+   0,
+   5,
+   7
+  ],
+  [
+   1,
+   11,
+   2,
+   3,
+   15,
+   0,
+   6,
+   8
+  ],
+  [
+   1,
+   11,
+   2,
+   3,
+   15,
+   0,
+   5,
+   7
+  ],
+  [
+   1,
+   12,
+   2,
+   3,
+   15,
+   0,
+   6,
+   8
+  ],
+  [
+   1,
+   11,
+   2,
+   4,
+   16,
+   14,
+   10,
+   9
+  ],
+  [
+   1,
+   12,
+   2,
+   4,
+   16,
+   14,
+   10,
+   9
+  ],
+  [
+   0,
+   0,
+   2,
+   0,
+   0,
+   13,
+   0,
+   0
+  ],
+  [
+   1,
+   0,
+   2,
+   0,
+   0,
+   13,
+   0,
+   0
+  ],
+  [
+   1,
+   11,
+   2,
+   3,
+   15,
+   13,
+   0,
+   0
+  ],
+  [
+   1,
+   12,
+   2,
+   3,
+   15,
+   13,
+   0,
+   0
+  ],
+  [
+   1,
+   11,
+   2,
+   3,
+   15,
+   13,
+   5,
+   7
+  ],
+  [
+   1,
+   11,
+   2,
+   3,
+   15,
+   13,
+   6,
+   8
+  ],
+  [
+   1,
+   11,
+   2,
+   3,
+   15,
+   13,
+   5,
+   7
+  ],
+  [
+   1,
+   12,
+   2,
+   3,
+   15,
+   13,
+   6,
+   8
+  ],
+  [
+   1,
+   11,
+   2,
+   4,
+   16,
+   14,
+   10,
+   9
+  ],
+  [
+   1,
+   12,
+   2,
+   4,
+   16,
+   14,
+   10,
+   9
   ]
  ],
  "chains": {
@@ -348,81 +348,15 @@
   ],
   "2": [
    [
-    3,
+    4,
     0
    ],
    [
-    3,
+    4,
     0
    ],
    [
-    3,
-    0
-   ],
-   [
-    3,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ]
-  ],
-  "3": [
-   [
-    3,
-    0
-   ],
-   [
-    3,
-    0
-   ],
-   [
-    3,
+    4,
     0
    ],
    [
@@ -478,21 +412,87 @@
     0
    ]
   ],
+  "3": [
+   [
+    5,
+    0
+   ],
+   [
+    5,
+    0
+   ],
+   [
+    6,
+    0
+   ],
+   [
+    7,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ]
+  ],
   "4": [
    [
-    5,
+    8,
     0
    ],
    [
-    5,
+    9,
     0
    ],
    [
-    5,
+    10,
     0
    ],
    [
-    5,
+    11,
     0
    ],
    [
@@ -546,139 +546,7 @@
   ],
   "5": [
    [
-    6,
-    0
-   ],
-   [
-    6,
-    0
-   ],
-   [
-    7,
-    0
-   ],
-   [
-    8,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ]
-  ],
-  "6": [
-   [
-    9,
-    0
-   ],
-   [
-    10,
-    0
-   ],
-   [
-    11,
-    0
-   ],
-   [
     12,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ]
-  ],
-  "7": [
-   [
-    13,
     0
    ],
    [
@@ -742,7 +610,7 @@
     0
    ]
   ],
-  "8": [
+  "6": [
    [
     16,
     0
@@ -808,17 +676,17 @@
     0
    ]
   ],
-  "9": [
-   [
-    20,
-    0
-   ],
+  "7": [
    [
     20,
     0
    ],
    [
     21,
+    0
+   ],
+   [
+    0,
     0
    ],
    [
@@ -874,21 +742,153 @@
     0
    ]
   ],
-  "10": [
+  "8": [
+   [
+    20,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
    [
     23,
     0
    ],
    [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ]
+  ],
+  "9": [
+   [
     24,
     0
    ],
    [
-    21,
+    25,
     0
    ],
    [
-    25,
+    26,
+    0
+   ],
+   [
+    27,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ]
+  ],
+  "10": [
+   [
+    28,
+    0
+   ],
+   [
+    29,
+    0
+   ],
+   [
+    30,
+    0
+   ],
+   [
+    31,
     0
    ],
    [
@@ -942,81 +942,15 @@
   ],
   "11": [
    [
-    26,
-    0
-   ],
-   [
-    27,
-    0
-   ],
-   [
-    28,
-    0
-   ],
-   [
-    29,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ],
-   [
-    null,
-    0
-   ]
-  ],
-  "12": [
-   [
-    30,
-    0
-   ],
-   [
-    31,
-    0
-   ],
-   [
     32,
+    0
+   ],
+   [
+    3,
+    0
+   ],
+   [
+    3,
     0
    ],
    [
@@ -1072,7 +1006,15 @@
     0
    ]
   ],
-  "13": [
+  "12": [
+   [
+    32,
+    0
+   ],
+   [
+    3,
+    0
+   ],
    [
     34,
     0
@@ -1082,11 +1024,69 @@
     0
    ],
    [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ],
+   [
+    null,
+    0
+   ]
+  ],
+  "13": [
+   [
     36,
     0
    ],
    [
     37,
+    0
+   ],
+   [
+    38,
+    0
+   ],
+   [
+    39,
     0
    ],
    [
@@ -1140,19 +1140,19 @@
   ],
   "14": [
    [
-    38,
-    0
-   ],
-   [
-    39,
-    0
-   ],
-   [
     40,
     0
    ],
    [
     41,
+    0
+   ],
+   [
+    42,
+    0
+   ],
+   [
+    43,
     0
    ],
    [
@@ -1206,19 +1206,19 @@
   ],
   "15": [
    [
-    42,
-    0
-   ],
-   [
-    43,
-    0
-   ],
-   [
     44,
     0
    ],
    [
     45,
+    0
+   ],
+   [
+    46,
+    0
+   ],
+   [
+    47,
     0
    ],
    [
@@ -1272,19 +1272,19 @@
   ],
   "16": [
    [
-    46,
-    0
-   ],
-   [
-    47,
-    0
-   ],
-   [
     48,
     0
    ],
    [
     49,
+    0
+   ],
+   [
+    50,
+    0
+   ],
+   [
+    51,
     0
    ],
    [
@@ -1924,144 +1924,144 @@
   ],
   "4": [
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 50,
-    "vel": 127,
-    "inst": 1,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 50,
-    "vel": 127,
-    "inst": 1,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 50,
-    "vel": 127,
-    "inst": 1,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 50,
-    "vel": 127,
-    "inst": 1,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 50,
+    "note": 90,
     "vel": 96,
-    "inst": 1,
+    "inst": 2,
     "fx": [
      null,
      null
     ]
    },
    {
-    "note": 50,
-    "vel": 127,
-    "inst": 1,
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
     ]
    },
    {
-    "note": 50,
-    "vel": 127,
-    "inst": 1,
+    "note": 90,
+    "vel": 64,
+    "inst": 2,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 90,
+    "vel": 96,
+    "inst": 2,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 90,
+    "vel": 64,
+    "inst": 2,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 90,
+    "vel": 64,
+    "inst": 2,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 90,
+    "vel": 96,
+    "inst": 2,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 90,
+    "vel": 64,
+    "inst": 2,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 90,
+    "vel": 96,
+    "inst": 2,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 90,
+    "vel": 64,
+    "inst": 2,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 90,
+    "vel": 64,
+    "inst": 2,
     "fx": [
      null,
      null
@@ -2069,152 +2069,6 @@
    }
   ],
   "5": [
-   {
-    "note": 90,
-    "vel": 96,
-    "inst": 2,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 90,
-    "vel": 64,
-    "inst": 2,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 90,
-    "vel": 96,
-    "inst": 2,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 90,
-    "vel": 64,
-    "inst": 2,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 90,
-    "vel": 64,
-    "inst": 2,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 90,
-    "vel": 96,
-    "inst": 2,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 90,
-    "vel": 64,
-    "inst": 2,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 90,
-    "vel": 96,
-    "inst": 2,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 90,
-    "vel": 64,
-    "inst": 2,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 90,
-    "vel": 64,
-    "inst": 2,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "6": [
    {
     "note": 31,
     "vel": 127,
@@ -2360,7 +2214,7 @@
     ]
    }
   ],
-  "7": [
+  "6": [
    {
     "note": 27,
     "vel": 127,
@@ -2506,7 +2360,7 @@
     ]
    }
   ],
-  "8": [
+  "7": [
    {
     "note": 29,
     "vel": 127,
@@ -2652,7 +2506,7 @@
     ]
    }
   ],
-  "9": [
+  "8": [
    {
     "note": 36,
     "vel": 127,
@@ -2798,7 +2652,7 @@
     ]
    }
   ],
-  "10": [
+  "9": [
    {
     "note": 38,
     "vel": 127,
@@ -2944,7 +2798,7 @@
     ]
    }
   ],
-  "11": [
+  "10": [
    {
     "note": 39,
     "vel": 127,
@@ -3090,7 +2944,7 @@
     ]
    }
   ],
-  "12": [
+  "11": [
    {
     "note": 41,
     "vel": 127,
@@ -3236,11 +3090,166 @@
     ]
    }
   ],
+  "12": [
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     [
+      "E",
+      56
+     ]
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 82,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 104,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 78,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
   "13": [
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
     "fx": [
      null,
      null
@@ -3256,14 +3265,80 @@
     ]
    },
    {
-    "note": 55,
-    "vel": 96,
-    "inst": 4,
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 88,
+    "inst": 6,
     "fx": [
      [
-      "H",
-      55
+      "K",
+      4
      ],
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
      null
     ]
    },
@@ -3286,60 +3361,9 @@
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 55,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 55,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
+    "note": 74,
+    "vel": 104,
+    "inst": 6,
     "fx": [
      null,
      null
@@ -3365,27 +3389,6 @@
    },
    {
     "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 55,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
     "vel": null,
     "inst": null,
     "fx": [
@@ -3396,31 +3399,25 @@
   ],
   "14": [
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 51,
-    "vel": 96,
-    "inst": 4,
+    "note": 75,
+    "vel": 88,
+    "inst": 6,
     "fx": [
      [
-      "H",
-      71
+      "K",
+      4
+     ],
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     [
+      "K",
+      4
      ],
      null
     ]
@@ -3435,6 +3432,42 @@
     ]
    },
    {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 82,
+    "vel": 127,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
     "note": 0,
     "vel": null,
     "inst": null,
@@ -3453,14 +3486,47 @@
     ]
    },
    {
-    "note": 51,
-    "vel": 96,
-    "inst": 4,
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
-     [
-      "H",
-      71
-     ],
+     null,
+     null
+    ]
+   },
+   {
+    "note": 81,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
      null
     ]
    },
@@ -3475,75 +3541,6 @@
    },
    {
     "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 51,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 51,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
     "vel": null,
     "inst": null,
     "fx": [
@@ -3554,2294 +3551,8 @@
   ],
   "15": [
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 53,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 53,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 53,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 53,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "16": [
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 60,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 60,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 60,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 60,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "17": [
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 62,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 62,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 62,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 62,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      55
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "18": [
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 63,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 63,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 63,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 63,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "19": [
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 65,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 65,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 65,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 65,
-    "vel": 96,
-    "inst": 4,
-    "fx": [
-     [
-      "H",
-      71
-     ],
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "20": [
-   {
-    "note": 67,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 67,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "21": [
-   {
-    "note": 67,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 67,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "22": [
-   {
-    "note": 65,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 69,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 65,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 69,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 69,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "23": [
-   {
-    "note": 67,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 67,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "24": [
-   {
-    "note": 65,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 69,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 65,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 69,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 69,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "25": [
-   {
-    "note": 69,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
     "note": 77,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 69,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 104,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 72,
-    "inst": 5,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "26": [
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 79,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "27": [
-   {
-    "note": 70,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 67,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "28": [
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 67,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "29": [
-   {
-    "note": 69,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 78,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "30": [
-   {
-    "note": 79,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 79,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 82,
-    "vel": 96,
+    "vel": 88,
     "inst": 6,
     "fx": [
      null,
@@ -5868,7 +3579,255 @@
    },
    {
     "note": 81,
-    "vel": 96,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 84,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 81,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 104,
+    "inst": 6,
+    "fx": [
+     [
+      "E",
+      160
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "16": [
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     [
+      "E",
+      56
+     ]
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 82,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 86,
+    "vel": 127,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 84,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 82,
+    "vel": 88,
     "inst": 6,
     "fx": [
      null,
@@ -5877,8 +3836,1164 @@
    },
    {
     "note": 79,
-    "vel": 116,
+    "vel": 88,
     "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "17": [
+   {
+    "note": 74,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 104,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 82,
+    "vel": 104,
+    "inst": 6,
+    "fx": [
+     [
+      "R",
+      2
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "18": [
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     null
+    ]
+   },
+   {
+    "note": 82,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 87,
+    "vel": 127,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 86,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 84,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 82,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "19": [
+   {
+    "note": 81,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 84,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 89,
+    "vel": 127,
+    "inst": 6,
+    "fx": [
+     [
+      "E",
+      160
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "20": [
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      40
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "21": [
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 67,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     [
+      "C",
+      144
+     ]
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      96
+     ],
+     [
+      "E",
+      160
+     ]
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "22": [
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     [
+      "E",
+      40
+     ]
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     [
+      "C",
+      184
+     ]
+    ]
+   },
+   {
+    "note": 69,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      120
+     ],
+     [
+      "E",
+      160
+     ]
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "23": [
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     [
+      "C",
+      144
+     ]
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     [
+      "C",
+      96
+     ]
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 127,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      136
+     ],
+     [
+      "E",
+      160
+     ]
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "24": [
+   {
+    "note": 79,
+    "vel": 127,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      144
+     ],
+     [
+      "E",
+      40
+     ]
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
@@ -5895,7 +5010,675 @@
    },
    {
     "note": 77,
-    "vel": 96,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      96
+     ],
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      136
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      184
+     ],
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      120
+     ],
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      144
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "25": [
+   {
+    "note": 81,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      96
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      136
+     ],
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 104,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      184
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     [
+      "C",
+      120
+     ]
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "K",
+      4
+     ],
+     [
+      "C",
+      144
+     ]
+    ]
+   },
+   {
+    "note": 81,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      96
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "26": [
+   {
+    "note": 82,
+    "vel": 127,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      136
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      184
+     ],
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      120
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      144
+     ],
+     null
+    ]
+   },
+   {
+    "note": 82,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      96
+     ],
+     null
+    ]
+   },
+   {
+    "note": 87,
+    "vel": 104,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      136
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "27": [
+   {
+    "note": 86,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      184
+     ],
+     null
+    ]
+   },
+   {
+    "note": 84,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      120
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 81,
+    "vel": 88,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      144
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 104,
+    "inst": 7,
+    "fx": [
+     [
+      "C",
+      96
+     ],
+     [
+      "E",
+      192
+     ]
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "28": [
+   {
+    "note": 75,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     [
+      "E",
+      40
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 73,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 72,
     "inst": 6,
     "fx": [
      null,
@@ -5912,9 +5695,319 @@
     ]
    },
    {
-    "note": 74,
-    "vel": 96,
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 67,
+    "vel": 72,
     "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "29": [
+   {
+    "note": 77,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 69,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "30": [
+   {
+    "note": 79,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 79,
+    "vel": 72,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 82,
+    "vel": 88,
+    "inst": 6,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
@@ -5950,18 +6043,18 @@
   ],
   "31": [
    {
-    "note": 128,
-    "vel": null,
-    "inst": null,
+    "note": 82,
+    "vel": 72,
+    "inst": 6,
     "fx": [
      null,
      null
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
+    "note": 81,
+    "vel": 72,
+    "inst": 6,
     "fx": [
      null,
      null
@@ -5987,43 +6080,7 @@
    },
    {
     "note": 77,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 79,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 116,
+    "vel": 72,
     "inst": 6,
     "fx": [
      null,
@@ -6041,25 +6098,7 @@
    },
    {
     "note": 72,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 96,
+    "vel": 88,
     "inst": 6,
     "fx": [
      null,
@@ -6077,6 +6116,60 @@
    },
    {
     "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 128,
     "vel": null,
     "inst": null,
     "fx": [
@@ -6096,45 +6189,24 @@
   ],
   "32": [
    {
-    "note": 75,
-    "vel": 116,
-    "inst": 6,
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
-     null,
-     null
+     [
+      "V",
+      82
+     ],
+     [
+      "E",
+      0
+     ]
     ]
    },
    {
     "note": 0,
     "vel": null,
     "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 79,
-    "vel": 96,
-    "inst": 6,
     "fx": [
      null,
      null
@@ -6159,18 +6231,9 @@
     ]
    },
    {
-    "note": 77,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 116,
-    "inst": 6,
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
     "fx": [
      null,
      null
@@ -6186,9 +6249,9 @@
     ]
    },
    {
-    "note": 74,
-    "vel": 96,
-    "inst": 6,
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
@@ -6204,9 +6267,45 @@
     ]
    },
    {
-    "note": 70,
-    "vel": 96,
-    "inst": 6,
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
     "fx": [
      null,
      null
@@ -6242,81 +6341,9 @@
   ],
   "33": [
    {
-    "note": 72,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
     "note": 0,
     "vel": null,
     "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 81,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 84,
-    "vel": 116,
-    "inst": 6,
     "fx": [
      null,
      null
@@ -6350,11 +6377,86 @@
     ]
    },
    {
-    "note": 128,
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
     "vel": null,
     "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
+    "fx": [
+     [
+      "V",
+      176
+     ],
      null
     ]
    },
@@ -6415,15 +6517,6 @@
     ]
    },
    {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
     "note": 0,
     "vel": null,
     "inst": null,
@@ -6433,11 +6526,14 @@
     ]
    },
    {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
     "fx": [
-     null,
+     [
+      "V",
+      95
+     ],
      null
     ]
    },
@@ -6445,15 +6541,6 @@
     "note": 0,
     "vel": null,
     "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 79,
-    "vel": 56,
-    "inst": 7,
     "fx": [
      null,
      null
@@ -6478,18 +6565,9 @@
     ]
    },
    {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 56,
-    "inst": 7,
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
@@ -6505,7 +6583,7 @@
     ]
    },
    {
-    "note": 128,
+    "note": 0,
     "vel": null,
     "inst": null,
     "fx": [
@@ -6514,18 +6592,48 @@
     ]
    },
    {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
     ]
    },
    {
-    "note": 72,
-    "vel": 56,
-    "inst": 7,
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
+    "fx": [
+     [
+      "V",
+      119
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
@@ -6543,69 +6651,6 @@
     ]
    },
    {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
     "note": 0,
     "vel": null,
     "inst": null,
@@ -6633,11 +6678,14 @@
     ]
    },
    {
-    "note": 128,
-    "vel": null,
-    "inst": null,
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
     "fx": [
-     null,
+     [
+      "V",
+      143
+     ],
      null
     ]
    },
@@ -6660,6 +6708,18 @@
     ]
    },
    {
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
+    "fx": [
+     [
+      "V",
+      152
+     ],
+     null
+    ]
+   },
+   {
     "note": 0,
     "vel": null,
     "inst": null,
@@ -6669,17 +6729,122 @@
     ]
    },
    {
-    "note": 67,
-    "vel": 56,
-    "inst": 7,
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
+    "fx": [
+     [
+      "V",
+      161
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
+    "fx": [
+     [
+      "V",
+      167
+     ],
+     null
+    ]
+   },
+   {
+    "note": 50,
+    "vel": 96,
+    "inst": 1,
+    "fx": [
+     [
+      "V",
+      170
+     ],
+     null
+    ]
+   },
+   {
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
+    "fx": [
+     [
+      "V",
+      173
+     ],
+     null
+    ]
+   },
+   {
+    "note": 50,
+    "vel": 127,
+    "inst": 1,
+    "fx": [
+     [
+      "V",
+      176
+     ],
      null
     ]
    }
   ],
   "36": [
    {
+    "note": 67,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      80
+     ],
+     [
+      "E",
+      96
+     ]
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      82
+     ],
+     null
+    ]
+   },
+   {
     "note": 0,
     "vel": null,
     "inst": null,
@@ -6690,10 +6855,13 @@
    },
    {
     "note": 70,
-    "vel": 56,
-    "inst": 7,
+    "vel": 104,
+    "inst": 5,
     "fx": [
-     null,
+     [
+      "C",
+      84
+     ],
      null
     ]
    },
@@ -6707,7 +6875,31 @@
     ]
    },
    {
-    "note": 128,
+    "note": 74,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      85
+     ],
+     null
+    ]
+   },
+   {
+    "note": 67,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      86
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
     "vel": null,
     "inst": null,
     "fx": [
@@ -6726,10 +6918,245 @@
    },
    {
     "note": 70,
-    "vel": 56,
-    "inst": 7,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      89
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      91
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      92
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "37": [
+   {
+    "note": 67,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      94
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      96
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      98
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      100
+     ],
+     null
+    ]
+   },
+   {
+    "note": 67,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      103
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      105
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      107
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "38": [
+   {
+    "note": 67,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      108
+     ],
      null
     ]
    },
@@ -6744,10 +7171,67 @@
    },
    {
     "note": 75,
-    "vel": 56,
-    "inst": 7,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      110
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      112
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      114
+     ],
+     null
+    ]
+   },
+   {
+    "note": 67,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      115
+     ],
      null
     ]
    },
@@ -6771,19 +7255,13 @@
    },
    {
     "note": 70,
-    "vel": 56,
-    "inst": 7,
+    "vel": 72,
+    "inst": 5,
     "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
+     [
+      "C",
+      117
+     ],
      null
     ]
    },
@@ -6797,7 +7275,63 @@
     ]
    },
    {
-    "note": 128,
+    "note": 75,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      119
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      121
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "39": [
+   {
+    "note": 65,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      123
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
     "vel": null,
     "inst": null,
     "fx": [
@@ -6807,24 +7341,16 @@
    },
    {
     "note": 72,
-    "vel": 56,
-    "inst": 7,
+    "vel": 72,
+    "inst": 5,
     "fx": [
-     null,
+     [
+      "C",
+      124
+     ],
      null
     ]
    },
-   {
-    "note": 70,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "37": [
    {
     "note": 0,
     "vel": null,
@@ -6835,9 +7361,54 @@
     ]
    },
    {
-    "note": 67,
-    "vel": 56,
-    "inst": 7,
+    "note": 69,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      126
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      128
+     ],
+     null
+    ]
+   },
+   {
+    "note": 65,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      129
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
@@ -6854,374 +7425,13 @@
    },
    {
     "note": 69,
-    "vel": 56,
-    "inst": 7,
+    "vel": 72,
+    "inst": 5,
     "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 78,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "38": [
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 79,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 79,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 82,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 81,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 79,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "39": [
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 79,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
+     [
+      "C",
+      132
+     ],
      null
     ]
    },
@@ -7236,10 +7446,13 @@
    },
    {
     "note": 72,
-    "vel": 56,
-    "inst": 7,
+    "vel": 104,
+    "inst": 5,
     "fx": [
-     null,
+     [
+      "C",
+      133
+     ],
      null
     ]
    },
@@ -7253,9 +7466,21 @@
     ]
    },
    {
-    "note": 70,
-    "vel": 56,
-    "inst": 7,
+    "note": 69,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      135
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
@@ -7264,6 +7489,21 @@
   ],
   "40": [
    {
+    "note": 67,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      136
+     ],
+     [
+      "E",
+      56
+     ]
+    ]
+   },
+   {
     "note": 0,
     "vel": null,
     "inst": null,
@@ -7273,11 +7513,35 @@
     ]
    },
    {
+    "note": 75,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      135
+     ],
+     null
+    ]
+   },
+   {
     "note": 0,
     "vel": null,
     "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      133
+     ],
      null
     ]
    },
@@ -7292,127 +7556,20 @@
    },
    {
     "note": 75,
-    "vel": 56,
-    "inst": 7,
+    "vel": 72,
+    "inst": 5,
     "fx": [
-     null,
+     [
+      "C",
+      132
+     ],
      null
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 79,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 75,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 70,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "41": [
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
+    "note": 67,
+    "vel": 72,
+    "inst": 5,
     "fx": [
      null,
      null
@@ -7438,10 +7595,153 @@
    },
    {
     "note": 72,
-    "vel": 56,
-    "inst": 7,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      130
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      128
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      127
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   }
+  ],
+  "41": [
+   {
+    "note": 65,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      126
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      125
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 69,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      123
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 74,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      122
+     ],
+     null
+    ]
+   },
+   {
+    "note": 65,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      121
+     ],
      null
     ]
    },
@@ -7464,11 +7764,14 @@
     ]
    },
    {
-    "note": 77,
-    "vel": 56,
-    "inst": 7,
+    "note": 69,
+    "vel": 72,
+    "inst": 5,
     "fx": [
-     null,
+     [
+      "C",
+      119
+     ],
      null
     ]
    },
@@ -7482,20 +7785,14 @@
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
+    "note": 74,
+    "vel": 104,
+    "inst": 5,
     "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 81,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
+     [
+      "C",
+      118
+     ],
      null
     ]
    },
@@ -7509,43 +7806,19 @@
     ]
    },
    {
-    "note": 84,
-    "vel": 56,
-    "inst": 7,
+    "note": 69,
+    "vel": 72,
+    "inst": 5,
     "fx": [
-     null,
+     [
+      "C",
+      117
+     ],
      null
     ]
    },
    {
     "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 128,
     "vel": null,
     "inst": null,
     "fx": [
@@ -7556,67 +7829,13 @@
   ],
   "42": [
    {
-    "note": 79,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 96,
-    "inst": 6,
+    "note": 67,
+    "vel": 104,
+    "inst": 5,
     "fx": [
      [
-      "S",
-      1
+      "C",
+      116
      ],
      null
     ]
@@ -7632,12 +7851,66 @@
    },
    {
     "note": 75,
-    "vel": 116,
-    "inst": 6,
+    "vel": 72,
+    "inst": 5,
     "fx": [
      [
-      "S",
-      1
+      "C",
+      114
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      113
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 75,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      112
+     ],
+     null
+    ]
+   },
+   {
+    "note": 67,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      111
      ],
      null
     ]
@@ -7661,22 +7934,13 @@
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 96,
-    "inst": 6,
+    "note": 70,
+    "vel": 72,
+    "inst": 5,
     "fx": [
      [
-      "S",
-      1
+      "C",
+      109
      ],
      null
     ]
@@ -7691,11 +7955,35 @@
     ]
    },
    {
+    "note": 75,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      108
+     ],
+     null
+    ]
+   },
+   {
     "note": 0,
     "vel": null,
     "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 70,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      107
+     ],
      null
     ]
    },
@@ -7711,67 +7999,13 @@
   ],
   "43": [
    {
-    "note": 77,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 96,
-    "inst": 6,
+    "note": 69,
+    "vel": 104,
+    "inst": 5,
     "fx": [
      [
-      "S",
-      1
+      "C",
+      106
      ],
      null
     ]
@@ -7786,11 +8020,68 @@
     ]
    },
    {
+    "note": 77,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      104
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      103
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 77,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      102
+     ],
+     null
+    ]
+   },
+   {
     "note": 69,
-    "vel": 116,
-    "inst": 6,
+    "vel": 72,
+    "inst": 5,
     "fx": [
-     null,
+     [
+      "C",
+      101
+     ],
      null
     ]
    },
@@ -7813,20 +8104,14 @@
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
+    "note": 72,
+    "vel": 72,
+    "inst": 5,
     "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     null,
+     [
+      "C",
+      99
+     ],
      null
     ]
    },
@@ -7840,11 +8125,35 @@
     ]
    },
    {
+    "note": 77,
+    "vel": 104,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      98
+     ],
+     null
+    ]
+   },
+   {
     "note": 0,
     "vel": null,
     "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 72,
+    "vel": 72,
+    "inst": 5,
+    "fx": [
+     [
+      "C",
+      97
+     ],
      null
     ]
    },
@@ -7860,11 +8169,14 @@
   ],
   "44": [
    {
-    "note": 79,
-    "vel": 116,
-    "inst": 6,
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
-     null,
+     [
+      "E",
+      0
+     ],
      null
     ]
    },
@@ -7878,269 +8190,18 @@
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 82,
+    "note": 55,
     "vel": 96,
-    "inst": 6,
+    "inst": 4,
     "fx": [
      [
-      "S",
-      1
+      "H",
+      55
      ],
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 87,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 86,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
      [
-      "S",
-      1
-     ],
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   }
-  ],
-  "45": [
-   {
-    "note": 84,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     [
-      "S",
-      1
-     ],
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 81,
-    "vel": 96,
-    "inst": 6,
-    "fx": [
-     [
-      "S",
-      1
-     ],
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 77,
-    "vel": 116,
-    "inst": 6,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
+      "E",
+      3
+     ]
     ]
    },
    {
@@ -8148,6 +8209,18 @@
     "vel": null,
     "inst": null,
     "fx": [
+     [
+      "E",
+      4
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
      null,
      null
     ]
@@ -8158,6 +8231,305 @@
     "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 55,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      8
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      9
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 55,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      11
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      13
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 55,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      18
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      19
+     ],
+     null
+    ]
+   }
+  ],
+  "45": [
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 55,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      23
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      24
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 55,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      28
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      29
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 55,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      32
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      33
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 55,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      38
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      39
+     ],
      null
     ]
    }
@@ -8182,47 +8554,29 @@
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
+    "note": 51,
+    "vel": 96,
+    "inst": 4,
     "fx": [
-     null,
-     null
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      43
+     ]
     ]
    },
    {
-    "note": 79,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
+    "note": 128,
     "vel": null,
     "inst": null,
     "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
+     [
+      "E",
+      44
+     ],
      null
     ]
    },
@@ -8245,9 +8599,72 @@
     ]
    },
    {
-    "note": 77,
-    "vel": 56,
-    "inst": 7,
+    "note": 51,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      48
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      50
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 51,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      52
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      53
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
@@ -8263,15 +8680,6 @@
     ]
    },
    {
-    "note": 75,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
     "note": 0,
     "vel": null,
     "inst": null,
@@ -8281,29 +8689,29 @@
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
+    "note": 51,
+    "vel": 96,
+    "inst": 4,
     "fx": [
-     null,
-     null
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      58
+     ]
     ]
    },
    {
-    "note": 0,
+    "note": 128,
     "vel": null,
     "inst": null,
     "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 72,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
+     [
+      "E",
+      60
+     ],
      null
     ]
    }
@@ -8328,47 +8736,29 @@
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
+    "note": 53,
+    "vel": 96,
+    "inst": 4,
     "fx": [
-     null,
-     null
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      63
+     ]
     ]
    },
    {
-    "note": 77,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
+    "note": 128,
     "vel": null,
     "inst": null,
     "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
+     [
+      "E",
+      65
+     ],
      null
     ]
    },
@@ -8391,9 +8781,72 @@
     ]
    },
    {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
+    "note": 53,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      69
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      70
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 53,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      72
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      74
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
@@ -8409,15 +8862,6 @@
     ]
    },
    {
-    "note": 69,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
     "note": 0,
     "vel": null,
     "inst": null,
@@ -8427,29 +8871,29 @@
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
+    "note": 53,
+    "vel": 96,
+    "inst": 4,
     "fx": [
-     null,
-     null
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      79
+     ]
     ]
    },
    {
-    "note": 0,
+    "note": 128,
     "vel": null,
     "inst": null,
     "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 74,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
+     [
+      "E",
+      80
+     ],
      null
     ]
    }
@@ -8460,7 +8904,46 @@
     "vel": null,
     "inst": null,
     "fx": [
+     [
+      "E",
+      80
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 60,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      77
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      76
+     ],
      null
     ]
    },
@@ -8483,11 +8966,65 @@
     ]
    },
    {
-    "note": 79,
-    "vel": 56,
-    "inst": 7,
+    "note": 60,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      72
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      71
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 60,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      69
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      67
+     ],
      null
     ]
    },
@@ -8519,83 +9056,29 @@
     ]
    },
    {
-    "note": 0,
+    "note": 60,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      62
+     ]
+    ]
+   },
+   {
+    "note": 128,
     "vel": null,
     "inst": null,
     "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 82,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 87,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 86,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
+     [
+      "E",
+      61
+     ],
      null
     ]
    }
@@ -8620,47 +9103,29 @@
     ]
    },
    {
-    "note": 0,
-    "vel": null,
-    "inst": null,
+    "note": 62,
+    "vel": 96,
+    "inst": 4,
     "fx": [
-     null,
-     null
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      57
+     ]
     ]
    },
    {
-    "note": 84,
-    "vel": 56,
-    "inst": 7,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
+    "note": 128,
     "vel": null,
     "inst": null,
     "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
-     null
-    ]
-   },
-   {
-    "note": 0,
-    "vel": null,
-    "inst": null,
-    "fx": [
-     null,
+     [
+      "E",
+      56
+     ],
      null
     ]
    },
@@ -8683,9 +9148,72 @@
     ]
    },
    {
-    "note": 81,
-    "vel": 56,
-    "inst": 7,
+    "note": 62,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      52
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      51
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 62,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      48
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      47
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
      null
@@ -8701,11 +9229,166 @@
     ]
    },
    {
-    "note": 77,
-    "vel": 56,
-    "inst": 7,
+    "note": 0,
+    "vel": null,
+    "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 62,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      55
+     ],
+     [
+      "E",
+      42
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      41
+     ],
+     null
+    ]
+   }
+  ],
+  "50": [
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 63,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      37
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      36
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 63,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      32
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      30
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 63,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      28
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      27
+     ],
      null
     ]
    },
@@ -8737,11 +9420,211 @@
     ]
    },
    {
+    "note": 63,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      22
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      20
+     ],
+     null
+    ]
+   }
+  ],
+  "51": [
+   {
     "note": 0,
     "vel": null,
     "inst": null,
     "fx": [
      null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 65,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      17
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      15
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 65,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      11
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      10
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 65,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      8
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      6
+     ],
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 0,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     null,
+     null
+    ]
+   },
+   {
+    "note": 65,
+    "vel": 96,
+    "inst": 4,
+    "fx": [
+     [
+      "H",
+      71
+     ],
+     [
+      "E",
+      1
+     ]
+    ]
+   },
+   {
+    "note": 128,
+    "vel": null,
+    "inst": null,
+    "fx": [
+     [
+      "E",
+      0
+     ],
      null
     ]
    }
@@ -8763,7 +9646,8 @@
     0.02,
     0.0,
     0.0,
-    0.02
+    0.02,
+    0.0
    ]
   },
   {
@@ -8781,7 +9665,8 @@
     0.0,
     0.0,
     0.0,
-    0.32
+    0.32,
+    0.0
    ]
   },
   {
@@ -8799,7 +9684,8 @@
     0.0,
     0.2,
     0.0,
-    0.08
+    0.08,
+    0.0
    ]
   },
   {
@@ -8817,7 +9703,8 @@
     0.45,
     0.0,
     0.15,
-    0.03
+    0.03,
+    0.0
    ]
   },
   {
@@ -8835,32 +9722,34 @@
     0.0,
     -0.35,
     0.12,
-    0.15
-   ]
-  },
-  {
-   "name": "MALLET",
-   "type": 2,
-   "params": [
-    0.23,
-    0.001,
-    0.45,
-    0.0,
-    0.25,
-    1.0,
-    0.0,
-    4.0,
-    0.8,
-    0.35,
-    0.08,
-    0.35
+    0.15,
+    0.0
    ]
   },
   {
    "name": "PLUCK",
+   "type": 6,
+   "params": [
+    0.62,
+    0.002,
+    0.16,
+    0.0,
+    0.1,
+    0.42,
+    0.25,
+    0.7,
+    0.5,
+    0.35,
+    0.4,
+    0.35,
+    0.0
+   ]
+  },
+  {
+   "name": "PLUCKLD",
    "type": 1,
    "params": [
-    0.44,
+    0.68,
     0.002,
     0.28,
     0.35,
@@ -8871,23 +9760,25 @@
     0.35,
     0.0,
     0.25,
-    0.25
+    0.25,
+    0.3
    ]
   },
   {
-   "name": "PLUCKECH",
-   "type": 1,
+   "name": "VOX",
+   "type": 7,
    "params": [
-    0.38,
-    0.002,
-    0.25,
-    0.25,
-    0.1,
+    0.62,
+    0.008,
     0.5,
-    0.2,
+    0.75,
+    0.12,
     0.5,
-    0.2,
-    0.45,
+    0.35,
+    0.12,
+    0.35,
+    0.05,
+    0.3,
     0.35,
     0.4
    ]
@@ -8907,23 +9798,6 @@
     0.0,
     0.0,
     0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
-    0.0,
-    0.0,
     0.0,
     0.0
    ]
@@ -8941,23 +9815,6 @@
     0.0,
     0.5,
     0.0,
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
     0.0,
     0.0,
     0.0,
@@ -8979,23 +9836,6 @@
     0.0,
     0.0,
     0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
-    0.0,
-    0.0,
     0.0,
     0.0
    ]
@@ -9013,23 +9853,6 @@
     0.0,
     0.5,
     0.0,
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
     0.0,
     0.0,
     0.0,
@@ -9051,23 +9874,6 @@
     0.0,
     0.0,
     0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
-    0.0,
-    0.0,
     0.0,
     0.0
    ]
@@ -9085,23 +9891,6 @@
     0.0,
     0.5,
     0.0,
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
     0.0,
     0.0,
     0.0,
@@ -9123,23 +9912,6 @@
     0.0,
     0.0,
     0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
-    0.0,
-    0.0,
     0.0,
     0.0
    ]
@@ -9157,23 +9929,6 @@
     0.0,
     0.5,
     0.0,
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
     0.0,
     0.0,
     0.0,
@@ -9195,23 +9950,6 @@
     0.0,
     0.0,
     0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
-    0.0,
-    0.0,
     0.0,
     0.0
    ]
@@ -9229,23 +9967,6 @@
     0.0,
     0.5,
     0.0,
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
     0.0,
     0.0,
     0.0,
@@ -9267,23 +9988,6 @@
     0.0,
     0.0,
     0.0,
-    0.0
-   ]
-  },
-  {
-   "name": "------",
-   "type": 0,
-   "params": [
-    0.5,
-    0.002,
-    0.3,
-    0.4,
-    0.1,
-    1.0,
-    0.0,
-    0.5,
-    0.0,
-    0.0,
     0.0,
     0.0
    ]
@@ -9303,6 +10007,7 @@
     0.0,
     0.0,
     0.0,
+    0.0,
     0.0
    ]
   },
@@ -9318,6 +10023,216 @@
     1.0,
     0.0,
     0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "------",
+   "type": 0,
+   "params": [
+    0.5,
+    0.002,
+    0.3,
+    0.4,
+    0.1,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
     0.0,
     0.0,
     0.0,

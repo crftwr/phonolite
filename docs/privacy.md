@@ -17,13 +17,13 @@ This policy covers Phonolite, the music app by craftware (crftwr), on Android an
 - The songs you make or change, and the name of the song that was open last.
 - Settings, such as which button means OK.
 
-On Android these are in the app's own storage, where other apps cannot read them. Uninstalling Phonolite deletes them. On a computer they are ordinary files, where you saved them.
+On Android these are in the app's own storage, where other apps cannot read them. Uninstalling Phonolite deletes them. A song you export as a WAV file goes where you choose, and stays there. On a computer they are ordinary files, where you saved them.
 
 If backup is switched on in your device's settings, Android may include the app's data in the backup it makes to your own Google account. That backup is between you and Google; the developer has no access to it.
 
 ## Permissions and the network
 
-The Android app asks for no permissions. It has no access to the network, the microphone, your location, your contacts or your files.
+The Android app asks for no permissions. It has no access to the network, the microphone, your location, your contacts or your files. When you export a song, Android's own screen asks where to put it, and Phonolite can write to that one file only.
 
 ## Google Play
 

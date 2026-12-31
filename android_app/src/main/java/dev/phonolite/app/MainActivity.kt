@@ -9,6 +9,7 @@ import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Display
@@ -21,6 +22,7 @@ import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -56,6 +58,9 @@ class Bridge(private val activity: MainActivity, private val view: PhonoView,
         Log.w(MainActivity.TAG, "no app opens $url")
         false
     }
+
+    /** Asks where to put a finished file, copies it there and deletes it. */
+    fun saveAs(path: String, name: String) = activity.runOnUiThread { activity.saveAs(File(path), name) }
 }
 
 /**
@@ -114,6 +119,51 @@ class MainActivity : Activity() {
                 pyInput.execute { main.callAttr("deliver", windowId, msg) }
             } catch (e: RejectedExecutionException) { /* the activity is gone */ }
         }
+    }
+
+    // --- an exported song ---------------------------------------------------------
+
+    private var toSave: File? = null
+
+    /** The system's own screen gives a place to write to, so no permission is
+     *  needed. onStop comes in between: the song is saved, the sound stops. */
+    fun saveAs(file: File, name: String) {
+        toSave = file
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("audio/x-wav").putExtra(Intent.EXTRA_TITLE, name), SAVE_AS)
+        } catch (e: ActivityNotFoundException) {
+            saved(file, "NO APP HERE CAN SAVE FILES")
+        }
+    }
+
+    @Deprecated("the replacement needs androidx")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        val file = toSave
+        if (requestCode != SAVE_AS || file == null) return
+        toSave = null
+        val to = data?.data
+        if (resultCode != RESULT_OK || to == null) { saved(file, "NOT EXPORTED"); return }
+        Thread({
+            val what = try {
+                contentResolver.openOutputStream(to, "wt")!!.use { out -> file.inputStream().use { it.copyTo(out) } }
+                "EXPORTED"
+            } catch (e: Exception) {
+                Log.e(TAG, "the export was not written", e)
+                try { DocumentsContract.deleteDocument(contentResolver, to) } catch (e: Exception) { /* it stays, cut short */ }
+                "NOT EXPORTED: COULD NOT WRITE THERE"
+            }
+            saved(file, what)
+        }, "save-as").start()
+    }
+
+    private fun saved(file: File, what: String) {
+        file.delete()
+        try {
+            pyInput.execute { Python.getInstance().getModule("phonolite_main").callAttr("saved", what) }
+        } catch (e: RejectedExecutionException) { /* the activity is gone */ }
     }
 
     // --- the bottom screen -------------------------------------------------------
@@ -239,5 +289,8 @@ class MainActivity : Activity() {
         if (quitting) android.os.Process.killProcess(android.os.Process.myPid())
     }
 
-    companion object { const val TAG = "Phonolite" }
+    companion object {
+        const val TAG = "Phonolite"
+        private const val SAVE_AS = 1
+    }
 }

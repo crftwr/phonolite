@@ -22,7 +22,7 @@ Phonolite is a tracker: phrases of 16 steps line up into chains, and chains into
 <div class="shots">
 <figure><img src="{{ '/images/song.png' | relative_url }}" alt="The SONG screen: eight columns of chain numbers" loading="lazy" width="1280" height="960"><figcaption><b>Song.</b> One column a track. Touch a number twice to go inside, down to the single step.</figcaption></figure>
 <figure><img src="{{ '/images/draw.png' | relative_url }}" alt="Notes drawn on a piano roll" loading="lazy" width="1280" height="960"><figcaption><b>Draw.</b> Notes on a piano roll; velocities and effects as bars, in one stroke.</figcaption></figure>
-<figure><img src="{{ '/images/inst.png' | relative_url }}" alt="An instrument's sliders" loading="lazy" width="1280" height="960"><figcaption><b>Sound.</b> Six kinds of synth: pulse, saw, FM, kick, snare and hat, with a filter and reverb.</figcaption></figure>
+<figure><img src="{{ '/images/inst.png' | relative_url }}" alt="An instrument's sliders" loading="lazy" width="1280" height="960"><figcaption><b>Sound.</b> Eight kinds of synth: pulse, saw, FM, super saw, a singing voice, kick, snare and hat, with a filter and reverb.</figcaption></figure>
 </div>
 
 ## Play
@@ -43,6 +43,7 @@ Phonolite is a tracker: phrases of 16 steps line up into chains, and chains into
 
 - **25 songs** to play, take apart and change, from synthwave and chiptune to house, drum and bass and techno.
 - **Touch or buttons.** Everything can be done by touch, and the buttons have shortcuts, shown on the screen.
+- **WAV export.** Save the whole song as an audio file, and take it anywhere.
 - **Undo**, copy and paste, clone, and saving by itself when you leave the app.
 - **Steady timing.** The sequencer runs inside the audio engine, so the beat does not wait for the screen.
 

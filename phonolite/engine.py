@@ -25,9 +25,9 @@ EMPTY = 0xFF
 NOTE_NONE = 0
 NOTE_OFF = 128
 
-INST_TYPES = ("PULSE", "SAW", "FM", "KICK", "SNARE", "HAT")
+INST_TYPES = ("PULSE", "SAW", "FM", "KICK", "SNARE", "HAT", "SUPER", "VOX")
 INST_PARAMS = ("volume", "attack", "decay", "sustain", "release", "cutoff", "reso", "p1", "p2", "pan",
-               "detune", "reverb")
+               "detune", "reverb", "vibrato")
 
 (CMD_PLAY_SONG, CMD_PLAY_PHRASE, CMD_STOP, CMD_TEMPO, CMD_NOTE_ON, CMD_NOTE_OFF, CMD_MUTE,
  CMD_FX, CMD_FX_MASK, CMD_LOOP_ROW) = range(1, 11)
@@ -114,6 +114,7 @@ def load_library() -> C.CDLL:
         "phono_destroy": (None, [P]),
         "phono_device_info": (C.c_char_p, [P]),
         "phono_render": (None, [P, C.POINTER(C.c_float), C.c_uint32]),
+        "phono_render_s16": (C.c_float, [P, C.POINTER(C.c_int16), C.c_uint32]),
         "phono_now_ns": (C.c_int64, []),
         "phono_send": (C.c_int, [P, C.POINTER(PhonoCmd)]),
         "phono_clock": (None, [P, C.POINTER(PhonoClock)]),
@@ -193,6 +194,12 @@ class Engine:
         buf = (C.c_float * (frames * 2))()
         self.lib.phono_render(self.h, buf, frames)
         return buf
+
+    def render_s16(self, frames: int):
+        """The same as 16-bit samples, and their peak (0..1)."""
+        buf = (C.c_int16 * (frames * 2))()
+        peak = self.lib.phono_render_s16(self.h, buf, frames)
+        return bytes(buf), peak
 
     # --- commands -------------------------------------------------------------
 

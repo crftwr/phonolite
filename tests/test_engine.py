@@ -3,6 +3,7 @@
 import math
 import struct
 import sys
+import tempfile
 import time
 import wave
 from array import array
@@ -10,7 +11,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from phonolite.engine import INST_PARAMS, LIVE_FX, TICKS, Engine  # noqa: E402
+from phonolite.engine import INST_PARAMS, LIVE_FX, STEPS, TICKS, TRACKS, Engine  # noqa: E402
+from phonolite.export import Export, bars_once, first_row, free_name  # noqa: E402
 from phonolite.model import Instrument, Song, Step, demo_song  # noqa: E402
 from phonolite.sync import AVSync  # noqa: E402
 
@@ -80,14 +82,14 @@ def test_asap_note_waits_at_most_one_period():
     e.close()
 
 
-def _ring(note=84, fx=None, seconds=3.0, **over):
-    """One FM note alone, rendered as interleaved stereo floats at 48 kHz."""
+def _ring(note=84, fx=None, seconds=3.0, kind=2, **over):
+    """One note alone, FM if nothing else is said, rendered as interleaved stereo floats at 48 kHz."""
     p = dict(volume=0.3, attack=0.002, decay=0.5, sustain=0.0, release=0.5, cutoff=1.0, reso=0.0,
-             p1=3.5, p2=0.8, pan=0.0, detune=0.0, reverb=0.0)
+             p1=3.5, p2=0.8, pan=0.0, detune=0.0, reverb=0.0, vibrato=0.0)
     p.update(over)
     e = Engine(period=128, periods=2, sample_rate=SR)
     s = Song(e)
-    s.insts[0] = Instrument("BELL", 2, [p[k] for k in INST_PARAMS])
+    s.insts[0] = Instrument("BELL", kind, [p[k] for k in INST_PARAMS])
     s.phrases[0][0] = Step(note, 0x7F, 0, [fx, None])
     s.chains[0][0] = [0, 0]
     s.song[0][0] = 0
@@ -99,6 +101,81 @@ def _ring(note=84, fx=None, seconds=3.0, **over):
         out.extend(array("f", e.render(1024)))
     e.close()
     return out
+
+
+def test_bars_once_is_where_every_track_starts_over():
+    """export.bars_once against the engine itself, for each song there is and
+    for tracks that join late, have long chains or gaps."""
+    songs = {p.stem: Song.load(p) for p in sorted((Path(__file__).parent.parent / "songs").glob("*.json"))}
+    odd = Song()
+    odd.chains[0] = [[0, 0], [1, 0], [2, 0]] + [[None, 0]] * 13
+    odd.chains[1] = [[None, 0], [3, 0], [4, 0]] + [[None, 0]] * 13      # starts after a gap
+    odd.chains[2] = [[5, 0]] + [[None, 0]] * 15
+    for row, cells in enumerate(((0, None, None), (2, 1, None), (None, 2, 2), (None, None, 1), (None, None, None), (2, 2, 2))):
+        odd.song[row + 2][:3] = cells
+    songs["odd"] = odd
+    for name, song in songs.items():
+        row = first_row(song)
+        bars = bars_once(song, row)
+        e = Engine(sample_rate=8000)        # the sequencer is the same, and it is quicker
+        song.engine = e
+        song.push_all()
+        e.play_song(row)
+        length = int(bars * STEPS * 8000 * 60 / (song.bpm * 4))
+        steps, left = [], length
+        while left:
+            n = min(4000, left)
+            e.render(n)
+            steps += e.poll_steps()
+            left -= n
+        bar = 8000 * 60 / song.bpm * 4
+        ended = {}                          # track: the bar it first goes back in
+        for s in steps:
+            assert s.frame < length
+        e.render(int(bar))
+        steps += e.poll_steps()
+        last = {}
+        for s in steps:
+            at = (s.song_row, s.chain_step)
+            if s.phrase_step == 0:
+                if s.track in last and at <= last[s.track]:
+                    ended.setdefault(s.track, round(s.frame / bar))
+                last[s.track] = at
+        assert max(ended.values()) == bars and set(ended) == set(last), (name, bars, ended)
+        e.close()
+
+
+def test_export_is_what_is_heard_and_rings_out():
+    with tempfile.TemporaryDirectory() as d:
+        song, volume, muted = demo_song(), [0.8] * TRACKS, [False] * TRACKS
+        muted[0], volume[3] = True, 0.4
+        x = Export(song, Path(d) / "a.wav", muted, volume)
+        song.set_tempo(200)                 # an edit after the start is not in it
+        x.run()
+        assert x.error is None and x.progress == 1.0
+        with wave.open(str(x.path)) as f:
+            assert (f.getnchannels(), f.getsampwidth(), f.getframerate()) == (2, 2, 48000)
+            frames, got = f.getnframes(), array("h", f.readframes(f.getnframes()))
+        e = Engine(sample_rate=48000)
+        song = demo_song(e)
+        for t in range(TRACKS):
+            e.set_track(t, volume[t], 0.0)
+        e.mute(0, True)
+        e.play_song(0)
+        length = int(bars_once(song, 0) * STEPS * 48000 * 60 / (song.bpm * 4))
+        assert length < frames < length + 15 * 48000
+        want = e.render(48000)
+        assert all(abs(a - b * 32767) <= 0.51 for a, b in zip(got, want))
+        assert max(map(abs, got[-200:])) < 40 < max(map(abs, got[2 * length:]))     # it ends quietly, after a tail
+        e.close()
+        # nothing is left of one that was stopped, nor of one that failed
+        x = Export(song, Path(d) / "b.wav", muted, volume)
+        x.cancelled = True
+        x.run()
+        bad = Export(song, Path(d) / "no" / "b.wav", muted, volume)
+        bad.run()
+        assert bad.error and [p.name for p in Path(d).iterdir()] == ["a.wav"]
+        assert free_name(Path(d), "a").name == "a 2.wav"
 
 
 def _rms(a):
@@ -124,6 +201,40 @@ def test_chord_and_detune_add_oscillators():
     for hz in (329.63, 392.0):
         assert tone(chord, hz) > 20 * tone(one, hz)
     assert _rms(pair) > 0 and pair != one
+
+
+def _tone(a, hz, start=4800, end=28800):
+    """How much of a frequency there is in the left side."""
+    x = a[start * 2:end * 2:2]
+    c = sum(v * math.cos(math.tau * hz * i / SR) for i, v in enumerate(x))
+    s = sum(v * math.sin(math.tau * hz * i / SR) for i, v in enumerate(x))
+    return math.hypot(c, s) / len(x)
+
+
+def test_vibrato_comes_in_once_a_note_is_held():
+    held = dict(sustain=1.0, p2=0.0)
+    still, moved = _ring(69, **held), _ring(69, vibrato=1.0, **held)
+    assert still[:2 * 6000] == moved[:2 * 6000]             # the first eighth of a second
+    assert _tone(moved, 440, 30000, 78000) < 0.8 * _tone(still, 440, 30000, 78000)
+
+
+def test_vox_sings_vowels_and_cut_changes_them():
+    held = dict(kind=7, sustain=1.0, p1=0.0, p2=0.0, reso=0.35, seconds=1.0)
+    ah, ee = _ring(45, cutoff=0.5, **held), _ring(45, cutoff=1.0, **held)
+    # 110 Hz: its 7th partial is where an A is strong, its 20th where an I is
+    assert _tone(ah, 770) > 3 * _tone(ee, 770) and _tone(ee, 2200) > 3 * _tone(ah, 2200)
+    assert _rms(_ring(45, ("C", 0xFF), cutoff=0.5, **held)) == _rms(ee)
+    for note in range(48, 85, 4):                           # no note much louder than another
+        assert 0.008 < _rms(_ring(note, cutoff=0.5, **held)) < 0.032, note
+
+
+def test_super_is_seven_saws():
+    held = dict(kind=6, sustain=1.0, p1=1.0, p2=0.0, seconds=1.5)
+    one, many = _ring(57, detune=0.0, **held), _ring(57, detune=1.0, **held)
+    for cents in (-40, 40):
+        hz = 220 * 2 ** (cents / 1200)
+        assert _tone(many, hz, 4800, 67200) > 5 * _tone(one, hz, 4800, 67200)
+    assert 0.3 < _rms(many) / _rms(one) < 3 and max(map(abs, many)) < 1.0
 
 
 def test_a_cut_does_not_outlast_the_playing():
@@ -277,7 +388,7 @@ def test_faders_and_mutes_do_not_click():
 
 
 def test_old_instruments_get_the_new_params():
-    assert Instrument("OLD", 0, [0.5] * 10).params == [0.5] * 10 + [0.0, 0.0]
+    assert Instrument("OLD", 0, [0.5] * 10).params == [0.5] * 10 + [0.0, 0.0, 0.0]
 
 
 def test_realtime_null_device_clock():

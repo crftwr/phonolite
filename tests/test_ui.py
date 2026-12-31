@@ -656,6 +656,7 @@ def test_everything_is_a_touch_away():
     with tempfile.TemporaryDirectory() as d:
         t.library = Library(Path(d))
         t.path = Path(d) / "a.json"
+        t.export_to = Path(d) / "out"
         t.on_save(None)
         for source in ("pad", "keys"):
             for screen in (*EDIT, *LIVE, "SONGS", "LAT"):
@@ -682,6 +683,10 @@ def test_everything_is_a_touch_away():
                         del t.act
                         assert called == [(act.name, act.arg)], (screen, sheet, act, called)
                         app.render(True, True)
+                        if t.export:
+                            t.export.cancelled = True
+                            t.export.join()
+                            t.frame()
                         while t.song.undo():        # leave the song for the next one
                             pass
                         t.on_unmute(None)
@@ -714,6 +719,43 @@ def test_the_privacy_policy_opens_or_says_where_it_is():
         assert t.sheet is None and bool(t.message) != there
         screens(b, app)
     assert opened == [PRIVACY_URL] * 2 and t.message in PRIVACY_URL
+    e.close()
+
+
+def test_export_goes_on_while_the_song_plays():
+    e, b, app = setup()
+    t = app.t
+    with tempfile.TemporaryDirectory() as d:
+        t.export_to, t.path = Path(d) / "out", Path(d) / "tune.phonolite.json"
+
+        def export():
+            t.on_menu(None)
+            x, y, w, h, _ = next(s for s in t.shell.sheet(*BOTTOM_SIZE) if s[4].name == "export")
+            touch(app, (x + w / 2, y + h / 2))
+            assert t.sheet is None and t.export and t.message.startswith("EXPORTING")
+            t.on_export(None)                           # again: it only says how far it is
+            end = time.monotonic() + 30
+            while t.export and time.monotonic() < end:
+                app.t.frame()
+                time.sleep(0.005)
+            screens(b, app)
+        e.play_song(0)
+        export()
+        assert t.message == "EXPORTED TO out/tune.wav" and e.clock().playing == 1
+        export()
+        assert sorted(p.name for p in t.export_to.iterdir()) == ["tune 2.wav", "tune.wav"]
+        # Android: the file is handed over, and the answer comes later
+        got = []
+        t.hand_over = lambda path, name: got.append((Path(path).stat().st_size > 1e6, name))
+        export()
+        assert got == [(True, "tune.wav")]
+        t.handed = "EXPORTED"
+        t.frame()
+        assert t.message == "EXPORTED"
+        (Path(tempfile.gettempdir()) / "export.wav").unlink()
+        t._take(Song(e), None)
+        t.on_export(None)
+        assert t.export is None and "EMPTY" in t.message
     e.close()
 
 
