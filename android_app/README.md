@@ -14,7 +14,7 @@ puikit-ui thread (Python)              phono-draw thread          audio thread (
 - **Font**: fitted to the top screen (`App.fit_font`). The bottom view is scaled so that it holds its 24 rows (`PhonoView.heightDp`), and its columns spread over the width.
 - **Sound visualizer** (L1 + SELECT, or start with `--es visual tunnel`): PuiKit sends the render graph and, each frame, its parameters. `SceneLayer` runs it with OpenGL ES 3 on a thread of its own, into a layer under the top view, which then paints no black. `RenderGraph.kt` is XeFM's. The device cannot compile shaders, so `build.sh` puts them in the APK translated.
 - **Out of sight** (Home, Back, another app): the song is saved, playback stops and the audio device is let go. Coming back opens the device again, stopped.
-- **Songs**: `files/song.phonolite.json` in the app's storage, the demo song at first. A sample song opened with `--es song <name>` is copied to `files/songs/`, and edits are saved to the copy.
+- **Songs**: chosen on the SONGS screen (L2 + START), or with `--es song <name>`. A sample song is copied to `files/songs/` when first opened, and edits are saved to the copy; new songs go there too. `files/song.phonolite.json` is the demo song at first. The app starts with the song that was open last (`files/last_song`).
 
 ## Scripts
 
@@ -46,6 +46,6 @@ adb emu screenrecord start --time-limit 10 "$PWD/rec.webm"                 # vid
 ## Not done yet
 
 - Not tried on a Retroid Pocket Duo. Which of its screens Android calls the default display, and so gets the top view, is to be checked there.
-- No way to pick a song on the device: a sample song is opened with `adb` as above.
+- Songs cannot be renamed or deleted on the device.
 - The emulator's audio latency (about 115 ms) says nothing about the device's.
 - A public release needs a signing key and the licenses of what the APK bundles; see how XeFM's `build.sh` collects them.

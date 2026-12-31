@@ -16,6 +16,7 @@ from puikit.layout import Item, VSplit  # noqa: E402
 from phonolite import scenes, visual  # noqa: E402
 from phonolite.app import BOTTOM_SIZE, TOP_SIZE, App, Tracker  # noqa: E402
 from phonolite.engine import Engine  # noqa: E402
+from phonolite.library import Library  # noqa: E402
 from phonolite.model import Song, Step, demo_song, note_name  # noqa: E402
 from phonolite.ui import TopView, chain_columns, phrase_columns, scope_line, song_columns  # noqa: E402
 
@@ -299,6 +300,166 @@ def test_the_visualizer_is_told_what_is_heard():
     app.on_event(key("b", "ctrl"))
     app.visualize()
     assert app.visualizer is None and sent[-1] is None
+    e.close()
+
+
+def pad(app, combo):
+    """Press a combination as the pad does ("l2+a"), through PuiKit's own map."""
+    *held, button = combo.split("+")
+    g = app.backend.gamepad
+    for b in held:
+        assert g.press(b) is None, b
+    k, mods = g.press(button)
+    app.on_event(Event(type=EventType.KEY, key=k, modifiers=mods, hints={"gamepad": g.position(button)}))
+    for b in held:
+        g.release(b)
+
+
+def test_l2_edits_and_every_step_can_be_undone():
+    e, b, app = setup()
+    t, s = app.t, app.t.song
+    before = s.to_json()
+    src = s.phrases[5][0]
+    pad(app, "l2+a")                              # copy step 0, put it on step 4
+    pad(app, "l2+dpad_down")
+    assert t.phrase_step == 4
+    pad(app, "l2+y")
+    assert s.phrases[5][4] == src and s.phrases[5][4] is not src
+    pad(app, "l2+b")
+    assert s.phrases[5][4].empty()
+    pad(app, "l2+dpad_left")
+    assert s.phrases[5][4] == src
+    pad(app, "l2+dpad_right")
+    assert s.phrases[5][4].empty()
+    pad(app, "l2+dpad_left")
+    # clone the phrase: only this chain step uses the copy
+    old = [Step(**vars(x)) for x in s.phrases[5]]
+    pad(app, "l2+x")
+    new = t.phrase
+    assert new != 5 and s.chains[3][0][0] == new and s.chains[3][2][0] == 5 and s.phrases[new] == old
+    pad(app, "r1+dpad_up")
+    assert s.phrases[5] == old and s.phrases[new] != old
+    # what was copied goes only where it fits
+    t.screen = "CHAIN"
+    pad(app, "l2+y")
+    assert "PHRASE" in t.message
+    t.screen = "SONG"
+    pad(app, "l2+x")
+    assert s.song[0][3] not in (3, None) and s.song[1][3] == 3
+    assert s.chains[s.song[0][3]] == s.chains[3]
+    t.screen = "INST"
+    was = t.inst
+    pad(app, "l2+x")
+    assert t.inst != was and s.insts[t.inst] == s.insts[was]
+    pad(app, "l1+dpad_up")                        # INST: the instrument, not the track
+    assert t.track == 3
+    pad(app, "r2+dpad_up")
+    assert s.bpm == 125
+    for _ in range(20):
+        app.on_event(key("z", "cmd"))
+    assert s.to_json() == before and "NOTHING" in t.message
+    e.close()
+
+
+def test_r2_plays():
+    e, b, app = setup()
+    t = app.t
+    pad(app, "r2+a")
+    pad(app, "r2+b")
+    assert t.recording and t.follow
+    pad(app, "r2+dpad_right")
+    assert t.octave == 5
+    pad(app, "x")
+    pad(app, "r2+x")
+    assert t.muted == [i != 3 for i in range(8)]
+    pad(app, "r2+x")
+    assert not any(t.muted)
+    pad(app, "x")
+    pad(app, "r2+y")
+    assert not any(t.muted)
+    for _ in range(2):                            # also over what plays already
+        pad(app, "r2+start")
+        time.sleep(0.05)
+        assert e.clock().playing == 1
+    # a trigger and a button with no function there does not do the plain one
+    app.on_event(key("space"))
+    pad(app, "l2+start")
+    time.sleep(0.05)
+    assert not e.clock().playing
+    e.close()
+
+
+def test_the_hints_follow_the_held_trigger_and_fit():
+    e, b, app = setup()
+    t = app.t
+    for trigger, word in (("l2", "CLONE"), ("r2", "SOLO")):
+        b.gamepad.press(trigger)
+        app.frame()
+        assert word in t.hint()
+        assert screens(b, app)[1][-1].rstrip().endswith(t.hint()[-6:])
+        b.gamepad.release(trigger)
+        app.frame()
+        assert word not in t.hint()
+    for t.input_source in ("pad", "keys"):
+        for t.screen in ("SONG", "CHAIN", "PHRASE", "INST", "LAT", "SONGS"):
+            assert len(t.hint()) <= BOTTOM_SIZE[0] - 2, t.hint()
+            assert all(r.isascii() or not any("\u3040" <= c <= "\u9fff" for c in r) for r in screens(b, app)[1])
+    e.close()
+
+
+def test_songs_are_opened_made_and_copied():
+    e, b, app = setup()
+    t = app.t
+    samples = Path(__file__).resolve().parent.parent / "songs"
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        own = d / "song.phonolite.json"
+        t.library = Library(d / "songs", bundled=samples, extra=own, last=d / "last_song")
+        t.path = own
+        t.on_save(None)
+        t.song.set_tempo(99)                      # an edit nobody saved
+        t.muted[1] = True
+        pad(app, "l2+start")
+        assert t.screen == "SONGS" and t.is_open(t.files[t.file_row])
+        _, bottom = screens(b, app)
+        assert any("01_night_drive" in r and "sample" in r for r in bottom), bottom
+        pad(app, "dpad_down")
+        app.on_event(key("space"))                # it may be playing
+        time.sleep(0.05)
+        pad(app, "a")
+        time.sleep(0.05)
+        assert Song.load(own).bpm == 99 and not e.clock().playing and not any(t.muted)
+        assert t.screen == "SONG" and t.path == d / "songs" / "01_night_drive.json" and t.song.bpm == 100
+        assert t.library.last_opened() == t.path and t.song.undo() is None
+        assert not t.edited()
+        app.on_event(key("space"))                # the engine has the new song
+        time.sleep(0.05)
+        assert e.clock().playing and abs(e.clock().bpm - 100) < 0.01
+        # a copy: the file it was keeps what it had
+        t.song.set_tempo(111)
+        app.on_event(key("o", "cmd"))
+        pad(app, "x")
+        assert t.path.name == "01_night_drive_01.json" and Song.load(t.path).bpm == 111
+        assert Song.load(d / "songs" / "01_night_drive.json").bpm == 100
+        pad(app, "x")
+        assert t.path.name == "01_night_drive_02.json"
+        # a new one
+        pad(app, "y")
+        assert t.path.name == "song_01.json" and t.path.exists() and all(c is None for c in t.song.song[0])
+        # a copy that was cut short is made again
+        cut = d / "songs" / "04_amen_rush.json"
+        cut.touch()
+        assert samples / cut.name in t.library.songs()
+        assert t.library.own(samples / cut.name) == cut and Song.load(cut).bpm == 172
+        # what is no song leaves everything as it is
+        (d / "songs" / "00.json").write_text("{}")
+        song = t.song
+        pad(app, "l2+start")
+        t.file_row = [p.name for p in t.files].index("00.json")
+        pad(app, "a")
+        assert t.song is song and "CANNOT" in t.message and t.screen == "SONGS"
+        pad(app, "b")
+        assert t.screen == "SONG"
     e.close()
 
 

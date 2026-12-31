@@ -25,6 +25,7 @@ make android       # the APK; then make android-emulator, make android-run (andr
 | `engine/phono_engine.{c,h}` | Synth, sequencer, command queue, clock. Runs on the audio thread |
 | `phonolite/engine.py` | ctypes bridge; also builds the library |
 | `phonolite/model.py` | `Song`, `Step`, `Instrument`, JSON load/save, demo song |
+| `phonolite/library.py` | `Library`: the song files the SONGS screen lists, bundled ones included |
 | `phonolite/sync.py` | `AVSync`: which audio frame is heard when a video frame is seen |
 | `phonolite/app.py` | `Tracker` (state and input actions), `App` (windows, frame pump), `main` |
 | `phonolite/ui.py` | `TopView` (display only) and `BottomView` (editor) |

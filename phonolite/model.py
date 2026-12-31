@@ -14,6 +14,7 @@ from pathlib import Path
 from .engine import (CHAINS, EMPTY, FX, INST_PARAMS, INST_TYPES, INSTS, NOTE_NONE, NOTE_OFF, PHRASES,
                      SONG_ROWS, STEPS, TRACKS, pack_step)
 
+UNDO_STEPS = 500
 NAMES = ("C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-")
 
 
@@ -83,16 +84,64 @@ class Song:
         self.phrases: list[list[Step]] = [[Step() for _ in range(STEPS)] for _ in range(PHRASES)]
         self.insts: list[Instrument] = [Instrument() for _ in range(INSTS)]
         self.track_names = [f"T{i + 1}" for i in range(TRACKS)]
+        self.forget()
+
+    # --- undo: each edit keeps the call that puts the old value back ------------
+
+    def forget(self) -> None:
+        """Nothing to undo from here on."""
+        self._undo: list[list[tuple]] = []      # steps, each the (setter, args) of its edits
+        self._redo: list[list[tuple]] = []
+        self._open = False                      # the last undo step still takes edits
+        self._replay: list[tuple] | None = None # where edits go while undoing
+
+    def mark(self) -> None:
+        """The next edit starts a new undo step."""
+        self._open = False
+
+    def _keep(self, setter, *args) -> None:
+        if self._replay is not None:
+            self._replay.append((setter, args))
+            return
+        if not self._open:
+            self._undo.append([])
+            del self._undo[:-UNDO_STEPS]
+            self._open = True
+        self._undo[-1].append((setter, args))
+        self._redo.clear()
+
+    def undo(self) -> tuple | None:
+        """Take the last step back: the (setter, args) it called last, None when
+        there is nothing to undo."""
+        return self._step_back(self._undo, self._redo)
+
+    def redo(self) -> tuple | None:
+        return self._step_back(self._redo, self._undo)
+
+    def _step_back(self, source, other) -> tuple | None:
+        self._open = False
+        if not source:
+            return None
+        edits, self._replay = source.pop(), []
+        for setter, args in reversed(edits):
+            setter(*args)
+        other.append(self._replay)
+        self._replay = None
+        return edits[0]
 
     # --- edits (each also reaches the engine) ---------------------------------
 
     def set_song(self, row: int, track: int, chain: int | None) -> None:
+        if self.song[row][track] != chain:
+            self._keep(self.set_song, row, track, self.song[row][track])
         self.song[row][track] = chain
         if self.engine:
             self.engine.set_song(row, track, chain)
 
     def set_chain(self, chain: int, step: int, phrase: int | None, transpose: int | None = None) -> None:
         c = self.chains[chain][step]
+        if c[0] != phrase or transpose not in (None, c[1]):
+            self._keep(self.set_chain, chain, step, c[0], c[1])
         c[0] = phrase
         if transpose is not None:
             c[1] = transpose
@@ -100,17 +149,24 @@ class Song:
             self.engine.set_chain(chain, step, c[0], c[1])
 
     def set_step(self, phrase: int, step: int, s: Step) -> None:
+        if self.phrases[phrase][step] != s:
+            self._keep(self.set_step, phrase, step, self.phrases[phrase][step])
         self.phrases[phrase][step] = s
         if self.engine:
             self.engine.set_step(phrase, step, s.packed())
 
     def set_inst(self, i: int, inst: Instrument) -> None:
+        if self.insts[i] != inst:
+            self._keep(self.set_inst, i, self.insts[i])
         self.insts[i] = inst
         if self.engine:
             self.engine.set_inst(i, inst.type, inst.params)
 
     def set_tempo(self, bpm: float) -> None:
-        self.bpm = max(20.0, min(400.0, bpm))
+        bpm = max(20.0, min(400.0, bpm))
+        if bpm != self.bpm:
+            self._keep(self.set_tempo, self.bpm)
+        self.bpm = bpm
         if self.engine:
             self.engine.tempo(self.bpm)
 
@@ -148,6 +204,14 @@ class Song:
                 return p
         return None
 
+    def free_inst(self) -> int | None:
+        """An instrument nobody made or uses (the last one is the calibration click)."""
+        used = {s.inst for p in self.phrases for s in p if s.inst is not None}
+        for i in range(INSTS - 1):
+            if i not in used and self.insts[i] == Instrument():
+                return i
+        return None
+
     # --- files ----------------------------------------------------------------
 
     def to_json(self) -> dict:
@@ -163,16 +227,21 @@ class Song:
             "insts": [asdict(i) for i in self.insts],
         }
 
+    def text(self) -> str:
+        return json.dumps(self.to_json(), indent=1)
+
     def save(self, path: Path) -> None:
         # Renamed into place whole: Android may end the process at any moment.
         path = Path(path)
         part = path.with_name(path.name + ".part")
-        part.write_text(json.dumps(self.to_json(), indent=1))
+        part.write_text(self.text())
         part.replace(path)
 
     @classmethod
     def load(cls, path: Path, engine=None) -> "Song":
         d = json.loads(Path(path).read_text())
+        if not isinstance(d, dict) or not str(d.get("format", "")).startswith("phonolite/"):
+            raise ValueError(f"not a Phonolite song: {path}")
         s = cls(engine)
         s.bpm = d.get("bpm", 128.0)
         s.track_names = d.get("tracks", s.track_names)
@@ -257,5 +326,13 @@ def demo_song(engine=None) -> Song:
     return s
 
 
-__all__ = ["Song", "Step", "Instrument", "demo_song", "note_name", "hex2", "inst_fields",
+def new_song(engine=None) -> Song:
+    """Nothing written yet, with the demo's instruments to start from."""
+    s = Song(engine)
+    s.insts = demo_song().insts
+    s.push_all()
+    return s
+
+
+__all__ = ["Song", "new_song", "Step", "Instrument", "demo_song", "note_name", "hex2", "inst_fields",
            "FX", "INST_TYPES", "INST_PARAMS", "NOTE_OFF", "NOTE_NONE"]

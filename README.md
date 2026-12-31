@@ -66,7 +66,8 @@ A song file opens on the SONG screen, so pressing Space (START on the Duo) plays
 | D-pad | Arrows | Move the cursor |
 | R1 + D-pad | ⌥ + arrows | Change the value (up/down ±1, left/right ±12/±16) |
 | L1 + left/right | ⇧ + left/right | SONG ⇄ CHAIN ⇄ PHRASE ⇄ INST |
-| L1 + up/down, or L1 / R1 alone | ⇧ + up/down | Switch tracks |
+| L1 + up/down | ⇧ + up/down | Switch tracks; on INST, switch instruments |
+| L1 / R1 alone | — | Switch tracks |
 | A | Enter | Enter a value or audition it; on a filled cell, go one level down |
 | B | Backspace | Clear |
 | Y | Z | OFF in a phrase; in SONG/CHAIN, create a new item with a free number |
@@ -74,9 +75,30 @@ A song file opens on the SONG screen, so pressing Space (START on the Duo) plays
 | START | Space | Play/stop (PHRASE and INST loop the current phrase) |
 | SELECT | Tab | LATENCY screen |
 | — | a w s e d f t g y h u j k | Piano keys (recorded while REC is on) |
-| — | - / = · R · V | Octave · REC · FOLLOW |
 | L1 + SELECT | ⇧ + Tab, or ⌘B | Sound visualizer behind the top screen: TUNNEL, COLONY, INK, MANDALA, PLATES, off (`ARGS="--visual tunnel"` starts with one) |
-| — | ⌘S | Save (`song.phonolite.json` if no file was opened) |
+
+Holding a trigger gives the buttons a second set of functions; the bottom screen's last line lists them while it is held. A button not listed does nothing.
+
+| L2 held: editing | Mac keyboard | Action |
+|---|---|---|
+| A / B / Y | ⌘C / ⌘X / ⌘V | Copy / cut / paste: a SONG cell, a whole step of a chain or phrase, or an instrument (no cut) |
+| X | ⌘D | Clone the chain, phrase or instrument to a free number and use the copy here |
+| left / right | ⌘ + left / right, or ⌘Z / ⇧⌘Z | Undo / redo |
+| up / down | ⌘ + up / down | Jump 4 rows (16 in SONG) |
+| SELECT | ⌘S | Save (`song.phonolite.json` if no file was opened) |
+| START | ⌘O | SONGS screen: choose a song |
+
+On the SONGS screen: A opens the song under the cursor, Y starts a new one, X saves the open song as a numbered copy and goes on in it, B goes back. Edits to the open song are saved before another is opened. It lists the folder of the song that was opened, or `songs/`.
+
+| R2 held: playing | Mac keyboard | Action |
+|---|---|---|
+| A / B | R / V | REC / FOLLOW |
+| X / Y | ⇧X / ⌘U | Solo the track (again: all tracks) / unmute all |
+| up / down | ] / [ | Tempo ±1 |
+| left / right | - / = | Octave of the piano keys |
+| START | ⇧Space | Play the song from the SONG cursor's row, on any screen |
+
+REC and the octave act on the piano keys, so on the Duo they need a keyboard attached.
 
 Tapping the bottom screen moves the cursor there. There are six effects: ARP (arpeggio), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill) and SLD (slide).
 
@@ -133,6 +155,7 @@ On a Mac, the LATENCY screen shows the figures for the actual device.
 - `engine/miniaudio.h`: bundled (public domain or MIT-0)
 - `phonolite/engine.py`: the ctypes bridge
 - `phonolite/model.py`: song data (saved as JSON) and the demo song
+- `phonolite/library.py`: the song files the SONGS screen lists
 - `phonolite/sync.py`: sync and latency calculations
 - `phonolite/ui.py`: the widgets for the two screens
 - `phonolite/app.py`: input mapping, frame pump, startup

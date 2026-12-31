@@ -8,6 +8,8 @@ Bottom (4:3, touched):  the editor of the current screen.
 
 from __future__ import annotations
 
+import time
+
 from puikit import Font, Style, TextAttribute
 from puikit.event import Event, EventType
 from puikit.widgets.base import Widget
@@ -255,7 +257,8 @@ class BottomView(Widget):
         getattr(self, "_" + a.screen.lower())(p, a)
         # hint bar
         p.bar(p.h - 1)
-        p.text(1, p.h - 1, a.hint(), DIM)
+        room = int(p.w) - 2 - (len(a.message) + 2 if a.message else 0)
+        p.text(1, p.h - 1, a.hint()[:max(0, room)], DIM)
         if a.message:
             p.text(p.w - len(a.message) - 1, p.h - 1, a.message, AMBER)
 
@@ -388,26 +391,49 @@ class BottomView(Widget):
             if frac is not None:
                 p.rect(20, y + 0.3, p.w - 22, 0.4, (17, 20, 26))
                 p.rect(20, y + 0.3, (p.w - 22) * max(0.0, min(1.0, frac)), 0.4, AMBER if cur else CYAN)
-        p.text(1, 2 + len(rows) + 1, "A: 試聴   R1+十字: 値   L1+上下: 楽器番号", DIM)
+        p.text(1, 2 + len(rows) + 1, "A: audition   R1+D-pad: value   L1+up/down: instrument", DIM)
+        self._rows_y = 2
+
+    def _songs(self, p, a):
+        self._title(p, a, "SONGS", f"now: {a.path.stem if a.path else 'not saved yet'}")
+        p.text(1, 1, "NAME", DIM)
+        p.text(p.w - 17, 1, "CHANGED", DIM)
+        rows = self._song_rows
+        top = a.file_scroll_for(rows)
+        for i, path in enumerate(a.files[top:top + rows]):
+            y, cur, now = 2 + i, top + i == a.file_row, a.is_open(path)
+            if cur:
+                p.rect(0, y, p.w, 1, CURBG)
+            if now:
+                p.text(1, y, "●", GREEN)
+            p.text(3, y, path.stem[:int(p.w) - 22], AMBER if cur else (GREEN if now else TEXT), bold=cur)
+            try:
+                when = ("sample" if a.library.is_bundled(path) else
+                        time.strftime("%Y-%m-%d %H:%M", time.localtime(path.stat().st_mtime)))
+            except OSError:
+                when = "gone"
+            p.text(p.w - 17, y, when, DIM)
+        if not a.files:
+            p.text(3, 2, "No songs here yet", DIM)
         self._rows_y = 2
 
     def _lat(self, p, a):
-        self._title(p, a, "LATENCY", "音と映像の同期・入力の即応性")
+        self._title(p, a, "LATENCY", "A/V sync and input response")
         clk = a.sync.clock
         lat, jit = a.sync.latency.summary(), a.sync.jitter.summary()
         lines = [
             ("DEVICE", a.engine.info, None),
-            ("BUFFER", f"出力まで {clk.out_ns / 1e6:.1f} ms (実測)" if clk.out_ns else
+            ("BUFFER", f"{clk.out_ns / 1e6:.1f} ms to output (measured)" if clk.out_ns else
              f"{clk.period}×{clk.periods} frames = {clk.period * clk.periods / (clk.sample_rate or 48000) * 1000:.1f} ms", None),
             ("CPU", f"{clk.cpu * 100:.0f}%   xruns {clk.xruns}", None),
             ("", "", None),
-            ("OUT +", f"{a.sync.output_extra_ms:5.1f} ms   (デバイス固有の上乗せ)", 0),
-            ("DISPLAY", f"{a.sync.display_latency_ms:5.1f} ms   (描画→表示)", 1),
-            ("OFFSET", f"{a.sync.offset_ms:+5.1f} ms   (キャリブレーション)", 2),
-            ("LIVE", a.live_mode + (f" {a.fixed_ms:.0f} ms" if a.live_mode == "FIXED" else "  (最速)"), 3),
+            ("OUT +", f"{a.sync.output_extra_ms:5.1f} ms   (added by the device)", 0),
+            ("DISPLAY", f"{a.sync.display_latency_ms:5.1f} ms   (drawn → on screen)", 1),
+            ("OFFSET", f"{a.sync.offset_ms:+5.1f} ms   (calibration)", 2),
+            ("LIVE", a.live_mode + (f" {a.fixed_ms:.0f} ms" if a.live_mode == "FIXED" else "  (as soon as possible)"), 3),
             ("", "", None),
             ("IN→SND", "--" if not lat else f"{lat[0]:5.1f} ms  min {lat[1]:.1f}  max {lat[2]:.1f}  n={len(a.sync.latency.samples)}", None),
-            ("JITTER", "--" if not jit else f"{jit[0]:5.2f} ms  max {jit[2]:.2f}  (FIXED 予約とのずれ)", None),
+            ("JITTER", "--" if not jit else f"{jit[0]:5.2f} ms  max {jit[2]:.2f}  (off the FIXED booking)", None),
         ]
         for r, (label, txt, row) in enumerate(lines):
             y = 2 + r
@@ -415,8 +441,8 @@ class BottomView(Widget):
             p.text(1, y, f"{label:<8}", AMBER if cur else DIM)
             p.text(10, y, txt[: int(p.w) - 11], BG if cur else TEXT, AMBER if cur else None)
         y = 2 + len(lines) + 1
-        p.text(1, y, "START: クリック開始/停止。上画面の点滅と音が揃うよう", DIM)
-        p.text(1, y + 1, "OFFSET を R1+左右で合わせる。鍵盤キーで入力遅延を計測。", DIM)
+        p.text(1, y, "START: click on/off. Adjust OFFSET with R1+left/right until", DIM)
+        p.text(1, y + 1, "the top screen flashes on it. Piano keys: input latency.", DIM)
         if a.calib:
             p.text(1, y + 3, "● CALIBRATING", AMBER, bold=True)
         self._rows_y = 2

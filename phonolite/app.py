@@ -8,6 +8,8 @@ Input is read as the Duo's buttons, whichever device sends it:
     D-pad                arrows                move the cursor
     R1 + D-pad           Option + arrows       change the value (up/down ±1, left/right ±12/±16)
     L1 + D-pad           Shift + arrows        left/right: SONG ⇄ CHAIN ⇄ PHRASE ⇄ INST; up/down: track
+                                               (on INST: the instrument)
+    L1 / R1 alone        -                     the track before / after
     A (confirm)          Enter                 put a value in / audition
     B (cancel)           Backspace             clear
     Y                    Z                     note OFF (phrase) / a new chain or phrase
@@ -18,6 +20,21 @@ Input is read as the Duo's buttons, whichever device sends it:
     -                    - / =                 octave down / up
     -                    R / V                 REC / FOLLOW
     L1 + SELECT          Shift+Tab, Ctrl/Cmd+B the sound visualizer behind the top screen
+
+  L2 held: editing (Cmd may be Ctrl)
+    L2 + A / B / Y       Cmd + C / X / V       copy / cut / paste the cell, step or instrument
+    L2 + X               Cmd + D               clone: a copy under a free number, put in its place
+    L2 + left / right    Cmd + left / right, Cmd+Z / Shift+Cmd+Z   undo / redo
+    L2 + up / down       Cmd + up / down       jump 4 rows (SONG: 16)
+    L2 + SELECT          Cmd + S               save
+    L2 + START           Cmd + O               the SONGS screen: A open, Y new, X save as a copy, B back
+
+  R2 held: playing
+    R2 + A / B           R / V                 REC / FOLLOW
+    R2 + X / Y           Shift + X / Cmd + U   solo the track / unmute all
+    R2 + up / down       ] / [                 tempo up / down
+    R2 + left / right    - / =                 octave down / up
+    R2 + START           Shift + Space         play the song from the cursor's row, on any screen
 """
 
 from __future__ import annotations
@@ -26,6 +43,7 @@ import argparse
 import sys
 import time
 from collections import deque
+from copy import deepcopy
 from pathlib import Path
 
 from puikit import Font, Panel
@@ -34,7 +52,8 @@ from puikit.event import Event, EventType
 from puikit.layout import Item, VSplit
 
 from .engine import CHAINS, EMPTY, FX_ORDER, INSTS, NOTE_NONE, NOTE_OFF, PHRASES, SONG_ROWS, STEPS, TRACKS, Engine
-from .model import Instrument, Song, Step, demo_song, inst_fields
+from .library import Library
+from .model import Instrument, Song, Step, demo_song, inst_fields, new_song
 from .sync import AVSync
 from . import visual
 from .scenes import SCENES, scene
@@ -48,6 +67,28 @@ CLICK_TRACK, CLICK_INST = 7, 31
 ARROWS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0),
           "dpad_up": (0, -1), "dpad_down": (0, 1), "dpad_left": (-1, 0), "dpad_right": (1, 0)}
 
+#: The pad's buttons that change what the others do while held.
+PAD_MODIFIERS = ("l1", "r1", "l2", "r2")
+#: What a button does with a trigger held. One not listed does nothing.
+LAYERS = {
+    "l2": {"confirm": ("copy", None), "cancel": ("cut", None), "north": ("paste", None), "west": ("clone", None),
+           "dpad_left": ("undo", None), "dpad_right": ("redo", None),
+           "dpad_up": ("jump", -1), "dpad_down": ("jump", 1), "select": ("save", None),
+           "start": ("songs", None)},
+    "r2": {"confirm": ("rec", None), "cancel": ("follow", None), "west": ("solo", None), "north": ("unmute", None),
+           "dpad_up": ("tempo", 1), "dpad_down": ("tempo", -1),
+           "dpad_left": ("octave", -1), "dpad_right": ("octave", 1), "start": ("play_song", None)},
+}
+#: A trigger with A or B arrives by where the button sits.
+FACE = {"south": "confirm", "east": "cancel"}
+LAYER_HINTS = {
+    "l2": "A:COPY B:CUT Y:PASTE X:CLONE ↑↓:JUMP ←→:UNDO SE:SAVE ST:SONGS",
+    "r2": "A:REC B:FOLLOW X:SOLO Y:UNMUTE ↑↓:BPM ←→:OCT START:SONG",
+}
+#: Cmd (or Ctrl) and a key.
+COMMANDS = {"s": "save", "q": "quit", "b": "visual", "c": "copy", "x": "cut", "v": "paste",
+            "d": "clone", "z": "undo", "o": "songs", "u": "unmute"}
+
 
 def logical(event: Event) -> tuple[str, object] | None:
     """A KEY event as a Duo button action: ("move"|"edit"|"nav", (dx, dy)),
@@ -55,19 +96,26 @@ def logical(event: Event) -> tuple[str, object] | None:
     k, mods = event.key, event.modifiers
     if k is None:
         return None
+    for trigger, layer in LAYERS.items():
+        if trigger in mods:
+            return layer.get(FACE.get(k, k))
+    command = "cmd" in mods or "ctrl" in mods
     if k in ARROWS:
         d = ARROWS[k]
         if "r1" in mods or "alt" in mods:
             return "edit", d
         if "l1" in mods or "shift" in mods:
             return "nav", d
+        if command:
+            return LAYERS["l2"]["dpad_" + k.removeprefix("dpad_")]
         return "move", d
     if k in ("pageup", "pagedown"):                   # L1 + up/down on a pad
         return "nav", (0, -1 if k == "pageup" else 1)
-    if ("cmd" in mods or "ctrl" in mods) and k in ("s", "q"):
-        return ("save" if k == "s" else "quit"), None
-    if ("cmd" in mods or "ctrl" in mods) and k == "b":
-        return "visual", None
+    if command and len(k) == 1:
+        name = COMMANDS.get(k)
+        if name == "undo" and "shift" in mods:
+            name = "redo"
+        return (name, None) if name else None
     if event.means("enter") and k not in ("space",):
         return "a", None
     if k in ("cancel", "backspace", "delete") or event.means("escape"):
@@ -75,9 +123,9 @@ def logical(event: Event) -> tuple[str, object] | None:
     if k in ("north", "z"):
         return "y", None
     if k in ("west", "x"):
-        return "x", None
+        return ("solo" if "shift" in mods else "x"), None
     if k in ("start", "space"):
-        return "play", None
+        return ("play_song" if "shift" in mods else "play"), None
     if k in ("select", "tab"):
         return ("visual" if "l1" in mods or "shift" in mods else "select"), None
     if k in ("l1", "r1"):
@@ -86,6 +134,8 @@ def logical(event: Event) -> tuple[str, object] | None:
         return "piano", PIANO.index(k)
     if k in ("-", "="):
         return "octave", -1 if k == "-" else 1
+    if k in ("[", "]"):
+        return "tempo", -1 if k == "[" else 1
     if k == "r":
         return "rec", None
     if k == "v":
@@ -94,15 +144,42 @@ def logical(event: Event) -> tuple[str, object] | None:
 
 
 class Tracker:
-    def __init__(self, engine: Engine, song: Song, *, path: Path | None = None):
+    def __init__(self, engine: Engine, song: Song, *, path: Path | None = None,
+                 library: Library | None = None):
         self.engine = engine
-        self.song = song
-        self.path = path
+        self.library = library or Library(path.parent if path else Path("."))
         self.sync = AVSync(engine)
         self.muted = [False] * TRACKS
         # where the user is
         self.screen = "PHRASE"
         self.prev_screen = "PHRASE"
+        self.songs_from = "SONG"            # where SONGS goes back to
+        self.files: list[Path] = []         # what SONGS lists
+        self.file_row, self._file_top = 0, 0
+        # modes
+        self.octave = 4
+        self.recording = False
+        self.follow = False
+        self.visual: str | None = None      # the visualizer's picture (scenes.SCENES) behind the top screen
+        self.live_mode = "ASAP"
+        self.fixed_ms = 20.0
+        self.calib = False
+        self._calib_next = 0.0
+        self._calib_beats: deque = deque()
+        self.input_source = "keys"
+        self.layer: str | None = None       # the trigger held on the pad ("l2", "r2"), for the hints
+        self.message = ""
+        self._message_until = 0.0
+        self.dirty = True
+        self.clipboard: tuple | None = None     # (the screen it is from, what was copied)
+        self._take(song, path)
+        for t in range(TRACKS):
+            engine.set_track(t, 0.8, 0.0)
+
+    def _take(self, song: Song, path: Path | None) -> None:
+        """Work on this song, from its start."""
+        self.song = song
+        self.path = path
         self.track = 3
         self.song_row = 0
         self._song_top = 0
@@ -116,24 +193,10 @@ class Tracker:
         self.last_note, self.last_vel, self.last_inst = 60, None, 3
         self.last_chain, self.last_phrase = 0, 0
         self.last_fx = ["A", 0]
-        self.octave = 4
-        # modes
-        self.recording = False
-        self.follow = False
-        self.visual: str | None = None      # the visualizer's picture (scenes.SCENES) behind the top screen
-        self.live_mode = "ASAP"
-        self.fixed_ms = 20.0
-        self.calib = False
-        self._calib_next = 0.0
-        self._calib_beats: deque = deque()
-        self.input_source = "keys"
-        self.message = ""
-        self._message_until = 0.0
-        self.dirty = True
         # a short click for calibration
         song.set_inst(CLICK_INST, Instrument("CLICK", 0, [0.6, 0.0005, 0.02, 0.0, 0.01, 1.0, 0.0, 0.5, 0.0, 0.0]))
-        for t in range(TRACKS):
-            engine.set_track(t, 0.8, 0.0)
+        song.forget()
+        self._saved = song.text()            # what the file has: tells whether there are edits
 
     # --- small helpers --------------------------------------------------------
 
@@ -164,14 +227,18 @@ class Tracker:
         return any(b <= heard < b + win for b in self._calib_beats)
 
     def hint(self) -> str:
+        if self.layer:
+            return LAYER_HINTS[self.layer]
         pad = self.input_source == "pad"
         a, b, val, play = ("A", "B", "R1+✚", "START") if pad else ("⏎", "⌫", "⌥+→", "␣")
+        new, inst, back = ("Y", "L1+↑↓", "SELECT") if pad else ("Z", "⇧+↑↓", "⇥")
         return {
-            "SONG": f"{a}:入れる {b}:消す {val}:値 X:ミュート {play}:再生",
-            "CHAIN": f"{a}:入れる {b}:消す {val}:値 Y:新規 {play}:再生",
-            "PHRASE": f"{a}:入れる {b}:消す {val}:値 Y:OFF {play}:ループ",
-            "INST": f"{a}:試聴 {val}:値 {play}:ループ",
-            "LAT": f"{val}:調整 {play}:クリック SELECT:戻る",
+            "SONG": f"{a}:ENTER {b}:CLEAR {val}:VALUE X:MUTE {new}:NEW {play}:PLAY",
+            "CHAIN": f"{a}:ENTER {b}:CLEAR {val}:VALUE X:MUTE {new}:NEW {play}:PLAY",
+            "PHRASE": f"{a}:ENTER {b}:CLEAR {val}:VALUE X:MUTE {new}:OFF {play}:LOOP",
+            "INST": f"{a}:AUDITION {val}:VALUE {inst}:INST {play}:LOOP",
+            "SONGS": f"{a}:OPEN {new}:NEW X:SAVE AS A COPY {b}:BACK",
+            "LAT": f"{val}:ADJUST {b}:RESET STATS {play}:CLICK {back}:BACK",
         }[self.screen]
 
     # --- input ----------------------------------------------------------------
@@ -186,6 +253,7 @@ class Tracker:
             if act is None:
                 return False
             name, arg = act
+            self.song.mark()             # one press is one step to undo
             getattr(self, "on_" + name)(arg, t_in) if name in ("piano",) else getattr(self, "on_" + name)(arg)
             self.dirty = True
             return True
@@ -203,6 +271,8 @@ class Tracker:
         elif self.screen == "SONG":
             self.song_row = min(SONG_ROWS - 1, self.song_scroll_for(song_rows) + min(row, song_rows - 1))
             self.track = column_at(song_columns(w), x)
+        elif self.screen == "SONGS":
+            self.file_row = max(0, min(len(self.files) - 1, self._file_top + row))
         elif self.screen == "INST":
             self.inst_row = max(0, min(row, len(inst_fields(self.song.insts[self.inst].type))))
         self.dirty = True
@@ -215,9 +285,100 @@ class Tracker:
         path = self.path or Path("song.phonolite.json")
         self.song.save(path)
         self.path = path
-        self.say(f"saved {path.name}")
+        self._saved = self.song.text()
+        self.say(f"SAVED {path.stem}")
+        if self.screen == "SONGS":
+            self._list_songs()
+
+    # the SONGS screen -------------------------------------------------------------
+
+    def on_songs(self, _):
+        if self.screen == "SONGS":
+            self.screen = self.songs_from
+            return
+        if self.screen == "LAT":
+            self.on_select(None)
+        self.songs_from, self.screen = self.screen, "SONGS"
+        self._list_songs()
+
+    def _list_songs(self):
+        """Read the folder again, with the cursor on the open song."""
+        self.files = self.library.songs()
+        self.file_row = next((i for i, p in enumerate(self.files) if self.is_open(p)), 0)
+
+    def is_open(self, path: Path) -> bool:
+        return self.path is not None and path.resolve() == self.path.resolve()
+
+    def edited(self) -> bool:
+        return self.song.text() != self._saved
+
+    def file_scroll_for(self, rows: int) -> int:
+        self._file_top = max(self.file_row - rows + 1, min(self._file_top, self.file_row))
+        return self._file_top
+
+    def _switch(self, make) -> bool:
+        """Leave the song, its edits saved, for the one make() gives with its
+        path. When either fails the song stays."""
+        try:
+            if self.edited():
+                self.song.save(self.path or self.library.fresh("untitled"))
+                self._saved = self.song.text()
+        except OSError as e:
+            self.say(f"NOT SAVED: {e.strerror}", 3)
+            return False
+        try:
+            song, path = make()
+        except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError):
+            self.say("CANNOT OPEN THIS FILE", 3)
+            return False
+        self.engine.stop()
+        self.sync.stopped()
+        self._set_mutes([False] * TRACKS)
+        self.recording = False
+        song.engine = self.engine
+        song.push_all()
+        self._take(song, path)
+        self.screen = "SONG"
+        self.library.opened(path)
+        return True
+
+    def _open_file(self):
+        if not self.files:
+            return
+        listed = self.files[self.file_row]
+        if self.is_open(listed):
+            self.screen = "SONG"
+            return
+
+        def make():
+            song = Song.load(listed)
+            return song, self.library.own(listed)
+        if self._switch(make):
+            self.say(f"OPENED {self.path.stem}")
+
+    def _new_file(self):
+        def make():
+            song, path = new_song(), self.library.fresh("song")
+            song.save(path)
+            return song, path
+        if self._switch(make):
+            self.say(f"NEW {self.path.stem}")
+
+    def _save_copy(self):
+        """Go on in a copy; the file it was keeps what was last saved."""
+        try:
+            path = self.library.fresh(self.path.stem.removesuffix(".phonolite") if self.path else "song")
+            self.song.save(path)
+        except OSError as e:
+            return self.say(f"NOT SAVED: {e.strerror}", 3)
+        self.path, self._saved = path, self.song.text()
+        self.library.opened(path)
+        self._list_songs()
+        self.say(f"SAVED AS {path.stem}")
 
     def on_select(self, _):
+        if self.screen == "SONGS":
+            self.screen = self.songs_from
         if self.screen == "LAT":
             self.screen = self.prev_screen
             if self.calib:
@@ -247,6 +408,11 @@ class Tracker:
 
     def on_nav(self, d):
         dx, dy = d
+        if self.screen == "SONGS":
+            return
+        if dy and self.screen == "INST":
+            self.inst = self.last_inst = (self.inst + dy) % CLICK_INST
+            return
         if dy:
             return self.on_track(dy)
         order = SCREENS[:4]
@@ -259,12 +425,12 @@ class Tracker:
         if target == "CHAIN":
             ch = self.song.song[self.song_row][self.track] if self.screen == "SONG" else self.chain
             if ch is None:
-                return self.say("チェーンがない")
+                return self.say("NO CHAIN HERE")
             self.chain = ch
         elif target == "PHRASE" and self.screen == "CHAIN":
             ph = self.song.chains[self.chain][self.chain_step][0]
             if ph is None:
-                return self.say("フレーズがない")
+                return self.say("NO PHRASE HERE")
             self.phrase = ph
         elif target == "INST":
             st = self.song.phrases[self.phrase][self.phrase_step]
@@ -287,6 +453,14 @@ class Tracker:
             self.inst_row = (self.inst_row + dy) % n
         elif self.screen == "LAT":
             self.lat_row = (self.lat_row + dy) % 4
+        elif self.screen == "SONGS":
+            self.file_row = max(0, min(len(self.files) - 1, self.file_row + dy))
+
+    def on_jump(self, dy):
+        if self.screen == "SONG":
+            self.on_move((0, dy * 16))
+        elif self.screen != "LAT":
+            self.on_move((0, dy * 4))
 
     # value edits ---------------------------------------------------------------
 
@@ -378,6 +552,8 @@ class Tracker:
     # A, B, X, Y ----------------------------------------------------------------
 
     def on_a(self, _):
+        if self.screen == "SONGS":
+            return self._open_file()
         s = self.song
         if self.screen == "SONG":
             if s.song[self.song_row][self.track] is None:
@@ -414,6 +590,8 @@ class Tracker:
             self._audition(Step(self.last_note, 0x7F, self.inst), self.engine.now_ns())
 
     def on_b(self, _):
+        if self.screen == "SONGS":
+            return self.on_songs(None)
         s = self.song
         if self.screen == "SONG":
             v = s.song[self.song_row][self.track]
@@ -443,6 +621,8 @@ class Tracker:
             self.sync.jitter.samples.clear()
 
     def on_y(self, _):
+        if self.screen == "SONGS":
+            return self._new_file()
         s = self.song
         if self.screen == "PHRASE":
             st = s.phrases[self.phrase][self.phrase_step]
@@ -459,8 +639,144 @@ class Tracker:
                 self.last_phrase = p
 
     def on_x(self, _):
+        if self.screen == "SONGS":
+            return self._save_copy()
         self.muted[self.track] = not self.muted[self.track]
         self.engine.mute(self.track, self.muted[self.track])
+
+    def _set_mutes(self, muted):
+        for t, m in enumerate(muted):
+            if m != self.muted[t]:
+                self.muted[t] = m
+                self.engine.mute(t, m)
+
+    def on_solo(self, _):
+        """Only the current track; again, all of them."""
+        solo = [t != self.track for t in range(TRACKS)]
+        if self.muted == solo:
+            return self.on_unmute(None)
+        self._set_mutes(solo)
+        self.say(f"SOLO T{self.track + 1}", 0.8)
+
+    def on_unmute(self, _):
+        self._set_mutes([False] * TRACKS)
+        self.say("ALL TRACKS ON", 0.8)
+
+    def on_tempo(self, d):
+        self.song.set_tempo(self.song.bpm + d)
+        self.say(f"BPM {self.song.bpm:g}", 0.8)
+
+    # copy, clone, undo ------------------------------------------------------------
+
+    def on_copy(self, _):
+        """What the cursor is on: SONG's cell, a chain's or a phrase's whole
+        step, the instrument."""
+        s = self.song
+        if self.screen == "SONG":
+            what = s.song[self.song_row][self.track]
+        elif self.screen == "CHAIN":
+            what = s.chains[self.chain][self.chain_step]
+        elif self.screen == "PHRASE":
+            what = s.phrases[self.phrase][self.phrase_step]
+        elif self.screen == "INST":
+            what = s.insts[self.inst]
+        else:
+            return
+        self.clipboard = self.screen, deepcopy(what)
+        self.say("COPIED", 0.8)
+
+    def on_cut(self, _):
+        if self.screen not in ("SONG", "CHAIN", "PHRASE"):
+            return
+        self.on_copy(None)
+        self._put({"SONG": None, "CHAIN": [None, 0], "PHRASE": Step()}[self.screen])
+        self.say("CUT", 0.8)
+
+    def on_paste(self, _):
+        if self.screen in ("LAT", "SONGS"):
+            return
+        if self.clipboard is None:
+            return self.say("NOTHING COPIED")
+        source, what = self.clipboard
+        if source != self.screen:
+            return self.say(f"COPIED FROM {source}")
+        self._put(deepcopy(what))
+        self.say("PASTED", 0.8)
+
+    def _put(self, what):
+        """Replace what on_copy would copy."""
+        s = self.song
+        if self.screen == "SONG":
+            s.set_song(self.song_row, self.track, what)
+        elif self.screen == "CHAIN":
+            s.set_chain(self.chain, self.chain_step, *what)
+        elif self.screen == "PHRASE":
+            s.set_step(self.phrase, self.phrase_step, what)
+        elif self.screen == "INST":
+            s.set_inst(self.inst, what)
+
+    def on_clone(self, _):
+        """Copy the chain, phrase or instrument to a free number and use the
+        copy here, so that editing it leaves the other places alone."""
+        s = self.song
+        if self.screen == "SONG":
+            old = s.song[self.song_row][self.track]
+            if old is None:
+                return self.say("NO CHAIN HERE")
+            new = s.free_chain()
+            if new is None:
+                return self.say("NO FREE CHAIN")
+            for i, (ph, tsp) in enumerate(s.chains[old]):
+                s.set_chain(new, i, ph, tsp)
+            s.set_song(self.song_row, self.track, new)
+            self.last_chain = new
+            self.say(f"CHAIN {old:02X} → {new:02X}")
+        elif self.screen in ("CHAIN", "PHRASE"):
+            old = s.chains[self.chain][self.chain_step][0]
+            if self.screen == "PHRASE" and old != self.phrase:
+                return self.say("OPEN IT FROM ITS CHAIN")      # nowhere to put the copy
+            if old is None:
+                return self.say("NO PHRASE HERE")
+            new = s.free_phrase()
+            if new is None:
+                return self.say("NO FREE PHRASE")
+            for i, st in enumerate(s.phrases[old]):
+                s.set_step(new, i, deepcopy(st))
+            s.set_chain(self.chain, self.chain_step, new)
+            self.last_phrase = new
+            if self.screen == "PHRASE":
+                self.phrase = new
+            self.say(f"PHRASE {old:02X} → {new:02X}")
+        elif self.screen == "INST":
+            old, new = self.inst, s.free_inst()
+            if new is None:
+                return self.say("NO FREE INST")
+            s.set_inst(new, deepcopy(s.insts[old]))
+            self.inst = self.last_inst = new
+            self.say(f"INST {old:02X} → {new:02X}")
+
+    def on_undo(self, _):
+        self._say_undone("UNDO", self.song.undo())
+
+    def on_redo(self, _):
+        self._say_undone("REDO", self.song.redo())
+
+    def _say_undone(self, name, edit):
+        if edit is None:
+            return self.say(f"NOTHING TO {name}")
+        setter, args = edit
+        what = {"set_song": "SONG", "set_chain": "CHAIN", "set_step": "PHRASE", "set_inst": "INST",
+                "set_tempo": "BPM"}[setter.__name__]
+        self.say(f"{name} {what}" + ("" if what == "BPM" else f" {args[0]:02X}"))
+
+    def on_play_song(self, _):
+        """The song from the cursor's row, whatever the screen and what plays."""
+        if self.screen == "LAT":
+            return
+        if self.engine.clock().playing:
+            self.engine.stop()
+            self.sync.stopped()
+        self.engine.play_song(self.song_row)
 
     def on_play(self, _):
         if self.screen == "LAT":
@@ -573,6 +889,7 @@ class App:
         self.handheld = handheld
         self.font_size = font_size
         self.suspended = False
+        backend.set_gamepad(modifiers=PAD_MODIFIERS)
         self.visualizer: visual.Visualizer | None = None
         self.shown: str | None = None      # the picture set as the background
         self.top = Panel(backend)
@@ -644,6 +961,7 @@ class App:
 
     def resume(self) -> None:
         self.suspended = False
+        self.backend.set_gamepad(modifiers=PAD_MODIFIERS)     # a button let go out of sight is not held
         self.t.engine.start(self.t.engine.backend)
         self.t.dirty = True
 
@@ -691,6 +1009,10 @@ class App:
                 return
             self.resume()
         t0 = time.perf_counter()
+        held = self.backend.gamepad.held
+        layer = next((m for m in LAYERS if m in held), None)
+        if layer != self.t.layer:
+            self.t.layer, self.t.dirty = layer, True
         redraw = self.t.frame()
         self.visualize()
         self.render(*redraw)
@@ -709,8 +1031,10 @@ class App:
             pass
 
 
-def main(argv=None, on_start=None) -> None:
-    """``on_start`` gets the App once it is made (the Android launcher keeps it)."""
+def main(argv=None, on_start=None, library: Library | None = None) -> None:
+    """``on_start`` gets the App once it is made (the Android launcher keeps it).
+    ``library``: the songs to choose from; by default the ones beside the song,
+    or in songs/."""
     ap = argparse.ArgumentParser(description="Phonolite (PuiKit)")
     ap.add_argument("song", nargs="?", help="a song .json (default: the demo)")
     ap.add_argument("--backend", default="gui")
@@ -727,6 +1051,11 @@ def main(argv=None, on_start=None) -> None:
     engine = Engine(period=args.period, periods=args.periods)
     path = Path(args.song) if args.song else None
     song = Song.load(path, engine) if path and path.exists() else demo_song(engine)
+    if library is None:
+        folder = path.parent if path else Path("songs") if Path("songs").is_dir() else Path(".")
+        library = Library(folder, extra=Path("song.phonolite.json"))
+    if path:
+        library.opened(path)
     engine.start("null" if args.null_audio else None)
     print("audio:", engine.info, file=sys.stderr)
 
@@ -735,7 +1064,7 @@ def main(argv=None, on_start=None) -> None:
         kwargs["base_font"] = Font(size=args.font_size, monospace=True)
     backend = create_backend(args.backend, **kwargs)
     with backend:
-        tracker = Tracker(engine, song, path=path)
+        tracker = Tracker(engine, song, path=path, library=library)
         tracker.visual = args.visual
         if path:
             tracker.screen = "SONG"      # a song file opens on its arrangement
