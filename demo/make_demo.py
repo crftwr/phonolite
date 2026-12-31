@@ -29,8 +29,8 @@ from phonolite.ui import ROWS_Y, phrase_columns, song_columns  # noqa: E402
 from studio import Film  # noqa: E402
 
 WORDS = {
-    "card": {"ja": ("PHONOLITE", "まっさらな状態から、1曲できるまで", "2画面トラッカー（開発中のプロトタイプ）"),
-             "en": ("PHONOLITE", "One song, from nothing", "A two-screen tracker (prototype)")},
+    "card": {"ja": ("PHONOLITE", "2画面携帯ゲーム機のための、ポケット音楽スタジオ", "デモ：ゼロから1曲を作る"),
+             "en": ("PHONOLITE", "A pocket music studio for dual-screen handhelds", "Demo: making a song from scratch")},
     "new": {"ja": ("新しい曲", "空のソングから。\n上画面の背景は音に反応する映像です"), "en": ("A new song", "It starts empty. The picture\non the top screen follows the sound")},
     "drums": {"ja": ("ドラムを叩く", "RECを押すとループが回り始め、\n叩いた音が拍に揃って重なります"),
               "en": ("Tap the drums", "With REC on the row goes round,\nand each hit lands on the beat")},
@@ -63,8 +63,8 @@ WORDS = {
            "en": ("Live effects", "Filter and repeat, on an XY pad")},
     "drop": {"ja": ("いま作った曲です", "最初にあったのは初期音色だけ。\n音符も展開も、ここまでの操作で入れました"),
              "en": ("Made just now", "It began with the starting sounds only:\nevery note was put in as you saw")},
-    "end": {"ja": ("PHONOLITE", "打ち込みから演奏まで、2つの画面で"),
-            "en": ("PHONOLITE", "From the first hit to the show, on two screens")},
+    "end": {"ja": ("PHONOLITE", "無料・オープンソース", "github.com/crftwr/phonolite"),
+            "en": ("PHONOLITE", "Free and open source", "github.com/crftwr/phonolite")},
 }
 NUMBERED = ("new", "drums", "bass", "chords", "arp", "lead", "mix", "arrange", "live")
 PART_OF = {"roll": "drums", "steps": "drums", "cut": "bass", "chain": "bass", "sound": "chords", "echo": "lead",
