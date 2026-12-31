@@ -184,30 +184,24 @@ class TopView(Widget):
         self._side(p, a, x, p.w - 0.6 - x, top, bottom, glass)
 
     def _menu_bar(self, p, a, glass):
+        """What the engine does. Which screen is open is the bottom one's to show."""
         look = GLASS if glass else {}
         p.pill(0.6, 0.2, p.w - 1.2, 1.4, look.get(WINDOW, WINDOW), 9.0, look.get(EDGE, EDGE))
-        x = 1.2
-        for name in LIVE if a.screen in LIVE else EDIT:
-            w = p.label_width(name, bold=True) + 2
-            if name == a.screen:
-                p.pill(x, 0.38, w, 1.04, AMBER, 6.0)
-            p.label(x + 1, 0.4, name, BG if name == a.screen else DIM, bold=True)
-            x += w + 0.5
         clk = a.sync.clock
-        right = []
-        for name in sorted(a.live.on):
-            right.append((name, PURPLE))
-        if a.live.loop:
-            right.append(("LOOP ROW", CYAN))
+        # what is always there comes first, so that it stays in its place
+        left = [("▶ PLAY" if clk.playing else "■ STOP", GREEN if clk.playing else DIM),
+                (f"{a.song.bpm:5.1f} BPM", TEXT)]
         if a.recording:
-            right.append(("● REC", RED))
-        right.append(("▶ PLAY" if clk.playing else "■ STOP", GREEN if clk.playing else DIM))
-        right.append((f"{a.song.bpm:5.1f} BPM", TEXT))
-        right.append((f"CPU {clk.cpu * 100:3.0f}%", RED if clk.cpu > 0.7 else DIM))
-        x = p.w - 1.8 - sum(len(s) for s, _ in right) - 2 * (len(right) - 1)
-        for s, c in right:
+            left.append(("● REC", RED))
+        if a.live.loop:
+            left.append(("LOOP ROW", CYAN))
+        left += [(name, PURPLE) for name in sorted(a.live.on)]
+        x = 1.6
+        for s, c in left:
             p.text(x, 0.4, s, c)
             x += len(s) + 2
+        cpu = f"CPU {clk.cpu * 100:3.0f}%"
+        p.text(p.w - 1.8 - len(cpu), 0.4, cpu, RED if clk.cpu > 0.7 else DIM)
 
     def _song_matrix(self, p, a, x0, y0, rows, glass):
         """The song, a row at a time as blocks PuiKit keeps: this screen is
