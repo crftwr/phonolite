@@ -75,7 +75,7 @@ A song file opens on the SONG screen, so pressing Space (START on the Duo) plays
 | SELECT | Tab | LATENCY screen |
 | — | a w s e d f t g y h u j k | Piano keys (recorded while REC is on) |
 | — | - / = · R · V | Octave · REC · FOLLOW |
-| L1 + SELECT | ⇧ + Tab, or ⌘B | Sound visualizer behind the top screen: TUNNEL, COLONY, INK, MANDALA, off (`ARGS="--visual tunnel"` starts with one) |
+| L1 + SELECT | ⇧ + Tab, or ⌘B | Sound visualizer behind the top screen: TUNNEL, COLONY, INK, MANDALA, PLATES, off (`ARGS="--visual tunnel"` starts with one) |
 | — | ⌘S | Save (`song.phonolite.json` if no file was opened) |
 
 Tapping the bottom screen moves the cursor there. There are six effects: ARP (arpeggio), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill) and SLD (slide).

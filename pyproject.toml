@@ -3,7 +3,7 @@ name = "phonolite"
 version = "0.1.0"
 description = "A two-screen tracker for the Retroid Pocket Duo, on PuiKit (prototype)"
 requires-python = ">=3.10"
-dependencies = ["puikit>=1.64"]
+dependencies = ["puikit>=1.65"]
 
 [project.scripts]
 phonolite = "phonolite.app:main"

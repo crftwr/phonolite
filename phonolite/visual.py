@@ -79,6 +79,9 @@ class Visualizer:
             for i, v in enumerate(self.level):
                 m, at = self.wall[i // 4 * 4 + n % SLOTS // 4], n % 4 * 4 + i % 4
                 m[at] = round(max(v, m[at]) if n == was else v, 3)
+        if not want:                  # silence: what was heard fades where it is, to a bare picture
+            fall = math.exp(-dt / 0.30)
+            self.wall = [[round(v * fall, 3) if v > 0.01 else 0.0 for v in m] for m in self.wall]
 
         def age(kind, n=0):
             return min(LONG_AGO, max(0.0, (shown - self.hit[kind][n]) / 1e9))

@@ -8,9 +8,11 @@ away from it with the music, so what lies further off was heard earlier:
     COLONY   a living thing, an arm a track, that sheds cells
     INK      eight dyes let into turning water
     MANDALA  a kaleidoscope of light
+    PLATES   a tunnel of metal plates, lit by the notes: a row a slot
 
 To add one: write it over FRAME, whose block says all there is to know, and
-name it in SCENES. The Android build translates what is in SCENES.
+name it in SCENES. With no sound for a second all the block holds is 0 but the
+clock, which stands still: that is a picture's look at rest. The Android build translates what is in SCENES.
 """
 
 from __future__ import annotations
@@ -459,6 +461,118 @@ void main() {
 """
 
 
+# A row of plates is a slot, and a track has PLATES / 8 columns of them.
+PLATES = FRAME + COVER + """
+const float ROW = 0.36, ROWS = 15.0, FAR = ROW * ROWS;     // the far end is the slot heard now
+const float COLUMNS = 32.0;
+
+// The tunnel bends and swells; its plates turn as they go.
+vec2 axis(float z) {
+    float f = z / FAR, t = slot * 0.045;
+    return f * f * vec2(sin(t + f * 1.6), cos(t * 0.8 + f * 1.3)) * 0.85;
+}
+float past(vec2 p, float z) {
+    vec2 q = p * z - axis(z);
+    float a = atan(q.y, q.x), s = z + slot * ROW;
+    float r = 1.05 + 0.20 * sin(2.0 * a + s * 0.42) + 0.11 * sin(3.0 * a - s * 0.70 + 1.0);
+    return length(q) - r * (1.0 + 0.10 * exp(-drums.x * 6.0) * z / FAR);
+}
+
+// How brightly a plate is lit: by its track, if that was loud enough for it.
+float lamp(vec2 cell) {
+    float ago = slot + ROWS - cell.y;
+    if (ago < 0.0 || ago > 15.9) return 0.0;
+    float col = mod(cell.x, COLUMNS), h = hash(vec2(col, mod(cell.y, 512.0)) + 0.5);
+    float v = column(int(col / COLUMNS * 8.0), int(mod(cell.y - ROWS, 16.0)));
+    return smoothstep(h * 1.35 + 0.07, h * 1.35 + 0.22, v) * (0.5 + 0.8 * v);
+}
+vec3 lampColor(float col) {
+    return mod(floor(mod(col, COLUMNS) / COLUMNS * 8.0), 2.0) < 0.5 ? vec3(1.0, 0.60, 0.10) : vec3(0.16, 0.62, 1.0);
+}
+
+// The light the place is full of: red on one side, blue on the other.
+vec3 air(vec2 d) {
+    float side = smoothstep(-0.75, 0.75, d.x * 0.75 + d.y * 0.65);
+    return mix(vec3(1.0, 0.16, 0.05), vec3(0.20, 0.12, 1.0), side);
+}
+
+void main() {
+    vec2 p = (uv - 0.5) * vec2(size.x / size.y, 1.0);
+    float turn = 0.25 * sin(slot * 0.019);
+    p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p * 1.15;
+    float z = 0.30, step_ = 0.0;
+    bool hit = false;
+    for (int i = 0; i < 40; i++) {             // finer close by
+        step_ = 0.05 + z * 0.042;
+        z += step_;
+        if (z >= FAR) { z = FAR; break; }
+        if (past(p, z) > 0.0) { hit = true; break; }
+    }
+    float thump = exp(-drums.x * 5.0);
+    vec3 fog = air(p * 1.5) * (0.42 + 0.35 * smoke(vec3(p * 2.2, slot * 0.04)) + 0.45 * thump);
+    vec3 c = fog;
+    if (hit) {
+        float a = z - step_, b = z;
+        for (int i = 0; i < 6; i++) { z = 0.5 * (a + b); if (past(p, z) > 0.0) b = z; else a = z; }
+        float f = past(p, z), e = 0.004;
+        float dz = (past(p, z + e) - f) / e;
+        vec2 dp = vec2(past(p + vec2(e, 0.0), z) - f, past(p + vec2(0.0, e), z) - f) / e;
+        // The wall's own slope, back in the tunnel: inwards.
+        vec3 n = -normalize(vec3(dp / z, dz - dot(p, dp) / z));
+
+        vec2 q = p * z - axis(z);
+        float ang = atan(q.y, q.x);
+        vec2 grid = vec2((ang / TAU + 0.5 + (z + slot * ROW) * 0.021) * COLUMNS, z / ROW + slot);
+        vec2 cell = floor(grid), at = fract(grid) - 0.5;
+        // A pixel, in plates: along the wall it is seen at a slant.
+        float px = 1.3 / (size.y * z) * 1.15;
+        vec2 blur = vec2(px * COLUMNS / TAU * z * z / max(length(q), 0.3), px * z * z / ROW / max(abs(dz), 0.15) * length(dp) / z);
+        vec2 edge = 0.5 - abs(at);
+        vec2 in_ = smoothstep(vec2(0.040) - blur, vec2(0.060) + blur, edge);
+        float plate = in_.x * in_.y;
+        vec2 bevel = (1.0 - smoothstep(0.07, 0.15, edge)) * sign(at);
+
+        vec3 round_ = normalize(vec3(-q.y, q.x, 0.0)), along = vec3(0.0, 0.0, 1.0);
+        vec2 name = vec2(mod(cell.x, COLUMNS), mod(cell.y, 512.0));
+        float id = hash(name + 3.7);
+        vec3 m = normalize(n + round_ * (bevel.x * 0.75 + (id - 0.5) * 0.16)
+                             + along * (bevel.y * 0.75 + (fract(id * 37.0) - 0.5) * 0.22));
+        vec3 eye = normalize(vec3(p, 1.0)), r = reflect(eye, m);
+        // Worn metal: what it mirrors, in smears.
+        float worn = 0.62 + 0.38 * smoke(vec3(at * vec2(5.0, 9.0), id * 40.0)) + 0.10 * gyroid(vec3(at * vec2(13.0, 19.0) + smoke(vec3(at * 6.0, id * 9.0)) * 3.0, id * 9.0));
+        float gleam = pow(max(0.0, 0.5 + 0.5 * gyroid(r * vec3(4.6, 4.6, 7.0) + vec3(0.0, 0.0, slot * 0.07))), 3.0);
+        vec3 metal = air(r.xy * 1.3) * (0.16 + 3.2 * gleam) * worn * worn * 1.5;
+        metal += air(-r.xy) * pow(max(0.0, 1.0 + dot(eye, m)), 2.0) * 0.55;
+        metal += (abs(bevel.x) + abs(bevel.y)) * air(r.xy * 2.0) * 0.45 * worn;
+
+        // The plates that are lit, and their light on those around.
+        float own = lamp(cell);
+        vec3 spill = vec3(0.0);
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+            vec2 o = vec2(float(x), float(y));
+            vec2 d = max(abs(at - o) - 0.42, 0.0);
+            spill += lampColor(cell.x + o.x) * lamp(cell + o) * exp(-length(d) * 3.4);
+        }
+        c = metal * mix(0.05, 1.0, plate) + spill * mix(0.22, 0.95 * worn, plate);
+        vec3 hot = lampColor(cell.x);
+        c = mix(c, hot * 1.15 + vec3(0.10, 0.08, 0.05) * own, clamp(own * plate * 1.4, 0.0, 1.0));
+        c += hot * plate * step(0.96, hash(name + sparks)) * drums.w * 1.6;
+        c += spill * drums.z * 0.6;
+        // The kick's light runs up it, a row at a time.
+        float w = (cell.y - slot - ROWS + drums.x * 17.0) / 1.3;
+        c += (air(p * 1.5) + 0.25) * plate * exp(-w * w - drums.x * 1.5) * 1.1;
+
+        float deep = z / FAR;
+        c = mix(c, fog, smoothstep(0.25, 1.0, deep) * 0.88);
+        c += spill * deep * 0.75;               // lamps show through the haze
+    }
+    c *= 1.0 - 0.28 * dot(p, p);
+    color = vec4(finish(c * 1.15), 1.0);
+}
+#endif
+"""
+
+
 def _params():
     return [*(g.Param(w, "mat4", default=(0.0,) * 16) for w in WALLS),
             g.Param("drums", "vec4", default=(LONG_AGO, LONG_AGO, 0.0, 0.0)),
@@ -499,6 +613,7 @@ SCENES = {
     "COLONY": (lambda: _colony("COLONY"), 1.5),
     "INK": (lambda: _cover("INK", INK), 1.0),
     "MANDALA": (lambda: _cover("MANDALA", MANDALA), 1.5),
+    "PLATES": (lambda: _cover("PLATES", PLATES), 1.2),
 }
 
 

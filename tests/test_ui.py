@@ -290,6 +290,7 @@ def test_the_visualizer_is_told_what_is_heard():
             break
         time.sleep(0.02)
     assert not n, n
+    assert not any(map(any, v.wall)) and not any(v.level)    # and the picture is bare
     for name in list(scenes.SCENES)[1:]:                # the other pictures go on from there
         app.on_event(key("b", "ctrl"))
         sent.clear()
