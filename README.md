@@ -40,7 +40,7 @@ The song is saved whenever the app goes out of sight, and opened again on the ne
 
 ## Sample songs
 
-There are ten songs in `songs/`. Each one loops back to the start when it ends.
+There are thirteen songs in `songs/`. Each one loops back to the start when it ends.
 
 | File | Song | Tempo | Length | Style |
 |---|---|---|---|---|
@@ -54,8 +54,11 @@ There are ten songs in `songs/`. Each one loops back to the start when it ends.
 | `08_crimson_wind.json` | Crimson Wind | 166 | 1:55 | FM rock. Galloping bass, power chords, a lead in harmony |
 | `09_sky_citadel.json` | Sky Citadel | 124 | 2:19 | Orchestral. Brass theme, strings, harpsichord, timpani |
 | `10_bamboo_shade.json` | Bamboo Shade | 106 | 2:43 | Funk on a Japanese scale. Slap bass, koto, shakuhachi |
+| `11_palm_shadow.json` | Palm Shadow | 114 | 2:48 | Synth funk. A clipped lead with its echo, FM mallets |
+| `12_convertible_sky.json` | Convertible Sky | 134 | 2:23 | Driving synth pop. Sequenced bass, synth brass, a sax-like lead |
+| `13_night_stakeout.json` | Night Stakeout | 98 | 2:26 | Slow suspense. A filtered sequence, glassy bells, gated snare |
 
-Songs 06 to 10 are original tunes after the many styles of the game composer Yuzo Koshiro.
+Songs 06 to 10 are original tunes after the many styles of the game composer Yuzo Koshiro. 11 to 13 are original too, after the 1980s synth scores of films like Beverly Hills Cop.
 
 ```sh
 make run SONG=songs/01_night_drive.json
