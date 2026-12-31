@@ -554,10 +554,16 @@ def s_has(song: Song, row: int, track: int, chain: int) -> bool:
 class App:
     """The windows, and the frame pump that drives both."""
 
-    def __init__(self, backend, tracker: Tracker, fps: float = 120.0):
+    def __init__(self, backend, tracker: Tracker, fps: float = 120.0, *, handheld: bool = False,
+                 font_size: float = 15.0):
         self.backend = backend
         self.t = tracker
         self.fps = fps
+        #: On the Duo: the screens' sizes are given, so the font is fitted to
+        #: them, and the system may end the app once it is out of sight.
+        self.handheld = handheld
+        self.font_size = font_size
+        self.suspended = False
         self.top = Panel(backend)
         self.top.tap_targets = False          # looked at, not touched
         self.top.set_layout(VSplit(Item(TopView(tracker))))
@@ -568,6 +574,10 @@ class App:
         self.bottom_view = BottomView(tracker)
         self.bottom.set_layout(VSplit(Item(self.bottom_view)))
         self._place_bottom()
+        if handheld:
+            tracker.input_source = "pad"
+            self.fit_font()
+            backend.set_background_handler(self.suspend)
         self.frame_times: deque = deque(maxlen=240)
 
     def _place_bottom(self) -> None:
@@ -578,10 +588,54 @@ class App:
         except Exception:
             pass
 
+    def fit_font(self) -> None:
+        """The largest font with which both screens hold their layouts. With
+        one screen, the bottom window is docked under the top one: the two
+        share its height."""
+        b = self.backend
+        tw, th = b.size_units
+        bw, bh = self.bottom_window.size_units
+        docked = len(b.screen_frames()) < 2
+        if docked:
+            k = min(tw / TOP_SIZE[0], bw / BOTTOM_SIZE[0], (th + bh) / (TOP_SIZE[1] + BOTTOM_SIZE[1]))
+        else:
+            k = min(tw / TOP_SIZE[0], th / TOP_SIZE[1], bw / BOTTOM_SIZE[0], bh / BOTTOM_SIZE[1])
+        k *= 0.999                          # not a row less by rounding
+        if k <= 0 or abs(k - 1) < 0.005:    # a view not laid out yet, or fitted already
+            return
+        self.font_size *= k
+        b.set_base_font(Font(size=self.font_size, monospace=True))     # a RESIZE follows
+        if docked:
+            uw, uh = b.base_pixel_size
+            self.bottom_window.resize_to_px(bw * uw, BOTTOM_SIZE[1] * uh)
+
+    def suspend(self) -> None:
+        """Out of sight: save, and let go of the audio device."""
+        if self.suspended:
+            return
+        self.suspended = True
+        t = self.t
+        if t.calib:
+            t.toggle_calib()
+        t.engine.stop()
+        t.sync.stopped()
+        t.on_save(None)
+        t.engine.stop_device()
+
+    def resume(self) -> None:
+        self.suspended = False
+        self.t.engine.start(self.t.engine.backend)
+        self.t.dirty = True
+
     def _on_bottom_event(self, event: Event) -> None:
         self.on_event(event, from_bottom=True)
 
     def on_event(self, event: Event, from_bottom: bool = False) -> None:
+        if event.type is EventType.RESIZE:
+            if self.handheld:
+                self.fit_font()
+            self.render(True, True)
+            return
         # Input first, drawing after: a live note is queued before any frame.
         changed = self.t.handle(event)
         if not changed and from_bottom:
@@ -596,10 +650,18 @@ class App:
             self.bottom.render()
 
     def frame(self) -> None:
+        if self.suspended:
+            if not self.backend.main_window.is_visible():
+                self.backend.call_later(0.1, self.frame)
+                return
+            self.resume()
         t0 = time.perf_counter()
         self.render(*self.t.frame())
-        self.frame_times.append(time.perf_counter() - t0)
-        self.backend.call_later(1.0 / self.fps, self.frame)
+        took = time.perf_counter() - t0
+        self.frame_times.append(took)
+        # From this frame's start, so drawing does not add to the period; never
+        # at once, so waiting input goes first.
+        self.backend.call_later(max(0.001, 1.0 / self.fps - took), self.frame)
 
     def run(self) -> None:
         self.render(True, True)
@@ -610,7 +672,8 @@ class App:
             pass
 
 
-def main(argv=None) -> None:
+def main(argv=None, on_start=None) -> None:
+    """``on_start`` gets the App once it is made (the Android launcher keeps it)."""
     ap = argparse.ArgumentParser(description="Phonolite (PuiKit)")
     ap.add_argument("song", nargs="?", help="a song .json (default: the demo)")
     ap.add_argument("--backend", default="gui")
@@ -620,6 +683,7 @@ def main(argv=None) -> None:
     ap.add_argument("--periods", type=int, default=2)
     ap.add_argument("--null-audio", action="store_true", help="a silent real-time clock")
     args = ap.parse_args(argv)
+    handheld = args.backend == "android"
 
     engine = Engine(period=args.period, periods=args.periods)
     path = Path(args.song) if args.song else None
@@ -635,7 +699,9 @@ def main(argv=None) -> None:
         tracker = Tracker(engine, song, path=path)
         if path:
             tracker.screen = "SONG"      # a song file opens on its arrangement
-        app = App(backend, tracker, fps=args.fps)
+        app = App(backend, tracker, fps=args.fps, handheld=handheld, font_size=args.font_size)
+        if on_start is not None:
+            on_start(app)
         app.run()
     engine.close()
 

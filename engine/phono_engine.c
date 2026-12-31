@@ -16,6 +16,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef __ANDROID__
+#include <aaudio/AAudio.h>
+#endif
 
 #define CMD_RING 256        /* power of two */
 #define STEP_RING 2048
@@ -105,6 +108,17 @@ struct PhonoEngine {
     PhonoClock clk;
     double map_frame, map_ns;
     int map_init;
+    uint32_t late;      /* callbacks that took longer than their period */
+
+#ifdef __ANDROID__
+    /* the AAudio stream (audio thread; see aaudio_tick) */
+    AAudioStream *aa;   /* the one these are about: a new route opens another */
+    int64_t aa_written;
+    int32_t aa_xruns;
+    uint32_t aa_periods;        /* bursts of buffer to start with */
+    int64_t aa_next_ns;         /* when to read the timestamp again */
+    double out_ns;
+#endif
 };
 
 /* --- small helpers ---------------------------------------------------------- */
@@ -524,7 +538,42 @@ static void process(PhonoEngine *e, float *out, uint32_t frames) {
     atomic_store(&e->levels[PHONO_TRACKS + 1], mpk[1]);
 }
 
-static void publish_clock(PhonoEngine *e, uint64_t frame0, int64_t now, uint32_t frames, double cpu) {
+#ifdef __ANDROID__
+/* Once a callback, before rendering. AAudio's get* and setBufferSizeInFrames
+ * are the calls it allows there.
+ *
+ * Buffer: it opens at its full capacity, which can be 90 ms. Start with a few
+ * bursts, and add one each time the device underruns.
+ * Latency: AAudio says which frame is presented when; from that, when this
+ * callback's first frame will be heard. Returns that time, 0 when not known. */
+static double aaudio_tick(PhonoEngine *e, int64_t now) {
+    if (e->device.pContext->backend != ma_backend_aaudio) return 0.0;
+    AAudioStream *s = (AAudioStream *)e->device.aaudio.pStreamPlayback;
+    if (!s) return 0.0;
+    int64_t written = AAudioStream_getFramesWritten(s);
+    int32_t burst = AAudioStream_getFramesPerBurst(s);
+    int32_t xruns = AAudioStream_getXRunCount(s);
+    if (s != e->aa || written < e->aa_written) {
+        e->aa = s;
+        e->aa_xruns = xruns;
+        e->aa_next_ns = 0;
+        e->out_ns = 0.0;
+        AAudioStream_setBufferSizeInFrames(s, burst * (int32_t)e->aa_periods);
+    } else if (xruns > e->aa_xruns) {
+        e->aa_xruns = xruns;
+        AAudioStream_setBufferSizeInFrames(s, AAudioStream_getBufferSizeInFrames(s) + burst);
+    }
+    e->aa_written = written;
+    if (now < e->aa_next_ns) return 0.0;
+    int64_t frame, at;
+    if (AAudioStream_getTimestamp(s, CLOCK_MONOTONIC, &frame, &at) != AAUDIO_OK) return 0.0;
+    e->aa_next_ns = now + 50000000;
+    return (double)at + (double)(written - frame) / e->sr * 1e9;
+}
+#endif
+
+/* heard: when frame0 will be heard, 0 when not known. */
+static void publish_clock(PhonoEngine *e, uint64_t frame0, int64_t now, uint32_t frames, double cpu, double heard) {
     /* Smooth the frame<->time mapping (a delay-locked loop): the callback's
      * own start time jitters by scheduling, the frames do not. */
     double predicted = e->map_ns + (frame0 - e->map_frame) / e->sr * 1e9;
@@ -535,6 +584,17 @@ static void publish_clock(PhonoEngine *e, uint64_t frame0, int64_t now, uint32_t
         e->map_ns = predicted + err * 0.02;
         e->map_frame = (double)frame0;
     }
+    if (cpu > 1.0) e->late++;
+#ifdef __ANDROID__
+    if (heard > 0.0) {
+        /* against the smoothed map, so their jitters cancel out */
+        double out = heard - e->map_ns;
+        if (e->out_ns == 0.0 || fabs(out - e->out_ns) > 20e6) e->out_ns = out;
+        else e->out_ns += (out - e->out_ns) * 0.1;
+    }
+#else
+    (void)heard;
+#endif
     uint32_t s = atomic_load_explicit(&e->clk_seq, memory_order_relaxed);
     atomic_store_explicit(&e->clk_seq, s + 1, memory_order_release);
     atomic_thread_fence(memory_order_release);
@@ -543,7 +603,11 @@ static void publish_clock(PhonoEngine *e, uint64_t frame0, int64_t now, uint32_t
     e->clk.sample_rate = e->sr; e->clk.period = frames; e->clk.periods = e->periods;
     e->clk.playing = e->playing; e->clk.bpm = e->bpm;
     e->clk.cpu = e->clk.cpu * 0.9 + cpu * 0.1;
-    if (cpu > 1.0) e->clk.xruns++;
+    e->clk.xruns = e->late;
+#ifdef __ANDROID__
+    e->clk.xruns += (uint32_t)e->aa_xruns;
+    e->clk.out_ns = e->out_ns;
+#endif
     atomic_thread_fence(memory_order_release);
     atomic_store_explicit(&e->clk_seq, s + 2, memory_order_release);
 }
@@ -552,10 +616,14 @@ static void data_cb(ma_device *dev, void *out, const void *in, ma_uint32 frames)
     (void)in;
     PhonoEngine *e = (PhonoEngine *)dev->pUserData;
     int64_t t0 = phono_now_ns();
+    double heard = 0.0;
+#ifdef __ANDROID__
+    heard = aaudio_tick(e, t0);
+#endif
     uint64_t f0 = e->frame;
     process(e, (float *)out, frames);
     int64_t t1 = phono_now_ns();
-    publish_clock(e, f0, t0, frames, (double)(t1 - t0) / (frames / e->sr * 1e9));
+    publish_clock(e, f0, t0, frames, (double)(t1 - t0) / (frames / e->sr * 1e9), heard);
 }
 
 /* --- API -------------------------------------------------------------------- */
@@ -598,6 +666,10 @@ int phono_start(PhonoEngine *e, const char *backend) {
     cfg.noClip = MA_TRUE;
     cfg.dataCallback = data_cb;
     cfg.pUserData = e;
+#ifdef __ANDROID__
+    e->aa = NULL;
+    if (!e->aa_periods) e->aa_periods = e->periods;     /* as asked: e->periods becomes the device's */
+#endif
     ma_result r;
     if (backend && strcmp(backend, "null") == 0) {
         ma_backend b[] = {ma_backend_null};
@@ -613,6 +685,13 @@ int phono_start(PhonoEngine *e, const char *backend) {
     e->sr = e->device.sampleRate;
     e->period = e->device.playback.internalPeriodSizeInFrames;
     e->periods = e->device.playback.internalPeriods;
+#ifdef __ANDROID__
+    if (e->device.pContext->backend == ma_backend_aaudio) {
+        /* miniaudio reports the whole capacity as one period */
+        e->period = (uint32_t)AAudioStream_getFramesPerBurst((AAudioStream *)e->device.aaudio.pStreamPlayback);
+        e->periods = e->aa_periods;
+    }
+#endif
     set_tempo(e, e->bpm);
     snprintf(e->info, sizeof e->info, "%.40s · %.120s · %.0f Hz · %u×%u frames",
              ma_get_backend_name(e->device.pContext->backend), e->device.playback.name,
@@ -634,7 +713,7 @@ void phono_render(PhonoEngine *e, float *out, uint32_t frames) {
     uint64_t f0 = e->frame;
     process(e, out, frames);
     /* offline: time follows the frames exactly */
-    publish_clock(e, f0, (int64_t)(f0 / e->sr * 1e9), frames, 0.0);
+    publish_clock(e, f0, (int64_t)(f0 / e->sr * 1e9), frames, 0.0, 0.0);
 }
 
 int phono_send(PhonoEngine *e, const PhonoCmd *cmd) {

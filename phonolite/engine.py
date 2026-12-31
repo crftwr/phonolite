@@ -45,7 +45,7 @@ class PhonoClock(C.Structure):
                 ("map_frame", C.c_double), ("map_ns", C.c_double),
                 ("sample_rate", C.c_double), ("period", C.c_uint32), ("periods", C.c_uint32),
                 ("playing", C.c_int32), ("bpm", C.c_double), ("cpu", C.c_double),
-                ("xruns", C.c_uint32)]
+                ("xruns", C.c_uint32), ("out_ns", C.c_double)]
 
 
 class PhonoStep(C.Structure):
@@ -153,6 +153,7 @@ class Engine:
         self._levels = (C.c_float * (TRACKS + 2))()
         self._scope = (C.c_float * 2048)()
         self.started = False
+        self.backend: str | None = None       # what start() was given
 
     # --- device ---------------------------------------------------------------
 
@@ -161,6 +162,13 @@ class Engine:
         if r != 0:
             raise RuntimeError(f"audio device failed to start ({r})")
         self.started = True
+        self.backend = backend
+
+    def stop_device(self) -> None:
+        """Let go of the audio device; start() takes it again. The tables and
+        the frame count stay."""
+        self.lib.phono_stop_device(self.h)
+        self.started = False
 
     def close(self) -> None:
         if self.h:

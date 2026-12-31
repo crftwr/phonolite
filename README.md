@@ -26,6 +26,18 @@ To use a local PuiKit checkout as an editable install, put `PUIKIT_DIR = ../puik
 App options: `--fps 120` (frame pump rate), `--period 128 --periods 2` (audio buffer),
 `--font-size 15`, `--null-audio`
 
+## Getting started (Android)
+
+```sh
+bash android_app/install_toolchain.sh   # once: JDK, SDK, NDK, emulator, build Python (shared with XeFM)
+bash android_app/make_avd.sh            # once: the two-screen emulator "phonolite-duo"
+make android                            # build the APK
+make android-emulator                   # boot the emulator
+make android-run                        # install and start; SONG=01_night_drive.json opens a sample song
+```
+
+The song is saved whenever the app goes out of sight, and opened again on the next start. See [android_app/README.md](android_app/README.md).
+
 ## Sample songs
 
 There are five songs in `songs/`. Each one loops back to the start when it ends.
@@ -87,7 +99,7 @@ Tapping the bottom screen moves the cursor there. There are six effects: ARP (ar
 - The audio clock is the master. Audio timing does not drift even if Python stalls on GC or the GIL.
 - The UI does not guess the play position. The engine reports "this step started on frame N".
 - On every video frame, the UI works out which audio frame will be coming out of the speaker when the picture reaches the screen (now + display latency + offset), and shows only the steps up to that point. The scope shows the waveform at that same frame.
-- Display and output latency are estimates. Any remaining difference is adjusted on the LATENCY screen, by matching a flash to a click.
+- Display latency is an estimate, and so is output latency except on Android, where AAudio reports it. Any remaining difference is adjusted on the LATENCY screen, by matching a flash to a click.
 
 **Input responsiveness**
 - Input is timestamped from the engine's clock (`phono_now_ns`) at the very start of the handler, and the note is sent before anything is drawn.
@@ -111,8 +123,8 @@ On a Mac, the LATENCY screen shows the figures for the actual device.
 2. **Event timestamps**: from NSEvent.timestamp and KeyEvent.getEventTime. The app currently uses the time the handler was entered, so any delay before that is missing from the measurements.
 3. **Key-up events and analog axes**: L2/R2 travel and stick values are not available, so notes cannot be held only while a button is down, and pressure cannot move a fader. Modifier keys stand in for now.
 4. **Gamepads in the macOS backend**: through GameController.framework, to try controls close to the real device on a Mac.
-5. **Android**: measure the cost of the JSON bridge when drawing two screens at 120 Hz, and move the Kotlin renderer from XeFM into PuiKit.
-6. **Android audio**: measure output latency with AAudio's `getTimestamp` instead of estimating it. Raise the audio thread's priority and pin it to a performance core.
+5. **Android**: measure the cost of the JSON bridge on the device when drawing two screens at 120 Hz (the emulator draws the top screen at 52-55 of its 60 Hz), and move the Kotlin renderer, now in both XeFM and `android_app/`, into PuiKit.
+6. **Android audio**: output latency is measured with AAudio's `getTimestamp`. Still to do: check it on the device, and pin the audio thread to a performance core.
 
 ## Files
 
@@ -123,6 +135,7 @@ On a Mac, the LATENCY screen shows the figures for the actual device.
 - `phonolite/sync.py`: sync and latency calculations
 - `phonolite/ui.py`: the widgets for the two screens
 - `phonolite/app.py`: input mapping, frame pump, startup
+- `android_app/`: the Android app (Kotlin shell, build scripts)
 - `songs/make_songs.py`: generates the sample songs
 - `tests/`: engine and UI tests
 

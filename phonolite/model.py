@@ -164,7 +164,11 @@ class Song:
         }
 
     def save(self, path: Path) -> None:
-        Path(path).write_text(json.dumps(self.to_json(), indent=1))
+        # Renamed into place whole: Android may end the process at any moment.
+        path = Path(path)
+        part = path.with_name(path.name + ".part")
+        part.write_text(json.dumps(self.to_json(), indent=1))
+        part.replace(path)
 
     @classmethod
     def load(cls, path: Path, engine=None) -> "Song":

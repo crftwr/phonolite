@@ -1,6 +1,7 @@
 """The two screens on the memory backend, with the engine on a real-time null device."""
 
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from puikit.event import Event, EventType  # noqa: E402
 
 from phonolite.app import BOTTOM_SIZE, TOP_SIZE, App, Tracker  # noqa: E402
 from phonolite.engine import Engine  # noqa: E402
-from phonolite.model import demo_song, note_name  # noqa: E402
+from phonolite.model import Song, demo_song, note_name  # noqa: E402
 
 
 def key(k, *mods, char=None):
@@ -116,6 +117,41 @@ def test_record_quantizes_by_press_time():
     steps = [i for i, s in enumerate(t.song.phrases[9]) if not s.empty()]
     assert len(steps) == 1 and abs(steps[0] - pressed_pos) % 16 in (0, 1, 15), (steps, pressed_pos)
     app.on_event(key("space"))
+    e.close()
+
+
+def test_suspend_saves_and_resume_plays_on():
+    e, b, app = setup()
+    t = app.t
+    with tempfile.TemporaryDirectory() as d:
+        t.path = Path(d) / "song.json"
+        app.on_event(key("space"))
+        time.sleep(0.05)
+        app.suspend()
+        assert Song.load(t.path).phrases == t.song.phrases
+        assert [p.name for p in Path(d).iterdir()] == ["song.json"]
+        frame = e.clock().frame
+        time.sleep(0.05)
+        assert e.clock().frame == frame      # the device is let go
+        app.frame()                          # the memory backend's window is visible
+        assert not app.suspended
+        time.sleep(0.1)
+        assert e.clock().frame > frame and not e.clock().playing
+        app.on_event(key("space"))
+        time.sleep(0.05)
+        t.frame()
+        assert t.sync.clock.playing
+    e.close()
+
+
+def test_a_very_wide_top_screen_draws():
+    # wider than the engine's scope has samples for (one screen, docked)
+    e = Engine(period=128, periods=2)
+    song = demo_song(e)
+    e.start("null")
+    b = MemoryBackend(width=240, height=TOP_SIZE[1])
+    b.open()
+    App(b, Tracker(e, song)).render(True, True)
     e.close()
 
 

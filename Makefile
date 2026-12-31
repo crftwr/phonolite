@@ -1,6 +1,7 @@
 # Phonolite Makefile (macOS / Linux)
 
-.PHONY: help venv clean-venv check-venv install-puikit engine run run-null test test-engine test-ui wav clean
+.PHONY: help venv clean-venv check-venv install-puikit engine run run-null test test-engine test-ui wav clean \
+	android android-emulator android-run clean-android
 
 # Python interpreter selection
 # All Python is run through the project virtual environment (.venv). There is no
@@ -48,6 +49,10 @@ help:
 	@echo "  run-null       - The same with a silent real-time audio clock (no sound)"
 	@echo "  test           - Run the engine and UI tests"
 	@echo "  wav            - Render the demo song to demo.wav (offline, no device)"
+	@echo "  android        - Build the Android APK (android_app/README.md)"
+	@echo "  android-emulator - Boot the two-screen emulator"
+	@echo "  android-run    - Install the APK on it (or a device) and start it; SONG=file.json picks a sample song"
+	@echo "  clean-android  - Remove the Android build output"
 	@echo "  clean          - Remove the engine build, demo.wav and caches (keeps .venv)"
 
 # Latest python3 in PATH, preferring a free-threaded build of the same version
@@ -156,6 +161,20 @@ test-ui: check-venv $(ENGINE_LIB)
 wav: check-venv $(ENGINE_LIB)
 	@$(PYTHON) -c "from pathlib import Path; import sys; sys.path.insert(0, 'tests'); \
 		from test_engine import write_demo_wav; write_demo_wav(Path('demo.wav'))"
+
+# Android (android_app/README.md): needs android_app/install_toolchain.sh once,
+# and make_avd.sh for the emulator.
+android: check-venv
+	@bash android_app/build.sh
+
+android-emulator:
+	@bash android_app/run_emulator.sh
+
+android-run:
+	@bash android_app/run_app.sh $(SONG)
+
+clean-android:
+	@rm -rf android_app/build android_app/.gradle android_app/.kotlin
 
 clean:
 	@echo "Removing build artifacts..."

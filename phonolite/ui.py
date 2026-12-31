@@ -8,7 +8,7 @@ Bottom (4:3, touched):  the editor of the current screen.
 
 from __future__ import annotations
 
-from puikit import Style, TextAttribute
+from puikit import Font, Style, TextAttribute
 from puikit.event import Event, EventType
 from puikit.widgets.base import Widget
 
@@ -30,6 +30,8 @@ PLAYBG = (18, 40, 26)
 CURBG = (70, 50, 14)
 BEATBG = (9, 11, 15)
 
+GRID = Font(monospace=True)     # a GUI backend draws text that names no font proportionally
+
 SCREENS = ("SONG", "CHAIN", "PHRASE", "INST", "LAT")
 TRACK_COLORS = (CYAN, CYAN, CYAN, GREEN, GREEN, PURPLE, PURPLE, PURPLE)
 
@@ -42,7 +44,8 @@ class Painter:
         self.w, self.h = ctx.size_units
 
     def text(self, x, y, s, fg=TEXT, bg=None, bold=False):
-        self.ctx.draw_text(x, y, s, Style(fg=fg, bg=bg, attr=TextAttribute.BOLD if bold else TextAttribute.NORMAL))
+        self.ctx.draw_text(x, y, s, Style(
+            fg=fg, bg=bg, font=GRID, attr=TextAttribute.BOLD if bold else TextAttribute.NORMAL))
 
     def rect(self, x, y, w, h, color):
         if w > 0 and h > 0:
@@ -132,8 +135,9 @@ class TopView(Widget):
         cols = int(w * 4)
         samples = a.scope_samples(cols * 8)
         if samples:
-            for i in range(cols):
-                chunk = samples[i * 8:(i + 1) * 8]
+            per = max(1, len(samples) // cols)      # fewer than asked for on a very wide screen
+            for i in range(min(cols, len(samples))):
+                chunk = samples[i * per:(i + 1) * per]
                 lo, hi = min(chunk), max(chunk)
                 y1 = sy + sh / 2 - hi * sh / 2
                 y2 = sy + sh / 2 - lo * sh / 2
@@ -323,7 +327,8 @@ class BottomView(Widget):
         lat, jit = a.sync.latency.summary(), a.sync.jitter.summary()
         lines = [
             ("DEVICE", a.engine.info, None),
-            ("BUFFER", f"{clk.period}×{clk.periods} frames = {clk.period * clk.periods / (clk.sample_rate or 48000) * 1000:.1f} ms", None),
+            ("BUFFER", f"出力まで {clk.out_ns / 1e6:.1f} ms (実測)" if clk.out_ns else
+             f"{clk.period}×{clk.periods} frames = {clk.period * clk.periods / (clk.sample_rate or 48000) * 1000:.1f} ms", None),
             ("CPU", f"{clk.cpu * 100:.0f}%   xruns {clk.xruns}", None),
             ("", "", None),
             ("OUT +", f"{a.sync.output_extra_ms:5.1f} ms   (デバイス固有の上乗せ)", 0),

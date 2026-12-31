@@ -68,7 +68,10 @@ typedef struct {
     int32_t playing;     /* 0 stopped, 1 song, 2 phrase loop */
     double bpm;
     double cpu;          /* share of the period spent rendering, smoothed */
-    uint32_t xruns;      /* callbacks that took longer than their period */
+    uint32_t xruns;      /* callbacks that took longer than their period, and
+                          * the underruns the device counted (Android) */
+    double out_ns;       /* measured: from map_ns to when map_frame is heard;
+                          * 0 when the platform does not say (all but Android) */
 } PhonoClock;
 
 typedef struct {

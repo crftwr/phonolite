@@ -75,6 +75,8 @@ class AVSync:
 
     def output_latency_ns(self) -> float:
         c = self.clock
+        if c.out_ns:                    # measured, not worked out from the buffers
+            return c.out_ns + self.output_extra_ms * 1e6
         buffered = (c.period * max(c.periods, 1)) / self.sr if c.period else 0.0
         return (buffered + self.output_extra_ms / 1000.0) * 1e9
 

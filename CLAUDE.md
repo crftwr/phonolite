@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Phonolite is a prototype two-screen tracker (LSDj/M8 style) for the Retroid Pocket Duo: a Python UI on PuiKit, and a C audio engine loaded through ctypes. It is developed on macOS, where two windows stand in for the two screens. See [README.md](README.md) for controls, the architecture diagram and what the Duo port still needs.
+Phonolite is a prototype two-screen tracker (LSDj/M8 style) for the Retroid Pocket Duo: a Python UI on PuiKit, and a C audio engine loaded through ctypes. It is developed on macOS, where two windows stand in for the two screens, and runs on Android (`android_app/`). See [README.md](README.md) for controls, the architecture diagram and what the Duo port still needs.
 
 ## Commands
 
@@ -10,6 +10,7 @@ make run           # SONG=songs/01_night_drive.json, ARGS="--period 64"
 make run-null      # no sound, real-time clock
 make test          # everything; or make test-engine / make test-ui
 make engine        # rebuild the C library if its source changed
+make android       # the APK; then make android-emulator, make android-run (android_app/README.md)
 ```
 
 - Make targets always use `.venv/bin/python`; there is no fallback to the system Python.
@@ -27,6 +28,7 @@ make engine        # rebuild the C library if its source changed
 | `phonolite/sync.py` | `AVSync`: which audio frame is heard when a video frame is seen |
 | `phonolite/app.py` | `Tracker` (state and input actions), `App` (windows, frame pump), `main` |
 | `phonolite/ui.py` | `TopView` (display only) and `BottomView` (editor) |
+| `android_app/` | Android: Kotlin shell (`MainActivity`, `PhonoView`), Python entry point, build scripts. Runs the same `phonolite` package |
 
 ## Rules that keep the timing right
 
@@ -39,6 +41,7 @@ make engine        # rebuild the C library if its source changed
 ## Things to keep in step
 
 - The structs, constants, command numbers and function signatures in `phono_engine.h` are repeated by hand in `phonolite/engine.py`. A mismatch corrupts data silently, so change both together.
+- `PhonoView.kt` draws only the PuiKit ops Phonolite uses. A widget that draws others logs `op not drawn` on Android; add the op there.
 - `songs/*.json` is generated. Edit `songs/make_songs.py` and rerun it with `.venv/bin/python` instead of editing the JSON.
 - Do not modify `engine/miniaudio.h`; it is vendored.
 

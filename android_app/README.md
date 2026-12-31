@@ -1,0 +1,49 @@
+# Phonolite on Android
+
+The same `phonolite` package the desktop runs, on CPython (Chaquopy) and PuiKit's Android backend. The design and the scripts follow XeFM's `android_app/`, cut down to what Phonolite needs.
+
+```
+puikit-ui thread (Python)              phono-draw thread          audio thread (C)
+ Tracker, TopView, BottomView ─ JSON ─▶ PhonoView ×2 (Canvas)      libphono.so ─▶ AAudio
+      ▲                                                                ▲
+      └── py-input thread ◀── keys, gamepad, touch (main thread)       └── ctypes, from puikit-ui
+```
+
+- **Top screen**: `MainActivity`'s own view. It keeps the keys and the gamepad.
+- **Bottom screen**: a `Presentation` on the second display, touch only. With one screen it is docked under the top one, and the text gets small.
+- **Font**: fitted so that both screens hold their layouts (`App.fit_font`).
+- **Out of sight** (Home, Back, another app): the song is saved, playback stops and the audio device is let go. Coming back opens the device again, stopped.
+- **Songs**: `files/song.phonolite.json` in the app's storage, the demo song at first. A sample song opened with `--es song <name>` is copied to `files/songs/`, and edits are saved to the copy.
+
+## Scripts
+
+Everything installs under `$ANDROID_DEV_ROOT` (default `~/android-dev`), the directory XeFM uses too. macOS on Apple Silicon only.
+
+| Script | Does |
+|---|---|
+| `install_toolchain.sh` | JDK, SDK, NDK, emulator and build Python; safe to re-run. It accepts the Android SDK licenses for you |
+| `make_avd.sh` | Creates the emulator `phonolite-duo`: 1920x1080 over 1280x960. Running it again wipes the emulator's data |
+| `run_emulator.sh [args]` | Boots it. `-no-window` keeps it off the desktop, and your typing out of it |
+| `build.sh [debug\|release]` | Builds `libphono.so` with the NDK, stages the Python packages and runs Gradle. A release APK is unsigned |
+| `run_app.sh [song] [wait_s]` | Installs the debug APK, starts it and prints its log. With several devices attached, set `ANDROID_SERIAL`. `AM_EXTRA="--ez single true"` tries the one-screen layout |
+| `screenshot.sh <name>` | Both screens, to `build/shots/` (`adb screencap` cannot reach the second one) |
+
+PuiKit comes from `.venv`; `PUIKIT_SRC` names another package directory.
+
+## Driving it from a shell
+
+```sh
+source android_app/env.sh
+adb shell input gamepad keyevent KEYCODE_BUTTON_START                      # play
+adb shell input gamepad keycombination KEYCODE_BUTTON_R1 KEYCODE_DPAD_UP   # R1 + up
+adb shell input -d 2 tap 90 420                                            # touch the bottom screen
+adb shell setprop log.tag.PhonoPerf DEBUG                                  # log frames a second
+adb emu screenrecord start --time-limit 10 "$PWD/rec.webm"                 # video, with the sound
+```
+
+## Not done yet
+
+- Not tried on a Retroid Pocket Duo. Which of its screens Android calls the default display, and so gets the top view, is to be checked there.
+- No way to pick a song on the device: a sample song is opened with `adb` as above.
+- The emulator's audio latency (about 115 ms) says nothing about the device's.
+- A public release needs a signing key and the licenses of what the APK bundles; see how XeFM's `build.sh` collects them.

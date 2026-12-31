@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two screens (16:9 over 4:3): a waveform above, tracker rows below. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M31,28h46v24h-46z" android:strokeColor="#FF59C2FF" android:strokeWidth="2"/>
+    <path android:pathData="M35,40h5l3,-7 5,14 5,-14 5,14 5,-14 4,7h6"
+        android:strokeColor="#FF59C2FF" android:strokeWidth="2"/>
+    <path android:pathData="M36,56h36v26h-36z" android:strokeColor="#FFFFB454" android:strokeWidth="2"/>
+    <path android:pathData="M40,61h28v3h-28z M40,67h18v3h-18z M40,73h24v3h-24z" android:fillColor="#FFFFB454"/>
+</vector>
