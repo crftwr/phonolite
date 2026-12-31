@@ -9,10 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from puikit.backends.memory_backend import MemoryBackend  # noqa: E402
 from puikit.event import Event, EventType  # noqa: E402
+from puikit.layout import Item, VSplit  # noqa: E402
 
 from phonolite.app import BOTTOM_SIZE, TOP_SIZE, App, Tracker  # noqa: E402
 from phonolite.engine import Engine  # noqa: E402
 from phonolite.model import Song, demo_song, note_name  # noqa: E402
+from phonolite.ui import TopView, chain_columns, phrase_columns, scope_line, song_columns  # noqa: E402
 
 
 def key(k, *mods, char=None):
@@ -137,6 +139,7 @@ def test_suspend_saves_and_resume_plays_on():
         assert not app.suspended
         time.sleep(0.1)
         assert e.clock().frame > frame and not e.clock().playing
+        t.frame()                            # as the pump: sees that it has stopped
         app.on_event(key("space"))
         time.sleep(0.05)
         t.frame()
@@ -152,6 +155,85 @@ def test_a_very_wide_top_screen_draws():
     b = MemoryBackend(width=240, height=TOP_SIZE[1])
     b.open()
     App(b, Tracker(e, song)).render(True, True)
+    e.close()
+
+
+def test_a_tap_finds_the_cell_drawn_there():
+    e, b, app = setup()
+    t = app.t
+    for w in (64.0, 72.6):
+        t.screen = "PHRASE"
+        for col, x in enumerate(phrase_columns(w)[0]):
+            t.tap(x + 1, 3, w, 21)
+            assert (t.phrase_step, t.phrase_col) == (3, col)
+        t.screen = "CHAIN"
+        for col, x in enumerate(chain_columns(w)[0]):
+            t.tap(x + 1, 4, w, 21)
+            assert (t.chain_step, t.chain_col) == (4, col)
+        t.screen = "SONG"
+        for track, x in enumerate(song_columns(w)):
+            t.tap(x + 1, 5, w, 21)
+            assert (t.song_row, t.track) == (5, track)
+    e.close()
+
+
+def test_the_scope_line_keeps_every_peak_inside_its_box():
+    n, cols, w, h = 1728, 216, 54.0, 7.0
+    samples = [0.0] * n
+    samples[803], samples[1207] = 1.0, -1.0         # one sample each
+    line = scope_line(samples, cols, w, h)
+    xs, ys = line[0::2], line[1::2]
+    assert len(xs) == 2 * cols and xs == sorted(xs)
+    assert 0 <= xs[0] and xs[-1] <= w
+    assert min(ys) == 0 and max(ys) == h
+    assert abs(xs[ys.index(0)] - w * 803 / n) < w / cols
+    # rising and falling slopes do not zigzag
+    up = scope_line([i / n for i in range(n)], cols, w, h)[1::2]
+    assert up == sorted(up, reverse=True)
+    down = scope_line([-i / n for i in range(n)], cols, w, h)[1::2]
+    assert down == sorted(down)
+    assert scope_line([], cols, w, h) == []
+    assert len(scope_line([0.5] * 10, cols, w, h)) == 40     # fewer samples than columns
+
+
+def test_the_kept_song_rows_show_every_change():
+    """The top screen's song rows are kept from frame to frame: whatever
+    changes, they must show what a tracker drawn for the first time shows."""
+    e, b, app = setup()
+    t = app.t
+    t.screen = "SONG"
+
+    def drawn(view):
+        app.top.set_layout(VSplit(Item(view)))
+        app.top.render()
+        return [[(ch, b.style_at(x, y)) for x, ch in enumerate(row[:53])]
+                for y, row in enumerate(b.snapshot()) if y >= 2]
+
+    kept = TopView(t)
+    drawn(kept)
+    last = drawn(kept)
+    pos = t.sync.pos
+
+    def step(name, change, differs=True):
+        nonlocal last
+        change()
+        now = drawn(kept)
+        assert now == drawn(TopView(t)), name
+        assert (now != last) == differs, name
+        last = now
+
+    step("nothing", lambda: None, differs=False)
+    step("cursor row", lambda: setattr(t, "song_row", 3))
+    step("cursor track", lambda: setattr(t, "track", 5))
+    step("a cell", lambda: t.song.set_song(2, 1, 0x3C))
+    step("mute", lambda: t.muted.__setitem__(2, True))
+    step("track name", lambda: t.song.track_names.__setitem__(0, "ZZ"))
+    step("screen", lambda: setattr(t, "screen", "PHRASE"))
+    step("scroll", lambda: setattr(t, "song_row", 60))
+    step("scroll back", lambda: setattr(t, "song_row", 3))
+    t.sync.clock.playing = 1
+    step("playing", lambda: [setattr(q, "song_row", 5) for q in pos])
+    step("one track ahead", lambda: setattr(pos[2], "song_row", 6))
     e.close()
 
 

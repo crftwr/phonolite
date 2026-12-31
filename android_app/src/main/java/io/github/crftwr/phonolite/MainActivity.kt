@@ -118,7 +118,7 @@ class MainActivity : Activity() {
         val display = if (spec.optString("display") == "main") null else secondDisplay()
         if (display != null) {
             try {
-                return present(windowId, display)
+                return present(windowId, display, spec.optDouble("h", 0.0))
             } catch (e: WindowManager.InvalidDisplayException) {
                 Log.w(TAG, "display ${display.displayId} takes no window: ${e.message}")
             }
@@ -133,12 +133,13 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun present(windowId: String, display: Display): Bridge {
+    private fun present(windowId: String, display: Display, h: Double): Bridge {
         val p = Presentation(this, display)
         // Keys and the gamepad stay with the top screen's window, whichever
         // screen was touched last.
         p.window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         val view = PhonoView(p.context, windowId)
+        if (h > 0) view.heightDp = h * 1.001      // the rows asked for, not one less by rounding
         touchOnly(view, windowId)
         p.setContentView(view)
         p.show()

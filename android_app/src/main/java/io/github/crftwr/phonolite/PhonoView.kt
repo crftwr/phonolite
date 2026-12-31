@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Picture
 import android.graphics.Rect
 import android.graphics.RectF
@@ -13,6 +14,7 @@ import android.graphics.fonts.FontFamily
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.util.Base64
 import android.util.Log
 import android.view.Choreographer
 import android.view.InputDevice
@@ -23,6 +25,8 @@ import android.view.SurfaceView
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -45,7 +49,14 @@ class PhonoView(context: Context, private val windowName: String) : SurfaceView(
     /** Runs before this view first reports its size, which Python waits for. */
     var beforeFirstResize: (() -> Unit)? = null
 
-    private val density get() = resources.displayMetrics.density
+    /** How tall this view counts as, in dp, whatever its screen: PuiKit has one
+     *  font size for every window, and the two screens differ in size and
+     *  density. Null: the screen's own density. */
+    var heightDp: Double? = null
+
+    /** Pixels a dp, as Python and the drawing see it. */
+    private val density: Float get() =
+        heightDp?.takeIf { height > 0 }?.let { (height / it).toFloat() } ?: resources.displayMetrics.density
     @Volatile private var fontDir: String? = null
 
     init {
@@ -219,6 +230,11 @@ class PhonoView(context: Context, private val windowName: String) : SurfaceView(
     private var clipDepth = 0
     private val fill = Paint().apply { isAntiAlias = true }
     private val stroke = Paint().apply { style = Paint.Style.STROKE; isAntiAlias = true }
+    private val line = Paint().apply {
+        style = Paint.Style.STROKE; isAntiAlias = true
+        strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
+    }
+    private val path = Path()
     private val text = Paint().apply {
         isAntiAlias = true
         isSubpixelText = true
@@ -266,6 +282,19 @@ class PhonoView(context: Context, private val windowName: String) : SurfaceView(
                     rectF.inset(stroke.strokeWidth / 2, stroke.strokeWidth / 2)
                     c.drawRoundRect(rectF, r, r, stroke)
                 }
+            }
+            "polyline" -> {
+                // x, y, colour, width, then the points: base64 of
+                // little-endian float32 pairs, dp from (x, y).
+                line.color = color(op.get(3)) ?: return
+                line.strokeWidth = d(op, 4)
+                val x = d(op, 1); val y = d(op, 2) + dy
+                val pts = ByteBuffer.wrap(Base64.decode(op.getString(5), Base64.DEFAULT))
+                    .order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+                path.rewind()
+                path.moveTo(x + pts.get(), y + pts.get())
+                while (pts.remaining() >= 2) path.lineTo(x + pts.get(), y + pts.get())
+                c.drawPath(path, line)
             }
             "text" -> {
                 text.color = color(op.get(5)) ?: return

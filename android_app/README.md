@@ -11,7 +11,7 @@ puikit-ui thread (Python)              phono-draw thread          audio thread (
 
 - **Top screen**: `MainActivity`'s own view. It keeps the keys and the gamepad.
 - **Bottom screen**: a `Presentation` on the second display, touch only. With one screen it is docked under the top one, and the text gets small.
-- **Font**: fitted so that both screens hold their layouts (`App.fit_font`).
+- **Font**: fitted to the top screen (`App.fit_font`). The bottom view is scaled so that it holds its 24 rows (`PhonoView.heightDp`), and its columns spread over the width.
 - **Out of sight** (Home, Back, another app): the song is saved, playback stops and the audio device is let go. Coming back opens the device again, stopped.
 - **Songs**: `files/song.phonolite.json` in the app's storage, the demo song at first. A sample song opened with `--es song <name>` is copied to `files/songs/`, and edits are saved to the copy.
 

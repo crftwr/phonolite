@@ -36,6 +36,51 @@ SCREENS = ("SONG", "CHAIN", "PHRASE", "INST", "LAT")
 TRACK_COLORS = (CYAN, CYAN, CYAN, GREEN, GREEN, PURPLE, PURPLE, PURPLE)
 
 
+# Where the bottom screen's columns start, spread over its width: what is drawn
+# and what a tap finds are worked out from the same numbers.
+
+def song_columns(w: float) -> list[float]:
+    pitch = (w - 6) / TRACKS
+    return [6 + t * pitch for t in range(TRACKS)]
+
+
+def chain_columns(w: float) -> tuple[list[float], float]:
+    """(phrase, transpose), and where the list ends."""
+    k = max(1.0, w * 0.35 / 14)
+    return [5 * k, 9 * k], 14 * k
+
+
+def phrase_columns(w: float) -> tuple[list[float], float]:
+    """(note, vel, inst, fx1 cmd, fx1 val, fx2 cmd, fx2 val), and where the
+    list ends: the instrument's panel takes 16 units after it."""
+    k = max(1.0, (w - 16) / 34)
+    return [x * k for x in (4, 9, 13, 18, 22, 26, 30)], 34 * k
+
+
+def column_at(columns: list[float], x: float) -> int:
+    """The column a tap at x is on: a cell's box starts one unit before its text."""
+    return max([i for i, x0 in enumerate(columns) if x >= x0 - 1], default=0)
+
+
+def scope_line(samples: list[float], cols: int, w: float, h: float) -> list[float]:
+    """The samples as one line in a w by h box (x0, y0, x1, y1, ...): each of
+    the columns gives its lowest and its highest, so no peak is lost."""
+    n = min(cols, len(samples))
+    if n < 1:
+        return []
+    per = len(samples) // n
+    step, mid = w / n, h / 2
+    line: list[float] = []
+    for i in range(n):
+        chunk = samples[i * per:(i + 1) * per]
+        a, b = min(chunk), max(chunk)
+        if chunk[0] > chunk[-1]:        # falling: the highest comes first
+            a, b = b, a
+        x = i * step
+        line += (x + step * 0.25, mid - a * mid, x + step * 0.75, mid - b * mid)
+    return line
+
+
 class Painter:
     """A few shorthands over a DrawContext."""
 
@@ -96,33 +141,44 @@ class TopView(Widget):
         self._side(p, a, 54)
 
     def _song_matrix(self, p, a, x0, y0, rows):
-        p.text(x0 + 1, y0, "ROW", DIM)
-        for t in range(TRACKS):
-            muted = a.muted[t]
-            name = a.song.track_names[t][:5]
-            col = AMBER if t == a.track else (FAINT if muted else DIM)
-            p.text(x0 + 5 + t * 6, y0, name + ("·" if muted else ""), col, bold=t == a.track)
-        heard_rows = {t: a.sync.pos[t].song_row for t in range(TRACKS)} if a.sync.clock.playing else {}
+        """The song, a row at a time as blocks PuiKit keeps: this screen is
+        redrawn every frame for the scope, and a row is built again only when
+        its key changes. All a row's drawing depends on must be in its key."""
+        muted = tuple(a.muted)
+        names = tuple(a.song.track_names)
+        p.ctx.draw_block(("head", names, muted, a.track), x0, y0, (53, 1),
+                         lambda b: self._song_head(Painter(b), names, muted, a.track))
+        heard_rows = [a.sync.pos[t].song_row for t in range(TRACKS)] if a.sync.clock.playing else []
         top = a.song_scroll_for(rows)
         for i in range(rows):
             r = top + i
-            y = y0 + 1 + i
-            playing_here = r in heard_rows.values()
-            if playing_here:
-                p.rect(x0, y, 53, 1, PLAYBG)
-            elif r % 4 == 0:
-                p.rect(x0, y, 53, 1, BEATBG)
-            p.text(x0 + 1, y, _hex(r), GREEN if playing_here else DIM)
-            for t in range(TRACKS):
-                v = a.song.song[r][t]
-                cx = x0 + 5 + t * 6
-                cursor = a.screen == "SONG" and r == a.song_row and t == a.track
-                heard = heard_rows.get(t) == r
-                fg = FAINT if v is None else (GREEN if heard else (TEXT if not a.muted[t] else FAINT))
-                if cursor:
-                    p.text(cx - 1, y, f" {hex2(v)} ", BG, AMBER, bold=True)
-                else:
-                    p.text(cx, y, hex2(v), fg, bold=heard)
+            cells = tuple(a.song.song[r])
+            heard = tuple(t for t, row in enumerate(heard_rows) if row == r)
+            cursor = a.track if a.screen == "SONG" and r == a.song_row else None
+            p.ctx.draw_block((r, cells, heard, muted, cursor), x0, y0 + 1 + i, (53, 1),
+                             lambda b: self._song_row(Painter(b), r, cells, heard, muted, cursor))
+
+    @staticmethod
+    def _song_head(p, names, muted, track):
+        p.text(1, 0, "ROW", DIM)
+        for t in range(TRACKS):
+            col = AMBER if t == track else (FAINT if muted[t] else DIM)
+            p.text(5 + t * 6, 0, names[t][:5] + ("·" if muted[t] else ""), col, bold=t == track)
+
+    @staticmethod
+    def _song_row(p, r, cells, heard, muted, cursor):
+        if heard:
+            p.rect(0, 0, 53, 1, PLAYBG)
+        elif r % 4 == 0:
+            p.rect(0, 0, 53, 1, BEATBG)
+        p.text(1, 0, _hex(r), GREEN if heard else DIM)
+        for t, v in enumerate(cells):
+            cx = 5 + t * 6
+            if t == cursor:
+                p.text(cx - 1, 0, f" {hex2(v)} ", BG, AMBER, bold=True)
+            else:
+                fg = FAINT if v is None or (muted[t] and t not in heard) else (GREEN if t in heard else TEXT)
+                p.text(cx, 0, hex2(v), fg, bold=t in heard)
 
     def _side(self, p, a, x0):
         w = p.w - x0 - 1
@@ -134,14 +190,7 @@ class TopView(Widget):
         p.rect(x0, sy + sh / 2, w, 0.06, LINE)
         cols = int(w * 4)
         samples = a.scope_samples(cols * 8)
-        if samples:
-            per = max(1, len(samples) // cols)      # fewer than asked for on a very wide screen
-            for i in range(min(cols, len(samples))):
-                chunk = samples[i * per:(i + 1) * per]
-                lo, hi = min(chunk), max(chunk)
-                y1 = sy + sh / 2 - hi * sh / 2
-                y2 = sy + sh / 2 - lo * sh / 2
-                p.rect(x0 + i / 4, y1, 0.25, max(y2 - y1, 0.08), CYAN)
+        p.ctx.draw_polyline(x0, sy, scope_line(samples, cols, w, sh), Style(fg=CYAN), width=1.5)
         # levels
         p.text(x0, 11, "LEVELS", DIM)
         lv = a.levels()
@@ -184,11 +233,14 @@ class BottomView(Widget):
     def __init__(self, app):
         self.app = app
         self._rows_y = 2       # where the editor's rows start (for taps)
+        self._w = 64.0         # the width and SONG's rows, as last drawn (for taps)
+        self._song_rows = 21
 
     def draw(self, ctx) -> None:
         a, p = self.app, Painter(ctx)
         p.rect(0, 0, p.w, p.h, BG)
         p.bar(0)
+        self._w, self._song_rows = p.w, int(p.h) - 3
         getattr(self, "_" + a.screen.lower())(p, a)
         # hint bar
         p.bar(p.h - 1)
@@ -198,7 +250,7 @@ class BottomView(Widget):
 
     def handle_event(self, event: Event) -> bool:
         if event.type is EventType.MOUSE_CLICK and event.y is not None:
-            return self.app.tap(int(event.x), int(event.y) - self._rows_y)
+            return self.app.tap(event.x, int(event.y) - self._rows_y, self._w, self._song_rows)
         return False
 
     # --- screens ---------------------------------------------------------------
@@ -217,11 +269,12 @@ class BottomView(Widget):
 
     def _song(self, p, a):
         self._title(p, a, "SONG", f"T{a.track + 1} {a.song.track_names[a.track]}")
-        rows = int(p.h) - 3
+        rows = self._song_rows
         top = a.song_scroll_for(rows)
+        xs = song_columns(p.w)
         p.text(1, 1, "ROW", DIM)
         for t in range(TRACKS):
-            p.text(6 + t * 7, 1, f"T{t + 1}", AMBER if t == a.track else DIM)
+            p.text(xs[t], 1, f"T{t + 1}", AMBER if t == a.track else DIM)
         for i in range(rows):
             r = top + i
             y = 2 + i
@@ -230,7 +283,7 @@ class BottomView(Widget):
             p.text(1, y, _hex(r), GREEN if heard else DIM)
             for t in range(TRACKS):
                 v = a.song.song[r][t]
-                x = 6 + t * 7
+                x = xs[t]
                 if r == a.song_row and t == a.track:
                     p.text(x - 1, y, f" {hex2(v)} ", BG, AMBER, bold=True)
                 else:
@@ -240,15 +293,17 @@ class BottomView(Widget):
     def _chain(self, p, a):
         ch = a.chain
         self._title(p, a, f"CHAIN {_hex(ch)}", f"T{a.track + 1} {a.song.track_names[a.track]}")
-        p.text(1, 1, "ST  PH  TSP", DIM)
+        (x_ph, x_tsp), end = chain_columns(p.w)
+        for x, name in ((1, "ST"), (x_ph, "PH"), (x_tsp, "TSP")):
+            p.text(x, 1, name, DIM)
         pos = a.sync.pos[a.track]
         for s in range(STEPS):
             y = 2 + s
             ph, tsp = a.song.chains[ch][s]
             heard = a.sync.clock.playing and pos.chain == ch and pos.chain_step == s
-            self._row_bg(p, y, s == a.chain_step, heard, s % 4 == 0, 14)
+            self._row_bg(p, y, s == a.chain_step, heard, s % 4 == 0, end)
             p.text(1, y, f"{s:X}", GREEN if heard else DIM)
-            cells = [(5, hex2(ph), ph is None), (9, f"{tsp:+03d}" if tsp else "00", ph is None)]
+            cells = [(x_ph, hex2(ph), ph is None), (x_tsp, f"{tsp:+03d}" if tsp else "00", ph is None)]
             for col, (x, txt, empty) in enumerate(cells):
                 if s == a.chain_step and col == a.chain_col:
                     p.text(x - 1, y, f" {txt} ", BG, AMBER, bold=True)
@@ -256,12 +311,13 @@ class BottomView(Widget):
                     p.text(x, y, txt, FAINT if empty else TEXT)
         # the phrase under the cursor, read only
         ph = a.song.chains[ch][a.chain_step][0]
-        p.rect(16, 1, 0.12, 17, LINE)
+        p.rect(end + 1, 1, 0.12, 17, LINE)
         if ph is not None:
-            p.text(18, 1, f"PHRASE {_hex(ph)}", DIM)
+            p.text(end + 3, 1, f"PHRASE {_hex(ph)}", DIM)
             for s, st in enumerate(a.song.phrases[ph]):
                 heard = a.sync.clock.playing and pos.phrase == ph and pos.phrase_step == s
-                p.text(18, 2 + s, f"{s:X} {note_name(st.note)} {hex2(st.inst)} {_fx_text(st.fx[0])}",
+                p.text(end + 3, 2 + s, f"{s:X}  {note_name(st.note)}  {hex2(st.vel)}  {hex2(st.inst)}  "
+                       f"{_fx_text(st.fx[0]):<5}  {_fx_text(st.fx[1])}",
                        GREEN if heard else (FAINT if st.empty() else DIM))
         self._rows_y = 2
 
@@ -269,14 +325,16 @@ class BottomView(Widget):
         ph = a.phrase
         self._title(p, a, f"PHRASE {_hex(ph)}", f"T{a.track + 1} {a.song.track_names[a.track]}"
                     + (f" · CHAIN {_hex(a.chain)}" if a.chain is not None else ""))
-        p.text(1, 1, "ST NOTE VEL INS  FX1     FX2", DIM)
         pos = a.sync.pos[a.track]
-        xs = [4, 9, 13, 18, 22, 26, 30]        # note, vel, inst, fx1 cmd, fx1 val, fx2 cmd, fx2 val
+        xs, end = phrase_columns(p.w)
+        p.text(1, 1, "ST", DIM)
+        for col, name in ((0, "NOTE"), (1, "VEL"), (2, "INS"), (3, "FX1"), (5, "FX2")):
+            p.text(xs[col], 1, name, DIM)
         for s in range(STEPS):
             y = 2 + s
             st = a.song.phrases[ph][s]
             heard = a.sync.clock.playing and pos.phrase == ph and pos.phrase_step == s
-            self._row_bg(p, y, s == a.phrase_step, heard, s % 4 == 0, 34)
+            self._row_bg(p, y, s == a.phrase_step, heard, s % 4 == 0, end)
             p.text(1, y, f"{s:X}", GREEN if heard else DIM)
             f1, f2 = st.fx
             cells = [note_name(st.note), hex2(st.vel), hex2(st.inst),
@@ -292,15 +350,16 @@ class BottomView(Widget):
         st = a.song.phrases[ph][a.phrase_step]
         inst = st.inst if st.inst is not None else a.last_inst
         i = a.song.insts[inst]
-        p.rect(35, 1, 0.12, 17, LINE)
-        p.text(37, 2, f"INST {_hex(inst)}", DIM)
-        p.text(37, 3, f"{i.name}", TEXT, bold=True)
-        p.text(37, 4, INST_TYPES[i.type], CYAN)
-        p.text(37, 6, "OCT", DIM)
-        p.text(41, 6, str(a.octave), TEXT)
-        p.text(37, 8, "FX", DIM)
+        p.rect(end + 1, 1, 0.12, 17, LINE)
+        x = end + 3
+        p.text(x, 2, f"INST {_hex(inst)}", DIM)
+        p.text(x, 3, f"{i.name}", TEXT, bold=True)
+        p.text(x, 4, INST_TYPES[i.type], CYAN)
+        p.text(x, 6, "OCT", DIM)
+        p.text(x + 4, 6, str(a.octave), TEXT)
+        p.text(x, 8, "FX", DIM)
         for k, (letter, name) in enumerate(FX.items()):
-            p.text(37 + (k % 2) * 7, 9 + k // 2, f"{name}", TEXT if (st.fx[0] or [None])[0] == letter else DIM)
+            p.text(x + (k % 2) * 7, 9 + k // 2, f"{name}", TEXT if (st.fx[0] or [None])[0] == letter else DIM)
         self._rows_y = 2
 
     def _inst(self, p, a):
@@ -316,8 +375,8 @@ class BottomView(Widget):
             p.text(1, y, f"{label:<8}", AMBER if cur else DIM)
             p.text(10, y, f" {txt} ", BG if cur else TEXT, AMBER if cur else None, bold=cur)
             if frac is not None:
-                p.rect(20, y + 0.3, 30, 0.4, (17, 20, 26))
-                p.rect(20, y + 0.3, 30 * max(0.0, min(1.0, frac)), 0.4, AMBER if cur else CYAN)
+                p.rect(20, y + 0.3, p.w - 22, 0.4, (17, 20, 26))
+                p.rect(20, y + 0.3, (p.w - 22) * max(0.0, min(1.0, frac)), 0.4, AMBER if cur else CYAN)
         p.text(1, 2 + len(rows) + 1, "A: 試聴   R1+十字: 値   L1+上下: 楽器番号", DIM)
         self._rows_y = 2
 

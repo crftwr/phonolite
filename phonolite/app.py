@@ -35,7 +35,7 @@ from puikit.layout import Item, VSplit
 from .engine import CHAINS, EMPTY, FX_ORDER, INSTS, NOTE_NONE, NOTE_OFF, PHRASES, SONG_ROWS, STEPS, TRACKS, Engine
 from .model import Instrument, Song, Step, demo_song, inst_fields
 from .sync import AVSync
-from .ui import SCREENS, BottomView, TopView
+from .ui import SCREENS, BottomView, TopView, chain_columns, column_at, phrase_columns, song_columns
 
 TOP_SIZE = (96, 27)        # base units: 16:9 at the Duo's cell pitch
 BOTTOM_SIZE = (64, 24)     # 4:3
@@ -185,21 +185,18 @@ class Tracker:
             return True
         return False
 
-    def tap(self, x: int, row: int) -> bool:
-        """A touch on the bottom screen: put the cursor there."""
+    def tap(self, x: float, row: int, w: float, song_rows: int) -> bool:
+        """A touch on the bottom screen, w units wide: put the cursor there."""
         if row < 0:
             return False
         if self.screen == "PHRASE" and row < STEPS:
             self.phrase_step = row
-            for col, x0 in enumerate([4, 9, 13, 18, 22, 26, 30, 99]):
-                if x < x0 + 3:
-                    self.phrase_col = col
-                    break
+            self.phrase_col = column_at(phrase_columns(w)[0], x)
         elif self.screen == "CHAIN" and row < STEPS:
-            self.chain_step, self.chain_col = row, 0 if x < 8 else 1
+            self.chain_step, self.chain_col = row, column_at(chain_columns(w)[0], x)
         elif self.screen == "SONG":
-            self.song_row = self.song_scroll_for(21) + row
-            self.track = max(0, min(TRACKS - 1, (x - 5) // 7))
+            self.song_row = min(SONG_ROWS - 1, self.song_scroll_for(song_rows) + min(row, song_rows - 1))
+            self.track = column_at(song_columns(w), x)
         elif self.screen == "INST":
             self.inst_row = max(0, min(row, len(inst_fields(self.song.insts[self.inst].type))))
         self.dirty = True
@@ -567,6 +564,9 @@ class App:
         self.top = Panel(backend)
         self.top.tap_targets = False          # looked at, not touched
         self.top.set_layout(VSplit(Item(TopView(tracker))))
+        self.bottom_window = None
+        if handheld:
+            self.fit_font()        # before the bottom window, which is sized by it
         self.bottom_window = backend.create_window(*BOTTOM_SIZE, title="Phonolite — bottom",
                                                    platform_options={"android": {}})
         self.bottom_window.on_event = self._on_bottom_event
@@ -589,13 +589,19 @@ class App:
             pass
 
     def fit_font(self) -> None:
-        """The largest font with which both screens hold their layouts. With
-        one screen, the bottom window is docked under the top one: the two
-        share its height."""
+        """The largest font with which both screens hold their layouts. On a
+        screen of its own the bottom window is scaled to BOTTOM_SIZE's height
+        (MainActivity.present), so the top one decides. With one screen, the
+        bottom window is docked under the top one: the two share its height."""
         b = self.backend
         tw, th = b.size_units
-        bw, bh = self.bottom_window.size_units
         docked = len(b.screen_frames()) < 2
+        if self.bottom_window is None:
+            if docked:
+                return
+            bw, bh = BOTTOM_SIZE[0] * 9, BOTTOM_SIZE[1] * 9     # not there yet: no limit
+        else:
+            bw, bh = self.bottom_window.size_units
         if docked:
             k = min(tw / TOP_SIZE[0], bw / BOTTOM_SIZE[0], (th + bh) / (TOP_SIZE[1] + BOTTOM_SIZE[1]))
         else:
