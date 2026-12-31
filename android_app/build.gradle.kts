@@ -25,10 +25,10 @@ val releaseKey: Properties? = keystoreProperties.takeIf { it.isFile }?.let { f -
 }
 
 android {
-    namespace = "io.github.crftwr.phonolite"
+    namespace = "dev.phonolite.app"
     compileSdk = 36
     defaultConfig {
-        applicationId = "io.github.crftwr.phonolite"
+        applicationId = "dev.phonolite.app"
         minSdk = 29  // Typeface.CustomFallbackBuilder, SurfaceHolder.lockHardwareCanvas
         targetSdk = 36
         versionCode = appVersion.split(".").fold(0) { n, part -> n * 100 + part.toInt() }

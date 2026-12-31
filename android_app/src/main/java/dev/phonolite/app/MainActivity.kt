@@ -1,4 +1,4 @@
-package io.github.crftwr.phonolite
+package dev.phonolite.app
 
 import android.app.Activity
 import android.app.Presentation

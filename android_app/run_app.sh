@@ -13,7 +13,7 @@ source "$HERE/env.sh"
 
 SONG="$(basename "${1:-}")"
 WAIT="${2:-6}"
-PKG=io.github.crftwr.phonolite.debug
+PKG=dev.phonolite.app.debug
 APK="$HERE/build/outputs/apk/debug/Phonolite-debug.apk"
 [ -f "$APK" ] || { echo "no APK: run android_app/build.sh first" >&2; exit 1; }
 
@@ -26,6 +26,6 @@ adb install -r "$APK" | tail -1 || exit 1
 adb shell am force-stop "$PKG"
 adb logcat -c
 # shellcheck disable=SC2086
-adb shell am start -W -n "$PKG/io.github.crftwr.phonolite.MainActivity" ${SONG:+--es song "$SONG"} ${AM_EXTRA:-} | grep -E 'TotalTime|Error'
+adb shell am start -W -n "$PKG/dev.phonolite.app.MainActivity" ${SONG:+--es song "$SONG"} ${AM_EXTRA:-} | grep -E 'TotalTime|Error'
 sleep "$WAIT"
 adb logcat -d -s 'Phonolite:*' 'AndroidRuntime:E' 'python.stderr:*' 'python.stdout:*' | grep -v beginning | cut -c34-

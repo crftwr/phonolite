@@ -1,4 +1,4 @@
-package io.github.crftwr.phonolite
+package dev.phonolite.app
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
