@@ -106,7 +106,7 @@ MENU | SONG 02 › CHAIN 05 › PHRASE 08 › INST 05 | LIVE › | ▶ PLAY
 - **Going back:** touch a name further left, or press B.
 - **The bar at the bottom** has what is done most on the screen: open or add, NEW, CLEAR, − and + (held, they repeat), UNDO. **MORE** has the rest: copy, cut, paste, clone, big steps, tracks, mute, solo, tempo, octave, REC, FOLLOW and so on.
 - **PICK / DRAW** turns SONG, CHAIN and PHRASE into a touch pad for what the cursor is on, and **LIST** back.
-- **MENU** has SONGS, SAVE, HELP (the levels and all shortcuts), the visualizer and LATENCY.
+- **MENU** has SONGS, SAVE, HELP (the levels and all shortcuts), the visualizer, LATENCY and the privacy policy.
 - SONG and SONGS scroll with the finger.
 
 | PICK / DRAW on | The pad |

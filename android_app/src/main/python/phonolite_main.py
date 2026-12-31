@@ -46,4 +46,5 @@ def run(bridge, home, libdir, song=None, fps=60.0, visual=None):
     else:
         path = library.last_opened() or own
     args = [str(path), "--backend", "android", "--fps", str(fps)]
-    app.main(args + (["--visual", visual] if visual else []), on_start=started, library=library)
+    app.main(args + (["--visual", visual] if visual else []), on_start=started, library=library,
+             open_url=bridge.openUrl)

@@ -160,6 +160,7 @@ def menu_actions(t) -> list[Act]:
         Act(f"VISUAL: {t.visual or 'OFF'}", "visual", note="a moving picture behind the top screen"),
         Act("LATENCY", "lat", note="match what is seen to what is heard"),
         Act("BUTTONS", "buttons", note="which gamepad button is OK, which goes back"),
+        Act("PRIVACY POLICY", "privacy", note="opens in the web browser"),
         Act("CLOSE", "menu", note="back to where you were"),
     ]
 

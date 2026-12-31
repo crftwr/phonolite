@@ -14,7 +14,7 @@ from puikit.event import Event, EventType  # noqa: E402
 from puikit.layout import Item, VSplit  # noqa: E402
 
 from phonolite import live, scenes, shell, visual  # noqa: E402
-from phonolite.app import BOTTOM_SIZE, TOP_SIZE, App, Tracker  # noqa: E402
+from phonolite.app import BOTTOM_SIZE, PRIVACY_URL, TOP_SIZE, App, Tracker  # noqa: E402
 from phonolite.app import logical as app_logical  # noqa: E402
 from phonolite.engine import FX, FX_ORDER, Engine  # noqa: E402
 from phonolite.library import Library  # noqa: E402
@@ -699,6 +699,21 @@ def test_everything_is_a_touch_away():
     missing = {k for k in shell.KEYS if k not in found} - {("view", None), ("live", None), ("menu", None), ("play", None)}
     assert not missing - {("jump", 1)}, missing
     t.hold(None)
+    e.close()
+
+
+def test_the_privacy_policy_opens_or_says_where_it_is():
+    e, b, app = setup()
+    t, opened = app.t, []
+    for there in (True, False):
+        t.open_url = lambda url: opened.append(url) or there
+        t.message = ""
+        t.on_menu(None)
+        x, y, w, h, _ = next(s for s in t.shell.sheet(*BOTTOM_SIZE) if s[4].name == "privacy")
+        touch(app, (x + w / 2, y + h / 2))
+        assert t.sheet is None and bool(t.message) != there
+        screens(b, app)
+    assert opened == [PRIVACY_URL] * 2 and t.message in PRIVACY_URL
     e.close()
 
 

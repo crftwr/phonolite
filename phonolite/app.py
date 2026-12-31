@@ -49,6 +49,7 @@ import argparse
 import math
 import sys
 import time
+import webbrowser
 from collections import deque
 from copy import deepcopy
 from pathlib import Path
@@ -166,6 +167,10 @@ def logical(event: Event, confirm: str = "south") -> tuple[str, object] | None:
     return None
 
 
+#: Google Play wants the policy to be reachable from inside the app too.
+PRIVACY_URL = "https://crftwr.github.io/phonolite/privacy.html"
+
+
 class Tracker:
     def __init__(self, engine: Engine, song: Song, *, path: Path | None = None,
                  library: Library | None = None):
@@ -173,6 +178,7 @@ class Tracker:
         self.library = library or Library(path.parent if path else Path("."))
         self.sync = AVSync(engine)
         self.muted = [False] * TRACKS
+        self.open_url = lambda url: False   # shows a web page, False if it cannot; main() sets it
         # where the user is
         self.screen = "PHRASE"
         self.prev_screen = "PHRASE"
@@ -377,6 +383,11 @@ class Tracker:
 
     def on_help(self, _):
         self._sheet("help")
+
+    def on_privacy(self, _):
+        """The privacy policy, in the browser; its address where there is none."""
+        if not self.open_url(PRIVACY_URL):
+            self.say(PRIVACY_URL.removeprefix("https://"), 8)
 
     def on_buttons(self, _):
         """Ask which face button is which (buttons.py)."""
@@ -1436,10 +1447,11 @@ class App:
             pass
 
 
-def main(argv=None, on_start=None, library: Library | None = None) -> None:
+def main(argv=None, on_start=None, library: Library | None = None, open_url=webbrowser.open) -> None:
     """``on_start`` gets the App once it is made (the Android launcher keeps it).
     ``library``: the songs to choose from; by default the ones beside the song,
-    or in songs/."""
+    or in songs/.
+    ``open_url(url)`` shows a web page, and returns False if it cannot."""
     ap = argparse.ArgumentParser(description="Phonolite (PuiKit)")
     ap.add_argument("song", nargs="?", help="a song .json (default: the demo)")
     ap.add_argument("--backend", default="gui")
@@ -1471,6 +1483,7 @@ def main(argv=None, on_start=None, library: Library | None = None) -> None:
     with backend:
         tracker = Tracker(engine, song, path=path, library=library)
         tracker.visual = args.visual
+        tracker.open_url = open_url
         if path:
             tracker.screen = "SONG"      # a song file opens on its arrangement
         app = App(backend, tracker, fps=args.fps, handheld=handheld, font_size=args.font_size)

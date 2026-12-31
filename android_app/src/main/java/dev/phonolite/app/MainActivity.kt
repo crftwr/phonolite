@@ -2,8 +2,11 @@ package dev.phonolite.app
 
 import android.app.Activity
 import android.app.Presentation
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.hardware.display.DisplayManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.DisplayMetrics
@@ -44,6 +47,15 @@ class Bridge(private val activity: MainActivity, private val view: PhonoView,
 
     fun openWindow(windowId: String, spec: String): Bridge? =
         activity.openWindow(windowId, JSONObject(spec))
+
+    /** A web page, in the browser: no permission is needed. False: there is none. */
+    fun openUrl(url: String): Boolean = try {
+        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: ActivityNotFoundException) {
+        Log.w(MainActivity.TAG, "no app opens $url")
+        false
+    }
 }
 
 /**
