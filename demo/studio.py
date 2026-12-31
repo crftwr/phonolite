@@ -14,6 +14,7 @@ as vectors, into the video's frame.
 
 from __future__ import annotations
 
+import math
 import subprocess
 import sys
 import time as real_time
@@ -25,6 +26,7 @@ from types import SimpleNamespace
 import Quartz
 from AppKit import (NSApplication, NSAttributedString, NSBezierPath, NSColor, NSFont, NSFontAttributeName,
                     NSForegroundColorAttributeName, NSGradient, NSGraphicsContext, NSMakePoint, NSMakeRect)
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from puikit import Font, gpu
 from puikit.backends import macos_backend
 from puikit.event import Event, EventType
@@ -36,13 +38,25 @@ from phonolite.engine import Engine
 RATE, PERIOD, PERIODS, FPS = 48000, 128, 2, 60
 SIZE = (1920, 1080)
 GAIN_DB = 3.5
+DIP, LIFT = 0.8, 1.1             # seconds from shot to shot, and from the photo to the layout
 AMBER, CYAN, TEXT, DIM = (255, 184, 92), (98, 200, 255), (236, 240, 247), (150, 158, 173)
 
 #: Where the two screens are in the picture: (x, y, width) of each, and the caption's x, y.
 LAYOUTS = {
-    "stack": ((575, 34, 770), (701, 580, 518), (60, 640)),
-    "work": ((40, 60, 790), (880, 60, 1000), (50, 620)),
-    "play": ((40, 50, 1160), (1250, 150, 630), (50, 850)),
+    "stack": ((530, 40, 860), (660, 578, 600), (60, 640)),
+    "work": ((40, 110, 800), (890, 110, 990), (50, 625)),
+    "play": ((40, 70, 1200), (1290, 180, 590), (50, 800)),
+}
+#: The screens' shapes on the Duo, and the rows they show with the font fitted to them.
+SHAPES = {"top": (16 / 9, TOP_SIZE[1]), "bottom": (4 / 3, BOTTOM_SIZE[1])}
+
+#: Photos of the device: the corners of its two screens in them (top left, top right, bottom right, bottom
+#: left), and where they are put in the picture: scale, x, y.
+PHOTOS = {
+    "angle": {"top": ((1011, 105), (2048, 302), (1863, 929), (879, 670)),
+              "bottom": ((910, 887), (1659, 1112), (1458, 1710), (580, 1381)), "at": (0.562, 618, -3)},
+    "front": {"top": ((744, 171), (1844, 176), (1827, 797), (755, 791)),
+              "bottom": ((882, 1020), (1700, 1025), (1767, 1667), (806, 1665)), "at": (0.56, 239, -1)},
 }
 
 
@@ -87,8 +101,18 @@ class StudioBackend(macos_backend.MacOSBackend):
 
     scene = None            # the visualizer's picture: a gpu.Offscreen
 
-    def create_window(self, *args, **kw):
-        return super().create_window(*args, **{**kw, "start_hidden": True})
+    def wide(self, screen: str) -> float:
+        """How many units wide a screen of its shape is."""
+        shape, rows = SHAPES[screen]
+        return rows * self._base_h * shape / self._base_w
+
+    def open(self) -> None:
+        self._init_fonts()
+        self._initial_size = self.wide("top"), TOP_SIZE[1]
+        super().open()
+
+    def create_window(self, width, height, *args, **kw):
+        return super().create_window(self.wide("bottom"), height, *args, **{**kw, "start_hidden": True})
 
     def input_pending(self) -> bool:
         return False
@@ -128,6 +152,12 @@ class StudioApp(App):
         App.render(self, top or self.visualizer is not None, bottom)
 
 
+def grown(corners, px):
+    """A four-cornered shape with its corners further out."""
+    cx, cy = (sum(c[i] for c in corners) / 4 for i in (0, 1))
+    return [(x + (x - cx) / math.hypot(x - cx, y - cy) * px, y + (y - cy) / math.hypot(x - cx, y - cy) * px) for x, y in corners]
+
+
 def ease(k: float) -> float:
     k = max(0.0, min(1.0, k))
     return k * k * (3 - 2 * k)
@@ -151,12 +181,17 @@ class Player:
         self.caption, self.caption_at = ("", "", ""), 0.0
         self.old_caption = ("", "", "")
         self.said: list[tuple[float, str]] = []
-        self.card, self.card_at, self.card_end = None, 0.0, -9.0
+        self.shot, self.shot_was, self.shot_at = None, None, -9.0       # a photo of the device, instead of the layout
+        self.title: tuple = ()              # beside the device on "angle"
+        self.labels: tuple = ()             # on "front": (side, y, the place in the photo, name, text)
 
     # --- the picture ------------------------------------------------------------
 
     def look(self, layout: str) -> None:
         self.was, self.layout, self.since = self.layout, layout, self.clock.now
+
+    def show(self, shot: str | None) -> None:
+        self.shot_was, self.shot, self.shot_at = self.shot, shot, self.clock.now
 
     def say(self, head: str, title: str, text: str) -> None:
         self.old_caption, self.caption, self.caption_at = self.caption, (head, title, text), self.clock.now
@@ -270,7 +305,7 @@ class Player:
 class Film:
     """Runs the player against the app, and writes down what is seen and heard."""
 
-    def __init__(self, make_tracker, *, title=""):
+    def __init__(self, make_tracker):
         self.clock = Clock()
         app_module.time = macos_backend.time = self.clock
         sys.modules["puikit.panel"].time = self.clock
@@ -291,6 +326,8 @@ class Film:
         Quartz.CGContextTranslateCTM(self.cg, 0, SIZE[1])
         Quartz.CGContextScaleCTM(self.cg, 1, -1)
         self.ns = NSGraphicsContext.graphicsContextWithCGContext_flipped_(self.cg, True)
+        self.photos = {name: self._photo(name) for name in PHOTOS}
+        self.ci = Quartz.CIContext.contextWithOptions_({Quartz.kCIContextWorkingColorSpace: None})
 
     # --- running ------------------------------------------------------------------
 
@@ -373,13 +410,13 @@ class Film:
         Quartz.CGImageDestinationAddImage(dest, image, None)
         Quartz.CGImageDestinationFinalize(dest)
 
-    def text(self, x, y, s, size, c=TEXT, bold=False, alpha=1.0, middle=False) -> float:
+    def text(self, x, y, s, size, c=TEXT, bold=False, alpha=1.0, middle=False, right=False) -> float:
         name = "HiraginoSans-W6" if bold else "HiraginoSans-W3"
         font = NSFont.fontWithName_size_(name, size) or NSFont.systemFontOfSize_(size)
         a = NSAttributedString.alloc().initWithString_attributes_(
             s, {NSFontAttributeName: font, NSForegroundColorAttributeName: color(c, alpha)})
         w = a.size().width
-        a.drawAtPoint_(NSMakePoint(x - w / 2 if middle else x, y))
+        a.drawAtPoint_(NSMakePoint(x - w / 2 if middle else x - w if right else x, y))
         return w
 
     def box(self, x, y, w, h, r, c, alpha=1.0, edge=None):
@@ -407,26 +444,23 @@ class Film:
         k = ease((self.clock.now - p.since) / 0.9)
         return [tuple(a + (b - a) * k for a, b in zip(old, new)) for old, new in zip(LAYOUTS[p.was], LAYOUTS[p.layout])]
 
-    def screen(self, place, size, window) -> None:
+    def frame(self, place, size, alpha=1.0) -> None:
+        """The edge around a screen."""
+        x, y, w = place
+        self.box(x - 14, y - 14, w + 28, w * size[1] / size[0] + 28, 22, (30, 33, 41), alpha, edge=(62, 68, 82))
+
+    def screen(self, cg, place, size, window) -> None:
+        """What a screen shows, drawn into a context at its size there."""
         x, y, w = place
         k = w / size[0]
         h = size[1] * k
-        self.box(x - 14, y - 14, w + 28, h + 28, 22, (30, 33, 41), edge=(62, 68, 82))
-        cg = self.cg
         Quartz.CGContextSaveGState(cg)
         Quartz.CGContextClipToRect(cg, Quartz.CGRectMake(x, y, w, h))
         scene = self.backend.scene if window is None else None
         if scene:
             pw, ph = round(w), round(h)
             pixels = scene.render(pw, ph, time=self.clock.now, scale=k * 2, clear=(8 / 255, 10 / 255, 14 / 255, 1.0))
-            image = Quartz.CGImageCreate(pw, ph, 8, 32, pw * 4, self.space, Quartz.kCGImageAlphaNoneSkipLast,
-                                         Quartz.CGDataProviderCreateWithCFData(pixels), None, False,
-                                         Quartz.kCGRenderingIntentDefault)
-            Quartz.CGContextSaveGState(cg)          # images are drawn bottom up
-            Quartz.CGContextTranslateCTM(cg, x, y + h)
-            Quartz.CGContextScaleCTM(cg, 1, -1)
-            Quartz.CGContextDrawImage(cg, Quartz.CGRectMake(0, 0, w, h), image)
-            Quartz.CGContextRestoreGState(cg)
+            self.image(cg, self._from_pixels(pixels, pw, ph, Quartz.kCGImageAlphaNoneSkipLast), x, y, w, h)
             Quartz.CGContextBeginTransparencyLayerWithRect(cg, Quartz.CGRectMake(x, y, w, h), None)
         Quartz.CGContextTranslateCTM(cg, x, y)
         Quartz.CGContextScaleCTM(cg, k, k)
@@ -435,6 +469,129 @@ class Film:
             Quartz.CGContextEndTransparencyLayer(cg)
         Quartz.CGContextRestoreGState(cg)
 
+    def _from_pixels(self, pixels, w, h, alpha):
+        return Quartz.CGImageCreate(w, h, 8, 32, w * 4, self.space, alpha, Quartz.CGDataProviderCreateWithCFData(pixels),
+                                    None, True, Quartz.kCGRenderingIntentDefault)
+
+    @staticmethod
+    def image(cg, image, x, y, w, h, alpha=1.0) -> None:
+        Quartz.CGContextSaveGState(cg)              # images are drawn bottom up
+        Quartz.CGContextSetAlpha(cg, alpha)
+        Quartz.CGContextSetInterpolationQuality(cg, Quartz.kCGInterpolationHigh)
+        Quartz.CGContextTranslateCTM(cg, x, y + h)
+        Quartz.CGContextScaleCTM(cg, 1, -1)
+        Quartz.CGContextDrawImage(cg, Quartz.CGRectMake(0, 0, w, h), image)
+        Quartz.CGContextRestoreGState(cg)
+
+    # the device ---------------------------------------------------------------------
+
+    def _photo(self, name):
+        """A photo, its edges fading out and the glow of its screens taken off
+        the black glass around them."""
+        photo = PHOTOS[name]
+        im = Image.open(Path(__file__).with_name("photo") / f"{name}.jpg").convert("RGB")
+        ring = Image.new("L", im.size, 0)
+        draw = ImageDraw.Draw(ring)
+        for grow, fill in ((16, 255), (0, 0)):
+            for part in ("top", "bottom"):
+                draw.polygon(grown(photo[part], grow), fill=fill)
+        im.paste(ImageChops.darker(im, Image.new("RGB", im.size, (26, 25, 26))), mask=ring.filter(ImageFilter.GaussianBlur(2)))
+        edge = Image.new("L", im.size, 0)
+        ImageDraw.Draw(edge).rectangle((190, -400, im.width - 190, im.height + 400), fill=255)
+        edge = edge.filter(ImageFilter.GaussianBlur(75))
+        out = Image.merge("RGBA", (*(ImageChops.multiply(c, edge) for c in im.split()), edge))
+        return self._from_pixels(out.tobytes(), *im.size, Quartz.kCGImageAlphaPremultipliedLast), im.size
+
+    def corners(self, name, part, zoom=1.0):
+        """A photographed screen's corners in the picture."""
+        return [self.spot(name, c, zoom) for c in grown(PHOTOS[name][part], 2.5)]
+
+    def spot(self, name, point, zoom=1.0):
+        k, x, y = PHOTOS[name]["at"]
+        cx, cy = SIZE[0] * 0.68, SIZE[1] / 2            # what a zoom goes towards
+        return cx + (x + point[0] * k - cx) * zoom, cy + (y + point[1] * k - cy) * zoom
+
+    def warped(self, size, window, corners, sheen=0.0) -> None:
+        """A screen as seen at an angle, its corners at these places."""
+        w = 1440 if window is None else 1200
+        h = round(w * size[1] / size[0])
+        cg = Quartz.CGBitmapContextCreate(None, w, h, 8, 0, self.space, Quartz.kCGImageAlphaPremultipliedFirst
+                                          | Quartz.kCGBitmapByteOrder32Little)
+        Quartz.CGContextTranslateCTM(cg, 0, h)
+        Quartz.CGContextScaleCTM(cg, 1, -1)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.setCurrentContext_(NSGraphicsContext.graphicsContextWithCGContext_flipped_(cg, True))
+        self.screen(cg, (0, 0, w), size, window)
+        if sheen:                           # the light on the glass
+            NSGradient.alloc().initWithStartingColor_endingColor_(color((255, 236, 205), 0.10 * sheen), color((255, 236, 205), 0.0)
+                                                                  ).drawInRect_angle_(NSMakeRect(0, 0, w, h), 50)
+        NSGraphicsContext.restoreGraphicsState()
+        flat = Quartz.CIImage.imageWithCGImage_(Quartz.CGBitmapContextCreateImage(cg))
+        turn = Quartz.CIFilter.filterWithName_("CIPerspectiveTransform")
+        turn.setValue_forKey_(flat.imageBySamplingLinear(), "inputImage")
+        for key, (x, y) in zip(("inputTopLeft", "inputTopRight", "inputBottomRight", "inputBottomLeft"), corners):
+            turn.setValue_forKey_(Quartz.CIVector.vectorWithX_Y_(x, SIZE[1] - y), key)
+        out = turn.valueForKey_("outputImage")
+        box = Quartz.CGRectIntegral(out.extent())
+        image = self.ci.createCGImage_fromRect_format_colorSpace_(out, box, Quartz.kCIFormatBGRA8, self.space)
+        self.image(self.cg, image, box.origin.x, SIZE[1] - box.origin.y - box.size.height, box.size.width, box.size.height)
+
+    def _device(self, name, seconds) -> None:
+        """The photo with the app on its screens, and the words that go with it."""
+        p = self.player
+        zoom = 1.0 + 0.006 * min(seconds, 6.0) if name == "angle" else 1.0
+        image, (w, h) = self.photos[name]
+        x, y = self.spot(name, (0, 0), zoom)
+        k = PHOTOS[name]["at"][0] * zoom
+        self.image(self.cg, image, x, y, w * k, h * k)
+        for part, size, window in self._screens():
+            self.warped(size, window, self.corners(name, part, zoom), sheen=1.0)
+        if name == "angle" and p.title:
+            title, lead, *rest = p.title
+            alpha = ease((seconds - 0.25) / 0.6)
+            self.text(72, 330, title, 96, AMBER, True, alpha)
+            for i, line in enumerate(lead.split("\n")):
+                self.text(76, 470 + i * 52, line, 36, TEXT, True, alpha)
+            for i, line in enumerate(rest):
+                self.text(76, 610 + i * 44, line, 27, (188, 196, 210), False, ease((seconds - 0.7) / 0.6))
+        if name == "front":
+            for i, (side, y, point, head, text) in enumerate(p.labels):
+                self._label(side, y, self.spot(name, point), head, text, ease((seconds - 0.45 - i * 0.55) / 0.45))
+
+    def _label(self, side, y, to, head, text, k) -> None:
+        if k <= 0:
+            return
+        left = side == "left"
+        x = 60 if left else SIZE[0] - 60
+        wide = self.text(x, y, head, 34, AMBER, True, k, right=not left) + 24
+        from_x = x + wide if left else x - wide
+        line = NSBezierPath.bezierPath()
+        line.moveToPoint_(NSMakePoint(from_x, y + 22))
+        line.lineToPoint_(NSMakePoint(from_x + (to[0] - from_x) * k, y + 22 + (to[1] - y - 22) * k))
+        line.setLineWidth_(3)
+        color(AMBER, k).setStroke()
+        line.stroke()
+        self.dot(from_x + (to[0] - from_x) * k, y + 22 + (to[1] - y - 22) * k, 8, AMBER, k)
+        for i, row in enumerate(text.split("\n")):
+            self.text(x, y + 52 + i * 36, row, 24, TEXT, False, k, right=not left)
+
+    def _screens(self):
+        return ("top", self.sizes[0], None), ("bottom", self.sizes[1], self.app.bottom_window)
+
+    def _lift(self, k) -> None:
+        """The screens on their way from the photo to their places."""
+        image, (w, h) = self.photos["front"]
+        x, y = self.spot("front", (0, 0))
+        scale = PHOTOS["front"]["at"][0]
+        self.image(self.cg, image, x, y, w * scale, h * scale, alpha=max(0.0, 1 - 1.7 * k))
+        for (part, size, window), place in zip(self._screens(), self.places()):
+            self.frame(place, size, max(0.0, 3 * k - 2))
+            x, y, w = place
+            h = w * size[1] / size[0]
+            flat = ((x, y), (x + w, y), (x + w, y + h), (x, y + h))
+            self.warped(size, window, [tuple(a + (b - a) * k for a, b in zip(c, f))
+                                       for c, f in zip(self.corners("front", part), flat)], sheen=1 - k)
+
     def compose(self) -> None:
         now, p = self.clock.now, self.player
         NSGraphicsContext.saveGraphicsState()
@@ -442,20 +599,40 @@ class Film:
         try:
             NSGradient.alloc().initWithStartingColor_endingColor_(color((17, 20, 28)), color((5, 6, 10))).drawInRect_angle_(
                 NSMakeRect(0, 0, *SIZE), 60)
-            top, bottom, words = self.places()
-            self.screen(top, self.sizes[0], None)
-            self.screen(bottom, self.sizes[1], self.app.bottom_window)
-            self._finger(bottom)
-            self._caption(words)
-            self._chips(bottom)
-            self._card()
+            seconds = now - p.shot_at
+            if p.shot_was == "front" and p.shot is None and seconds < LIFT:
+                self._lift(ease(seconds / LIFT))
+                return
+            # from one shot to another through the dark
+            half = DIP / 2
+            turning = p.shot_was != p.shot and seconds < DIP and p.shot_at > 0 and p.shot is not None
+            shot = p.shot_was if turning and seconds < half else p.shot
+            if shot:
+                self._device(shot, seconds - half if shot == p.shot and p.shot_at > 0 else now if p.shot_at <= 0 or p.shot == "front"
+                             else 0.0)
+            else:
+                self._layout()
+            dark = 1 - abs(seconds - half) / half if turning else 0.0
+            dark = max(dark, 1 - now / 0.5)                     # the film starts in the dark
+            if dark > 0:
+                color((5, 6, 10), ease(dark)).setFill()
+                NSBezierPath.fillRect_(NSMakeRect(0, 0, *SIZE))
         finally:
             NSGraphicsContext.restoreGraphicsState()
+
+    def _layout(self) -> None:
+        top, bottom, words = self.places()
+        for place, (_, size, window) in zip((top, bottom), self._screens()):
+            self.frame(place, size)
+            self.screen(self.cg, place, size, window)
+        self._finger(bottom)
+        self._caption(words)
+        self._chips(bottom)
 
     def _finger(self, place) -> None:
         p, now = self.player, self.clock.now
         x, y, w = place
-        unit = w / BOTTOM_SIZE[0]
+        unit = w / self.app.t.pads.size[0]
         high = self.sizes[1][1] / BOTTOM_SIZE[1] * w / self.sizes[1][0]
         fx, fy, r = x + p.x * unit, y + p.y * high, unit * 1.5
         shown = 1.0 if p.touching else ease(1 - (now - p.moved - 0.7) / 0.4)
@@ -498,18 +675,3 @@ class Film:
             x += wide + 10
             if x > 1800:
                 break
-
-    def _card(self) -> None:
-        """A title over everything."""
-        p, now = self.player, self.clock.now
-        if not p.card:
-            return
-        alpha = min(ease((now - p.card_at) / 0.5) if p.card_at else 1.0, 1 - ease((now - p.card_end) / 0.6))
-        if alpha <= 0:
-            return
-        color((6, 7, 11), 0.86 * alpha).setFill()
-        NSBezierPath.fillRect_(NSMakeRect(0, 0, *SIZE))
-        title, *lines = p.card
-        self.text(SIZE[0] / 2, 395, title, 104, AMBER, True, alpha, middle=True)
-        for i, line in enumerate(lines):
-            self.text(SIZE[0] / 2, 560 + i * 54, line, 32, TEXT, False, alpha, middle=True)

@@ -29,8 +29,12 @@ from phonolite.ui import ROWS_Y, phrase_columns, song_columns  # noqa: E402
 from studio import Film  # noqa: E402
 
 WORDS = {
-    "card": {"ja": ("PHONOLITE", "2画面携帯ゲーム機のための、ポケット音楽スタジオ", "デモ：ゼロから1曲を作る"),
-             "en": ("PHONOLITE", "A pocket music studio for dual-screen handhelds", "Demo: making a song from scratch")},
+    "title": {"ja": ("PHONOLITE", "2画面携帯ゲーム機のための\nポケット音楽スタジオ", "Retroid Pocket Duo 向けに開発中", "デモ：ゼロから1曲を作る"),
+              "en": ("PHONOLITE", "A pocket music studio\nfor dual-screen handhelds", "Built for the Retroid Pocket Duo",
+                     "Demo: making a song from scratch")},
+    "top": {"ja": ("上画面", "曲の全体と\n鳴っている音を見る"), "en": ("Top screen", "The whole song, and\nwhat you hear")},
+    "touch": {"ja": ("タッチ画面", "打ち込む、描く、\n演奏する"), "en": ("Touch screen", "Edit, draw\nand play")},
+    "pad": {"ja": ("ボタン", "よく使う操作の\nショートカット"), "en": ("Buttons", "Shortcuts for\nquick editing")},
     "new": {"ja": ("新しい曲", "空のソングから。\n上画面の背景は音に反応する映像です"), "en": ("A new song", "It starts empty. The picture\non the top screen follows the sound")},
     "drums": {"ja": ("ドラムを叩く", "RECを押すとループが回り始め、\n叩いた音が拍に揃って重なります"),
               "en": ("Tap the drums", "With REC on the row goes round,\nand each hit lands on the beat")},
@@ -166,9 +170,18 @@ def play(p, words):
         yield 0.35
         yield from tap(p.bar("LIST"))
 
-    # --- the title, and an empty song
-    p.card, p.card_at, p.card_end = words["card"], 0.0, 2.6
-    yield 3.0
+    # --- the device, with the song the app starts with, and what is what on it
+    p.shot, p.shot_was, p.shot_at, p.title = "angle", "angle", 0.0, words["title"]
+    p.labels = (("right", 130, (1835, 420), *words["top"]), ("left", 740, (822, 1560), *words["touch"]),
+                ("right", 520, (1990, 1145), *words["pad"]))
+    for button in ("cancel", "cancel", "dpad_down", "dpad_down"):       # up to SONG, to its third row
+        yield from p.press(button, rest=0.0)
+    yield from p.press("start", rest=4.3)
+    p.show("front")
+    yield 5.2
+    p.show(None)
+    yield 1.3
+    # --- an empty song
     say("new")
     yield 0.4
     yield from tap(p.nav("menu"), move=0.5)
@@ -431,8 +444,10 @@ def play(p, words):
     yield from p.stroke([xy(0.48, 0.3), xy(0.3, 0.3), xy(0.08, 0.2)], row - 1.6, rest=0.0)
     yield from at(10, 0.03)
     yield from tap(p.nav("play"), move=0.0)
-    p.card, p.card_at, p.card_end = words["end"], p.clock.now + 0.6, 1e9
-    yield 4.2
+    yield 0.5
+    p.title = words["end"]
+    p.show("angle")
+    yield 5.0
 
 
 def main() -> None:
