@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from phonolite.engine import INST_PARAMS  # noqa: E402
-from phonolite.model import NAMES, NOTE_OFF, Instrument, Song, Step  # noqa: E402
+from phonolite.model import NAMES, NOTE_NONE, NOTE_OFF, Instrument, Song, Step  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 VEL = {"X": 0x7F, "x": 0x60, "o": 0x40, "g": 0x22}   # accent, normal, soft, ghost
@@ -459,9 +459,9 @@ def voices(chords: str) -> list[list[str]]:
     return [list(v) for v in zip(*(bar.split() for bar in chords.split("|")), strict=True)]
 
 
-# --- 6 to 10: after Yuzo Koshiro's many styles -----------------------------------------
-# Original tunes. What is borrowed is the manner: club music on an FM chip, the
-# FM rock of the PC-88, a small sampled orchestra, a Japanese scale over funk.
+# --- 6 to 10: game music of many styles ------------------------------------------------
+# Club music on an FM chip, the FM rock of an 8-bit home computer, a small
+# sampled orchestra, a Japanese scale over funk.
 
 # --- 6. Neon Avenue: house for a street fight, F minor -----------------------------------
 
@@ -748,9 +748,8 @@ def bamboo_shade() -> Path:
     return b.save("10_bamboo_shade.json")
 
 
-# --- 11 to 13: after the synth scores of 1980s police comedies ------------------------------
-# Original tunes in the manner of Harold Faltermeyer's: a clipped synth lead with
-# its echo, sequenced bass, bright FM mallets and gated drums.
+# --- 11 to 13: synth film music of the 1980s ------------------------------------------------
+# A clipped synth lead with its echo, sequenced bass, bright FM mallets and gated drums.
 
 def echo(b: Builder, text: str, inst: int, vel: int = 0x38, late: int = 3) -> int:
     """The tune again, later and softer, for a second track."""
@@ -934,10 +933,9 @@ def night_stakeout() -> Path:
     return b.save("13_night_stakeout.json")
 
 
-# --- 14 and 15: after two racing games -----------------------------------------------------------------
-# Original tunes. The manner of the first is F-Zero's Big Blue: a bright, fast
-# funk rock with a popping bass and a lead in thirds. The second's is OutRun's:
-# Latin fusion on FM keys, major sevenths, congas and a brass tune over them.
+# --- 14 and 15: for driving ----------------------------------------------------------------------------
+# The first is a bright, fast funk rock with a popping bass and a lead in thirds.
+# The second is Latin fusion on FM keys, major sevenths, congas and a brass tune over them.
 
 def under(text: str, scales: list[tuple]) -> str:
     """below(), with each bar's own scale: (its notes, degrees down)."""
@@ -1080,8 +1078,8 @@ def palm_coast_run() -> Path:
     return b.save("15_palm_coast_run.json")
 
 
-# --- 16 to 20: after Sakanaction ------------------------------------------------------------------------
-# Original tunes. The manner is the band's: a rock group on a club's four to the
+# --- 16 to 20: a band on a dance floor ------------------------------------------------------------------
+# A rock group on a club's four to the
 # floor, minor keys, sung lines that hammer one note, folk song scales, sections
 # that build a layer at a time, a chorus of voices.
 
@@ -1361,10 +1359,361 @@ def first_train_home() -> Path:
     return b.save("20_first_train_home.json")
 
 
+# --- 21 to 25: techno that is all rhythm ---------------------------------------------------------------
+# Hardly a tune in them. What changes from section to section is how far the
+# filter (CUT), the room (RVB) and the echo (ECH) are turned up on each track.
+
+def hits(pattern: str, pitch: str, inst: int) -> dict[int, tuple]:
+    """Four bars of a drum pattern of one, two or four ('|' between them).
+    r, R: a roll of two or three."""
+    each = [bar.replace(" ", "") for bar in pattern.split("|")]
+    assert len(each) in (1, 2, 4) and all(len(bar) == 16 for bar in each), pattern
+    cells = {}
+    for i in range(64):
+        ch = each[i // 16 % len(each)][i % 16]
+        if ch in VEL:
+            cells[i] = (note(pitch), VEL[ch], inst)
+        elif ch in "rR":
+            cells[i] = (note(pitch), VEL["x"], inst, ("R", 2 if ch == "r" else 3))
+        elif ch == "=":
+            cells[i] = (NOTE_OFF, None, None)
+    return cells
+
+
+def riff(roots: str, figure: str, inst: int) -> dict[int, tuple]:
+    """A figure of 16 on each bar's root: semitones up, '.' a gap, '=' lets go;
+    '!' after a number accents it, '~' slides into it."""
+    cells = {}
+    for i in range(64):
+        x = figure.split()[i % 16]
+        if x == "=":
+            cells[i] = (NOTE_OFF, None, None)
+        elif x != ".":
+            up = int(x.rstrip("!~"))
+            cells[i] = (note(roots.split()[i // 16]) + up, 0x7F if "!" in x else 0x58, inst, *([("S", 2)] if "~" in x else []))
+    return cells
+
+
+def ride(b: Builder, cells: dict[int, tuple], cut=None, rvb=None, ech=None) -> int:
+    """The cells as a chain, with effects turned as they play. A number: set so.
+    A tuple: from one to the next across the four bars, moved on each hit.
+    A dict: step -> level, a sudden change there. A level outlasts its chain,
+    so a track that rides one says so in all its chains."""
+    cells = dict(cells)
+    first = min((i for i, cell in cells.items() if cell[1] is not None), default=0)
+    plans = []
+    for cmd, level in (("C", cut), ("V", rvb), ("E", ech)):
+        if level is None:
+            continue
+        if isinstance(level, dict):
+            changes = {0: 0} | level
+        elif isinstance(level, int):
+            changes = {0: level}
+        else:
+            changes = {}
+            for i in sorted({0} | cells.keys()):
+                k, part = divmod(i * (len(level) - 1), 63)
+                a, z = level[k], level[min(k + 1, len(level) - 1)]
+                changes[i] = round(a + (z - a) * part / 63)
+        plans.append((cmd, changes, isinstance(level, dict)))
+
+    def put(i: int, cmd: str, v: int) -> None:
+        cell = cells.get(i, (NOTE_NONE, None, None))
+        assert len(cell) < 5 and 0 <= v <= 0xFF, f"{cmd} {v} on step {i}"
+        cells[i] = (*cell, (cmd, v))
+    # where they start, before the first note or with it, and then the moves
+    for cmd, changes, _ in plans:
+        put(next(k for k in range(first + 1) if len(cells.get(k, ())) < 5), cmd, changes[0])
+    for cmd, changes, must in plans:
+        last = changes.pop(0)
+        for i, v in sorted(changes.items()):
+            if v != last and (must or len(cells[i]) < 5):
+                put(i, cmd, v)
+                last = v
+    return steps(b, cells)
+
+
+# --- 21. Rubber Parade: acid on one note, A -----------------------------------------------------------------
+
+def rubber_parade() -> Path:
+    b = Builder("Rubber Parade", 134, ["KICK", "CLAP", "HAT", "CONGA", "ACID", "ACID2", "HONK", "RIDE"])
+    K = b.inst(0, "BIGKICK", 3, volume=1.0, decay=0.36, p1=6.5, p2=0.024)
+    C = b.inst(1, "CLAP", 4, volume=0.5, decay=0.17, cutoff=0.78, reso=0.2, p1=0.92, reverb=0.15)
+    H = b.inst(2, "HAT", 5, volume=0.2, decay=0.032, pan=0.2)
+    O = b.inst(3, "OPENHAT", 5, volume=0.23, decay=0.16, pan=0.2)
+    G = b.inst(4, "CONGA", 3, volume=0.42, decay=0.13, p1=1.5, p2=0.018, pan=-0.35, reverb=0.12)
+    A = b.inst(5, "RUBBER", 1, volume=0.46, decay=0.17, release=0.04, cutoff=0.3, reso=0.86, p2=0.5, pan=-0.08, reverb=0.04)
+    Q = b.inst(6, "SQUELCH", 0, volume=0.24, decay=0.1, release=0.03, cutoff=0.4, reso=0.84, p1=0.5, pan=0.4, reverb=0.1)
+    N = b.inst(7, "HONK", 2, volume=0.24, attack=0.004, decay=0.16, release=0.06, p1=0.5, p2=2.6, pan=-0.2, detune=0.15, reverb=0.2)
+    R = b.inst(8, "RIDE", 5, volume=0.15, decay=0.32, pan=-0.3)
+
+    kick, stop = (ride(b, hits(x, "C2", K), rvb=5) for x in (FLOOR, f"{FLOOR}|{FLOOR}|{FLOOR}|X...X.....x.X..."))
+    boom = ride(b, hits("X...............|................|X...............|......x...X.....", "C2", K), rvb=(0x60, 0xD0))
+    back = hits("....X.......X...", "D3", C)
+    clap = ride(b, back, rvb=0x26, ech=0)
+    clap_throw = ride(b, back, rvb=0x26, ech={44: 0xB0, 48: 0, 60: 0xD0})
+    roll = ride(b, hits("....X.......X...|....X...X...X...|X...X...X...X...|X.X.X.X.XXXXrrRR", "D3", C), rvb=(0x20, 0x30, 0xC0), ech=(0, 0, 0x90))
+    tick = b.chain([b.drums("x.o.x.o.x.o.x.oo", "F#6", H)] * 4)
+    hat = steps(b, hits("x.g.x.g.x.g.x.gg", "F#6", H) | {i: ("F#6", 0x78, O) for i in range(2, 64, 4)})
+    conga = {i: (note(p), v, G) for bar in range(4) for i, p, v in
+             ((bar * 16 + 2, "A3", 0x58), (bar * 16 + 5, "A3", 0x40), (bar * 16 + 7, "E3", 0x70), (bar * 16 + 10, "A3", 0x60),
+              (bar * 16 + 11, "A3", 0x38), (bar * 16 + 13, "E3", 0x60), (bar * 16 + 15, "C4", 0x68))}
+    congas, congas_up = ride(b, conga, rvb=0x18, ech=0), ride(b, conga, rvb=(0x18, 0x90), ech=(0, 0x80))
+    one = "0! . 0 12! 0 . 0~ 0 12! 0 . 3!~ 0 . 10 12~"
+    def acid(cut, ech=0, roots="A1 A1 A1 A1", figure=one) -> int:
+        return ride(b, riff(roots, figure, A), cut=cut, ech=ech)
+    turn = "A1 A1 C2 G1"
+    dots = riff("A3 A3 A3 A3", ". 0 . . 0! . . 0 . . 12 . 0! . . 7", Q)
+    def squelch(cut, ech) -> int:
+        return ride(b, dots, cut=cut, ech=ech)
+    call = hits("..X..x..........|................|..X..x....x.X...|................", "A3", N)
+    honk, honk_far = ride(b, call, rvb=0x30, ech={5: 0x90, 8: 0, 44: 0xC0, 50: 0}), ride(b, call, rvb=0xB0, ech=0xD0)
+    ring = b.chain([b.drums("x.o.x.o.x.o.x.o.", "D#6", R)] * 4)
+
+    # the whole parade at once, only heard through a closed filter
+    b.section(2, kick=[kick, stop], clap=[clap, clap_throw], hat=tick, conga=congas, acid=[acid((0x20, 0x58)), acid((0x58, 0xA8))])
+    b.section(2, kick=kick, hat=hat, acid=[acid((0x90, 0x40)), acid((0x40, 0x70, 0x30))], honk=honk, clap=clap)
+    b.section(2, kick=kick, hat=hat, acid=acid((0x40, 0x90), roots=turn), acid2=[squelch(0x30, 0), squelch((0x30, 0x90), (0x20, 0xC0))], conga=congas, clap=[clap, clap_throw])
+    b.section(1, conga=congas_up, acid2=squelch((0x90, 0x40), (0x50, 0xC0)), clap=roll)
+    b.section(4, kick=[kick, kick, kick, stop], clap=[clap, clap_throw], hat=hat, ride=ring, conga=congas, honk=[honk, b.rest_chain],
+              acid=[acid((0x70, 0xB0), (0, 0x90), roots=turn), acid((0xB0, 0x60), (0x90, 0), roots=turn)])
+    # emptied out: a boom in a hall and the acid far away
+    b.section(1, kick=boom, acid=acid((0x60, 0x18), (0, 0xC0)), honk=honk_far)
+    b.section(1, kick=boom, acid=acid((0x18, 0x40), (0xC0, 0x60)), conga=congas_up)
+    b.section(1, acid=acid((0x40, 0xC0), (0x60, 0)), clap=roll, hat=tick)
+    b.section(4, kick=[kick, kick, kick, stop], clap=[clap, clap_throw], hat=hat, ride=ring, conga=congas,
+              acid=[acid((0xB0, 0x80, 0xC0), (0, 0, 0xA0), roots=turn), acid((0xC0, 0x50), (0xA0, 0, 0x60), roots=turn)], acid2=[squelch((0x40, 0x80), (0x40, 0xC0)), squelch((0x80, 0x40), 0xC0)],
+              honk=[b.rest_chain, honk])
+    b.section(2, kick=kick, hat=tick, conga=[congas, congas_up], acid=[acid((0x50, 0x28)), acid((0x28, 0x18), (0, 0x60))])
+    return b.save("21_rubber_parade.json")
+
+
+# --- 22. Vending Machine: electro with the hiccups, D ---------------------------------------------------------
+
+def vending_machine() -> Path:
+    b = Builder("Vending Machine", 126, ["KICK", "SNARE", "HAT", "COIN", "CLUNK", "BASS", "ROBOT", "ZAP"])
+    K = b.inst(0, "BOXKICK", 3, volume=1.0, decay=0.42, p1=4.5, p2=0.03)
+    S = b.inst(1, "SNARE", 4, volume=0.55, decay=0.15, cutoff=0.86, p1=0.7, reverb=0.1)
+    H = b.inst(2, "HAT", 5, volume=0.2, decay=0.028, pan=0.25)
+    O = b.inst(3, "OPENHAT", 5, volume=0.2, decay=0.14, pan=0.25)
+    N = b.inst(4, "COIN", 2, volume=0.17, attack=0.001, decay=0.14, release=0.08, p1=2.7, p2=1.1, pan=0.45, reverb=0.12)
+    U = b.inst(5, "CLUNK", 2, volume=0.36, attack=0.001, decay=0.07, release=0.03, p1=1.41, p2=2.4, pan=-0.4, reverb=0.08)
+    B = b.inst(6, "MOTOR", 1, volume=0.46, decay=0.2, sustain=0.35, release=0.03, cutoff=0.36, reso=0.5, p2=0.3, detune=0.08, reverb=0.02)
+    V = b.inst(7, "ROBOT", 0, volume=0.3, attack=0.004, decay=0.25, sustain=0.6, release=0.04, cutoff=0.4, reso=0.78, p1=0.18, pan=0.05, detune=0.1, reverb=0.12)
+    Z = b.inst(8, "ZAP", 3, volume=0.32, decay=0.14, p1=12.0, p2=0.05, pan=-0.15, reverb=0.2)
+
+    beat = hits("X..x..X...x.....|X..x..X...x..x..", "C2", K)
+    kick, kick_b = ride(b, beat, rvb=5), ride(b, hits("X.....x...X.....|X..x..X...x.X.X.", "C2", K), rvb=5)
+    sn = hits("....X.......X...|....X.......X..g", "D3", S)
+    snare = ride(b, sn, rvb=0x18, ech=0)
+    snare_room = ride(b, sn, rvb={0: 0x18, 12: 0xC0, 16: 0x18, 44: 0xC0, 48: 0x18}, ech={12: 0x70, 16: 0, 60: 0xC0})
+    fill = ride(b, hits("....X.......X...|....X.......X...|....X.......X.x.|X..X..X.r.r.RRRR", "D3", S), rvb=(0x18, 0x18, 0xA0), ech=0)
+    hat = b.chain([b.drums("x.xxx.x.x.xxx.xo", "F#6", H)] * 4)
+    hat_o = steps(b, hits("xgxgxgxgxgxgxgxg", "F#6", H) | {bar * 16 + i: ("F#6", 0x74, O) for bar in range(4) for i in (6, 14)})
+    money = {i: (note(p), v, N) for bar in range(4) for i, p, v in
+             ((bar * 16, "D6", 0x70), (bar * 16 + 1, "A6", 0x50), (bar * 16 + 6, "D6", 0x58), (bar * 16 + 9, "F6", 0x60), (bar * 16 + 14, "A6", 0x48))}
+    def coin(rvb, ech) -> int:
+        return ride(b, money, rvb=rvb, ech=ech)
+    parts = hits("..X..o.x..X..o..|..X..o.x..X.r...", "A3", U)
+    clunk, clunk_far = ride(b, parts, rvb=0x14, ech=0), ride(b, parts, rvb=(0x14, 0xC0), ech=(0, 0x90))
+    walk = "0! . . 0 . 12 0! . . 0 . . 10! . 12 ."
+    def motor(cut, roots="D2 D2 D2 D2", ech=0) -> int:
+        return ride(b, riff(roots, walk, B), cut=cut, ech=ech)
+    # the filter's peak jumps about, which makes vowels of a buzz
+    def robot(words: str, vowels: tuple, ech) -> int:
+        cells = riff("D3 D3 D3 D3", words, V)
+        talk = {i: vowels[k % len(vowels)] for k, i in enumerate(i for i in sorted(cells) if cells[i][0] != NOTE_OFF)}
+        return ride(b, cells, cut=talk, ech=ech)
+    says, asks = "0! . 0 = 0! . . = . . 0 0 3 . = .", "0! = 0 = 0 = 5! . . = . . . . . ."
+    hello, change = robot(says, (0x48, 0x90, 0x60, 0xB0, 0x50), {0: 0, 24: 0x90, 32: 0, 56: 0xC0}), robot(asks, (0x90, 0x50, 0xA8, 0x68), 0x90)
+    zap = ride(b, hits("..............X.|................|..............X.|..........x.x.x.", "A3", Z), rvb=(0x20, 0x90), ech=0x60)
+
+    # the machine asks first, over a beat of coins
+    b.section(1, robot=change, coin=coin(0x20, (0x90, 0)), clunk=clunk)
+    b.section(3, kick=kick, snare=[snare, snare_room, fill], hat=hat, clunk=clunk, robot=[hello, b.rest_chain, hello], bass=[motor((0x40, 0x70)), motor((0x70, 0x38)), motor((0x38, 0x90))])
+    b.section(4, kick=[kick, kick_b], snare=[snare, snare_room, snare, fill], hat=hat_o, coin=[coin(0x20, 0), coin(0x20, (0, 0xF0))],
+              bass=[motor((0x60, 0x90), "D2 D2 F2 C2"), motor((0x90, 0x50), "D2 D2 F2 C2")], zap=[b.rest_chain, zap])
+    # a dry box, then the same box in a stairwell
+    b.section(1, kick=kick, clunk=clunk, snare=ride(b, sn, rvb=0, ech=0))
+    b.section(1, kick=ride(b, beat, rvb=(2, 0x70)), clunk=clunk_far, snare=ride(b, sn, rvb=(0, 0xE0), ech=(0, 0x70)), robot=change)
+    b.section(1, coin=coin((0x20, 0xD0), 0xC0), robot=change, kick=ride(b, hits("X...............", "C2", K), rvb=0x70), bass=motor((0x18, 0x60), ech=(0x90, 0)))
+    b.section(1, clunk=clunk, snare=fill, hat=hat, robot=hello, bass=motor((0x60, 0xB0)))
+    b.section(4, kick=[kick, kick_b], snare=[snare, snare_room, snare, fill], hat=hat_o, clunk=[clunk, clunk_far], coin=[coin(0x20, 0x60), coin((0x20, 0xA0), 0xC0)],
+              robot=[hello, b.rest_chain], bass=[motor((0x90, 0xB8), "D2 D2 F2 C2"), motor((0xB8, 0x60), "D2 D2 F2 C2")], zap=[b.rest_chain, zap])
+    b.section(2, kick=kick, hat=hat, clunk=[clunk, clunk_far], bass=[motor((0x60, 0x30)), motor((0x30, 0x18))], coin=coin(0x20, (0, 0xA0)))
+    return b.save("22_vending_machine.json")
+
+
+# --- 23. Steam Festival: festival drums in a bathhouse, E --------------------------------------------------------
+
+def steam_festival() -> Path:
+    b = Builder("Steam Festival", 138, ["KICK", "TAIKO", "RIM", "GONG", "HAT", "BASS", "SHOUT", "CLAP"])
+    K = b.inst(0, "KICK", 3, volume=0.98, decay=0.3, p1=6.0, p2=0.022)
+    T = b.inst(1, "TAIKO", 3, volume=0.62, decay=0.34, p1=1.9, p2=0.03, pan=-0.25, reverb=0.15)
+    M = b.inst(2, "RIM", 4, volume=0.36, decay=0.035, cutoff=0.95, p1=0.35, pan=0.35, reverb=0.12)
+    G = b.inst(3, "KANE", 2, volume=0.13, attack=0.001, decay=0.12, release=0.1, p1=5.4, p2=1.5, pan=0.5, reverb=0.15)
+    H = b.inst(4, "HAT", 5, volume=0.2, decay=0.03, pan=-0.2)
+    O = b.inst(5, "OPENHAT", 5, volume=0.22, decay=0.15, pan=-0.2)
+    B = b.inst(6, "PIPES", 1, volume=0.48, decay=0.14, sustain=0.15, release=0.03, cutoff=0.3, reso=0.7, p2=0.4, reverb=0.03)
+    V = b.inst(7, "SHOUT", 1, volume=0.34, attack=0.006, decay=0.16, release=0.05, cutoff=0.55, reso=0.55, p2=0.3, detune=0.5, reverb=0.25)
+    C = b.inst(8, "HANDS", 4, volume=0.46, decay=0.12, cutoff=0.84, p1=0.95, pan=0.1, reverb=0.2)
+
+    kick, stop = b.chain([b.drums(FLOOR, "C-2", K)] * 4), steps(b, hits(f"{FLOOR}|{FLOOR}|{FLOOR}|X...X...X.......", "C2", K))
+    strokes = {bar * 16 + i: (note(p), v, T) for bar in range(4) for i, p, v in
+               ((0, "E2", 0x7F), (3, "E2", 0x60), (6, "B2", 0x70), (8, "E2", 0x7F), (10, "B2", 0x50), (11, "B2", 0x60), (12, "D3", 0x78), (14, "B2", 0x58))}
+    strokes |= {i: (note(p), 0x7F, T) for i, p in ((56, "D3"), (57, "D3"), (58, "B2"), (59, "B2"), (60, "E2"), (61, "E2"), (62, "E2"), (63, "E2"))}
+    def taiko(rvb, ech=0) -> int:
+        return ride(b, strokes, rvb=rvb, ech=ech)
+    edge = hits("x.xx.xx.x.xx.xr.", "A4", M)
+    def rim(rvb, ech=0) -> int:
+        return ride(b, edge, rvb=rvb, ech=ech)
+    # kon-chiki-chin
+    chiki = hits("X...x.xoX...x.xo", "B5", G)
+    def gong(rvb, ech=0) -> int:
+        return ride(b, chiki, rvb=rvb, ech=ech)
+    hat = steps(b, {i: ("F#6", 0x78, O) if i % 4 == 2 else ("F#6", 0x44, H) for i in range(64) if i % 4 != 1})
+    tick = b.chain([b.drums("..x...x...x...xo", "F#6", H)] * 4)
+    pump = ". . 0! 0 . . 0! 0 . . 0! 12 . . 0! 10"
+    def pipes(cut, roots="E2 E2 E2 E2", ech=0) -> int:
+        return ride(b, riff(roots, pump, B), cut=cut, ech=ech)
+    calls = {i: (note(p), v, V, ("H", 0x07)) for i, p, v in ((4, "E4", 0x7F), (6, "E4", 0x60), (20, "D4", 0x7F), (36, "E4", 0x7F), (38, "E4", 0x60), (52, "G4", 0x7F), (54, "E4", 0x70))}
+    def shout(level: dict) -> int:
+        return ride(b, calls, ech=level)
+    hey, hey_far = shout({20: 0xA0, 24: 0, 54: 0xC0}), shout({0: 0xC0})
+    pairs = hits("....X.......X...|....X.......X.X.", "D3", C)
+    hands = ride(b, pairs, rvb=0x28, ech=0)
+    build = ride(b, hits("X.......X.......|X...X...X...X...|X.X.X.X.X.X.X.X.|XXXXXXXXrrrrRRRR", "D3", C), rvb=(0xD0, 0x80, 0x20), ech=0)
+
+    # from the far end of the bathhouse, all wet, up to the edge of the drum
+    b.section(2, taiko=[taiko((0xFF, 0xB0), 0x60), taiko((0xB0, 0x18))], gong=[gong(0xE0, 0x60), gong((0xE0, 0x20))], rim=[b.rest_chain, rim((0xC0, 0x18))], shout=[hey_far, b.rest_chain])
+    b.section(4, kick=[kick, kick, kick, stop], taiko=taiko(0x18), rim=rim(0x14), hat=[tick, hat], bass=[pipes((0x20, 0x50)), pipes((0x50, 0x80)), pipes((0x80, 0x48)), pipes((0x48, 0xA0))], clap=[b.rest_chain, hands])
+    b.section(4, kick=[kick, kick, kick, stop], taiko=[taiko(0x18), taiko((0x18, 0x18, 0xB0))], hat=hat, gong=gong(0x20), clap=hands, shout=[hey, b.rest_chain],
+              bass=[pipes((0x70, 0xA0), "E2 E2 G2 D2"), pipes((0xA0, 0x60), "E2 E2 G2 D2")])
+    # steam: only rim and gong, going under
+    b.section(1, rim=rim((0x14, 0xF0), (0, 0x90)), gong=gong((0x20, 0xF0), (0, 0xA0)), kick=kick)
+    b.section(1, rim=rim((0xF0, 0x80), 0x90), shout=hey_far, taiko=ride(b, hits("X...............|................|X.....x.........|................", "E2", T), rvb=0xFF, ech=0x70))
+    b.section(1, rim=rim((0x80, 0x14)), taiko=taiko((0xC0, 0x18)), bass=pipes((0x18, 0x98), ech=(0x90, 0)), clap=build)
+    b.section(4, kick=[kick, kick, kick, stop], taiko=[taiko(0x18), taiko((0x18, 0x18, 0xB0))], rim=rim(0x14), hat=hat, gong=[gong(0x20, 0x20), gong(0x20, 0x70)], clap=hands,
+              shout=[hey, b.rest_chain], bass=[pipes((0x98, 0xC0), "E2 E2 G2 D2"), pipes((0xC0, 0x70), "E2 E2 G2 D2")])
+    b.section(2, kick=kick, taiko=[taiko((0x18, 0x60)), taiko((0x60, 0xFF), (0, 0x60))], hat=tick, bass=[pipes((0x70, 0x38)), pipes((0x38, 0x18))])
+    return b.save("23_steam_festival.json")
+
+
+# --- 24. Paper Robot: big breaks under water, G -----------------------------------------------------------------
+
+def paper_robot() -> Path:
+    b = Builder("Paper Robot", 118, ["KICK", "SNARE", "HAT", "BONGO", "BASS", "WAH", "STAB", "SCRATCH"])
+    K = b.inst(0, "FATKICK", 3, volume=1.0, decay=0.3, p1=4.5, p2=0.026)
+    S = b.inst(1, "FATSNARE", 4, volume=0.74, decay=0.2, cutoff=0.88, reso=0.15, p1=0.66, reverb=0.12)
+    H = b.inst(2, "HAT", 5, volume=0.25, decay=0.05, pan=0.2)
+    O = b.inst(3, "OPENHAT", 5, volume=0.24, decay=0.2, pan=0.2)
+    G = b.inst(4, "BONGO", 3, volume=0.36, decay=0.09, p1=1.4, p2=0.012, pan=-0.4, reverb=0.14)
+    B = b.inst(5, "FUZZBASS", 1, volume=0.58, decay=0.3, sustain=0.5, release=0.04, cutoff=0.42, reso=0.45, p2=0.35, detune=0.14, reverb=0.02)
+    W = b.inst(6, "WAH", 0, volume=0.24, attack=0.002, decay=0.1, sustain=0.2, release=0.03, cutoff=0.5, reso=0.74, p1=0.24, pan=0.38, detune=0.1, reverb=0.12)
+    T = b.inst(7, "BRASSHIT", 1, volume=0.34, attack=0.003, decay=0.24, release=0.1, cutoff=0.66, reso=0.15, p2=0.3, pan=-0.12, detune=0.4, reverb=0.2)
+    Z = b.inst(8, "SCRATCH", 4, volume=0.36, attack=0.008, decay=0.07, cutoff=0.6, reso=0.8, p1=1.0, pan=-0.3, reverb=0.1)
+
+    kicks = hits("X.x.......X..x..|X.x....x..X.....", "C2", K)
+    backs = hits("....X..g.g..X..g|....X..g.g..X.x.", "D3", S)
+    tops = {i: (note("F#6"), 0x74, O) if i % 16 == 14 else (note("F#6"), 0x68 if i % 4 == 0 else 0x3C, H) for i in range(0, 64, 2)}
+    def drums(cut) -> dict:
+        """The kit through one filter."""
+        return {"kick": ride(b, kicks, cut=cut), "snare": ride(b, backs, cut=cut, rvb=0x1C, ech=0), "hat": ride(b, tops, cut=cut)}
+    plain = {**drums(0xFF), "snare": ride(b, backs, cut=0xE0, rvb=0x1C, ech=0)}
+    thrown = ride(b, backs, cut=0xE0, rvb=0x1C, ech={44: 0xA0, 48: 0, 60: 0xD0, 63: 0})
+    fill = ride(b, hits("....X..g.g..X..g|....X..g.g..X.x.|....X..g.g..X..g|X..X..X..X.Xr.RR", "D3", S), cut=0xE0, rvb=(0x1C, 0x1C, 0x90), ech=0)
+    bongo = {bar * 16 + i: (note(p), v, G) for bar in range(4) for i, p, v in
+             ((1, "D4", 0x40), (3, "D4", 0x60), (6, "G3", 0x70), (7, "D4", 0x48), (9, "D4", 0x58), (11, "G3", 0x68), (14, "D4", 0x60), (15, "D4", 0x40))}
+    bongos, bongos_far = ride(b, bongo, rvb=0x20, ech=0), ride(b, bongo, rvb=(0x20, 0xB0), ech=(0, 0xA0))
+    lick = "0! . . 0 . . 3~ . 0! . 12 . 10 . 0 ="
+    def bass(cut, roots="G1 G1 G1 G1") -> int:
+        return ride(b, riff(roots, lick, B), cut=cut)
+    turn = "G1 G1 Bb1 C2"
+    scrub = riff("G3 G3 G3 G3", "0 . 0 0! . 0 . 0 0! . 0 . 0 0! . 0", W)
+    def wah(cut, ech=0) -> int:
+        return ride(b, scrub, cut=cut, ech=ech)
+    opens, spread = (0x40, 0xA0, 0x50, 0xB0, 0x40), (0, 0xA0, 0x20, 0xE0)
+    punch = {i: (note("G3"), v, T, ("H", 0x3A)) for i, v in ((0, 0x7F), (3, 0x68), (32, 0x7F), (35, 0x68), (38, 0x70))}
+    hit = ride(b, punch, ech={3: 0x90, 8: 0, 38: 0xC0, 44: 0})
+    hit_far = ride(b, {0: punch[0]}, ech=0xE0)
+    scratch = ride(b, hits("........x.xx....|........x.xxr.x.", "D4", Z), cut={i: (0x60, 0xB0, 0x80, 0xD0)[i // 2 % 4] for i in range(0, 64, 2)}, ech=0)
+
+    # a drummer under water, and up through the surface
+    b.section(1, **drums((0x38, 0x48, 0x98)), wah=wah((0x30, 0x60), 0x80))
+    b.section(1, **drums((0x98, 0xFF)), wah=wah((0x60, 0xB0), (0x80, 0)), scratch=scratch)
+    b.section(4, **{**plain, "snare": [plain["snare"], thrown, plain["snare"], fill]}, bass=[bass((0x50, 0x80)), bass((0x80, 0x60), turn)], stab=[hit, b.rest_chain], bongo=[b.rest_chain, bongos])
+    b.section(2, kick=plain["kick"], hat=plain["hat"], bongo=[bongos, bongos_far], wah=wah(opens, spread), scratch=[b.rest_chain, scratch], snare=[plain["snare"], fill])
+    b.section(3, **{**plain, "snare": [thrown, plain["snare"], fill]}, bass=[bass((0x70, 0xA0), turn), bass((0xA0, 0x60), turn)], wah=wah(opens, spread), stab=[hit, b.rest_chain])
+    # the water closes again
+    b.section(1, **drums((0xFF, 0x30)), bass=bass((0x60, 0x18)), stab=hit_far)
+    b.section(1, bongo=bongos_far, wah=wah((0x30, 0x80), 0xA0), kick=ride(b, hits("X...............", "C2", K), cut=0x50))
+    b.section(1, **{**drums((0x30, 0x60, 0xFF)), "snare": ride(b, hits("....X.......X...|....X.......X...|X...X...X...X...|X.X.X.X.rrrrRRRR", "D3", S), cut=(0x40, 0xFF), rvb=0x1C, ech=0)}, bass=bass((0x18, 0xA0)))
+    b.section(4, **{**plain, "snare": [plain["snare"], thrown, plain["snare"], fill]}, bass=[bass((0xA0, 0xC0), turn), bass((0xC0, 0x70), turn)], wah=wah(opens, spread), stab=[hit, b.rest_chain], bongo=[bongos, bongos_far], scratch=[b.rest_chain, scratch])
+    b.section(1, **plain, bass=bass((0x70, 0x28)), bongo=bongos_far)
+    return b.save("24_paper_robot.json")
+
+
+# --- 25. Last Train Siren: hard and fast, F ----------------------------------------------------------------------
+
+def last_train_siren() -> Path:
+    b = Builder("Last Train Siren", 146, ["KICK", "SNARE", "HAT", "RUMBLE", "BLEEP", "HOOVER", "TOM", "RIDE"])
+    K = b.inst(0, "HARDKICK", 3, volume=1.0, decay=0.28, p1=8.0, p2=0.022)
+    S = b.inst(1, "SNARE", 4, volume=0.5, decay=0.14, cutoff=0.88, p1=0.8, reverb=0.15)
+    H = b.inst(2, "HAT", 5, volume=0.2, decay=0.028, pan=0.2)
+    O = b.inst(3, "OPENHAT", 5, volume=0.24, decay=0.13, pan=0.2)
+    B = b.inst(4, "RUMBLE", 1, volume=0.44, decay=0.12, sustain=0.2, release=0.03, cutoff=0.26, reso=0.4, p2=0.2, reverb=0.03)
+    N = b.inst(5, "BLEEP", 0, volume=0.2, attack=0.001, decay=0.07, release=0.03, cutoff=0.7, reso=0.3, p1=0.5, pan=0.42, reverb=0.12)
+    V = b.inst(6, "HOOVER", 1, volume=0.3, attack=0.01, decay=0.5, sustain=0.6, release=0.08, cutoff=0.6, reso=0.2, p2=0.2, pan=-0.1, detune=0.7, reverb=0.2)
+    T = b.inst(7, "TOM", 3, volume=0.5, decay=0.15, p1=2.2, p2=0.03, pan=-0.35, reverb=0.12)
+    R = b.inst(8, "RIDE", 5, volume=0.17, decay=0.28, pan=-0.3)
+
+    four = hits(FLOOR, "C2", K)
+    kick, stop = ride(b, four, rvb=3), ride(b, hits(f"{FLOOR}|{FLOOR}|{FLOOR}|X...X...X.rrR...", "C2", K), rvb=3)
+    tunnel = ride(b, four, rvb=(3, 0xB0))
+    back = hits("....X.......X...|....X.......X..x", "D3", S)
+    snare, snare_far = ride(b, back, cut=0xE0, rvb=0x20, ech=0), ride(b, back, cut=0xE0, rvb=(0x20, 0xC0), ech=(0, 0x90))
+    train = ".XXX.XXX.XXX.XXX"
+    build = ride(b, hits(f"{train}|{train}|XXXXXXXXXXXXXXXX|rrrrrrrrRRRRRRRR", "D3", S), cut=(0x50, 0xFF), rvb=(0x10, 0x90), ech=0)
+    fill = ride(b, hits("....X.......X...|....X.......X...|....X.......X...|X.xX.xX.rrrrRRRR", "D3", S), cut=0xE0, rvb=(0x20, 0x20, 0x80), ech=0)
+    hat = steps(b, {i: ("F#6", 0x7C, O) if i % 4 == 2 else ("F#6", 0x44, H) for i in range(64)})
+    tick = b.chain([b.drums("x.oox.oox.oox.oo", "F#6", H)] * 4)
+    roll = ". 0 0! 0 . 0 0! 0 . 0 0! 0 . 0 0! 12"
+    def rumble(cut, roots="F1 F1 F1 F1", ech=0) -> int:
+        return ride(b, riff(roots, roll, B), cut=cut, ech=ech)
+    turn = "F1 F1 Ab1 Eb1"
+    # bleeps in threes against the four
+    morse = {i: (note(("F5", "F5", "C6")[i // 3 % 3]), 0x74 if i % 4 == 0 else 0x54, N) for i in range(0, 63, 3)}
+    def bleep(cut, ech) -> int:
+        return ride(b, morse, cut=cut, ech=ech)
+    wail = {0: (note("F3"), 0x7F, V, ("H", 0x07)), 3: (note("F3"), 0x68, V, ("H", 0x07)), 6: (note("Ab3"), 0x7F, V, ("H", 0x07)), 10: (NOTE_OFF, None, None),
+            32: (note("F3"), 0x7F, V, ("H", 0x07)), 35: (note("F3"), 0x68, V, ("H", 0x07)), 38: (note("Eb3"), 0x7F, V, ("H", 0x07)), 44: (NOTE_OFF, None, None)}
+    hoover = ride(b, wail, ech={6: 0xA0, 10: 0, 35: 0x60, 38: 0xE0, 44: 0})
+    siren = ride(b, {0: (note("F3"), 0x7F, V)} | {i: (note("C4" if i // 8 % 2 else "F3"), 0x70, V, ("S", 0x18)) for i in range(8, 64, 8)} | {63: (NOTE_OFF, None, None)},
+                 cut=(0x20, 0x99), ech=(0x20, 0x90))
+    drum = {bar * 16 + i: (note(p), v, T) for bar in range(4) for i, p, v in ((2, "C3", 0x70), (3, "C3", 0x50), (7, "F2", 0x78), (10, "C3", 0x68), (13, "F2", 0x70), (15, "Eb3", 0x60))}
+    def toms(rvb, ech=0) -> int:
+        return ride(b, drum, rvb=rvb, ech=ech)
+    ring = b.chain([b.drums("x.x.x.x.x.x.x.x.", "D#6", R)] * 4)
+
+    # the doors are already closing
+    b.section(1, hoover=siren, snare=build, bleep=bleep(0x70, (0x90, 0)))
+    b.section(4, kick=[kick, kick, kick, stop], snare=[snare, snare, snare, fill], hat=hat, rumble=[rumble((0x38, 0x60)), rumble((0x60, 0x40))], hoover=[hoover, b.rest_chain], tom=[b.rest_chain, toms(0x18)])
+    b.section(4, kick=[kick, kick, kick, stop], hat=[tick, hat], tom=[toms(0x18), toms((0x18, 0x90), (0, 0x80))], rumble=[rumble((0x30, 0x50)), rumble((0x50, 0x90))], bleep=[bleep((0x40, 0x80), 0x20), bleep((0x80, 0xC0), (0x20, 0xA0))], snare=[b.rest_chain, snare])
+    # into the tunnel, kick and all
+    b.section(1, kick=tunnel, snare=snare_far, rumble=rumble((0x90, 0x20)), bleep=bleep((0xC0, 0x40), 0xC0))
+    b.section(1, bleep=bleep((0x40, 0x90), 0xE0), tom=toms((0xE0, 0x80), 0x80), hoover=siren)
+    b.section(1, snare=build, rumble=rumble((0x20, 0xA0), ech=(0x80, 0)), bleep=bleep((0x90, 0xD0), (0xC0, 0)), tom=toms((0x80, 0x18)))
+    b.section(6, kick=[kick, kick, kick, stop, kick, stop], snare=[snare, snare, snare, fill], hat=hat, ride=ring, tom=[toms(0x18), toms((0x18, 0xA0), (0, 0xA0))], hoover=[hoover, b.rest_chain],
+              rumble=[rumble((0x60, 0xA0), turn), rumble((0xA0, 0x60), turn)], bleep=[b.rest_chain, bleep((0x60, 0xB0), (0x40, 0xE0))])
+    b.section(2, kick=[kick, tunnel], hat=tick, rumble=[rumble((0x60, 0x30)), rumble((0x30, 0x18))], tom=[toms(0x18), toms((0x18, 0xD0), (0, 0x90))])
+    return b.save("25_last_train_siren.json")
+
+
 if __name__ == "__main__":
     for build in (night_drive, pixel_quest, warehouse, amen_rush, tidepool,
                   neon_avenue, riot_grid, crimson_wind, sky_citadel, bamboo_shade,
                   palm_shadow, convertible_sky, night_stakeout,
                   azure_circuit, palm_coast_run,
-                  midnight_current, lantern_river, deep_tank, television_gold, first_train_home):
+                  midnight_current, lantern_river, deep_tank, television_gold, first_train_home,
+                  rubber_parade, vending_machine, steam_festival, paper_robot, last_train_siren):
         build()

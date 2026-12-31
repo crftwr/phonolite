@@ -36,7 +36,7 @@ INST_PARAMS = ("volume", "attack", "decay", "sustain", "release", "cutoff", "res
 LIVE_FX = ("REPEAT", "FILTER", "CRUSH", "GATE", "ECHO")
 
 #: Effect commands: the letter the engine reads, and the three letters shown.
-FX = {"A": "ARP", "R": "RET", "C": "CUT", "D": "DLY", "K": "KIL", "S": "SLD", "H": "CHD"}
+FX = {"A": "ARP", "R": "RET", "C": "CUT", "D": "DLY", "K": "KIL", "S": "SLD", "H": "CHD", "V": "RVB", "E": "ECH"}
 FX_ORDER = list(FX)
 
 

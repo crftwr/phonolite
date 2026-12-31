@@ -16,7 +16,7 @@ from puikit.layout import Item, VSplit  # noqa: E402
 from phonolite import live, scenes, shell, visual  # noqa: E402
 from phonolite.app import BOTTOM_SIZE, TOP_SIZE, App, Tracker  # noqa: E402
 from phonolite.app import logical as app_logical  # noqa: E402
-from phonolite.engine import Engine  # noqa: E402
+from phonolite.engine import FX, FX_ORDER, Engine  # noqa: E402
 from phonolite.library import Library  # noqa: E402
 from phonolite.now import NowPlaying  # noqa: E402
 from phonolite.model import Song, Step, demo_song, note_name  # noqa: E402
@@ -448,7 +448,7 @@ def test_the_edit_screens_become_touch_pads():
     assert [st.vel for st in s.phrases[5]] == [st.vel for st in demo_song().phrases[5]]
     # effects: the brush picked, then rubbed out
     t.phrase_col = 6
-    touch(app, spot(app, "brush", 3.5 / 8, 0.5))
+    touch(app, spot(app, "brush", 3.5 / (len(FX_ORDER) + 1), 0.5))
     assert t.pads.brush == "C"
     touch(app, spot(app, "bars", 0.5 / 16, 0.05), spot(app, "bars", 3.5 / 16, 0.05))
     assert all(s.phrases[5][i].fx[1] == ["C", 255] for i in range(4)) and s.phrases[5][4].fx[1] is None
@@ -992,6 +992,10 @@ def test_the_tracks_window_tells_what_is_heard():
         told.append((now.tracks[2].note, now.tracks[2].fx()))
     assert told == [(65, [("H", 0x37), ("C", 0x40)]), (65, [("R", 2), ("H", 0x37), ("C", 0x40)]),
                     (67, [("C", 0x40)]), (None, [("C", 0x40)])], told
+    s.phrases[0][:2] = [Step(60, None, 1, [["V", 0x80], ["E", 0x90]]), Step(62, None, 1, [["E", 0], None])]     # levels hold too
+    for i in range(2):
+        now.update(s, [SimpleNamespace(track=4, phrase=0, phrase_step=i, chain=0, chain_step=0)])
+    assert now.tracks[4].fx() == [("V", 0x80), ("E", 0)], now.tracks[4].fx()
     e, b, app = setup()
     t = app.t
     app.on_event(key("space"))

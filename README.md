@@ -40,7 +40,7 @@ The song is saved whenever the app goes out of sight, and opened again on the ne
 
 ## Sample songs
 
-There are twenty songs in `songs/`. Each one loops back to the start when it ends.
+There are twenty-five songs in `songs/`. Each one loops back to the start when it ends.
 
 | File | Song | Tempo | Length | Style |
 |---|---|---|---|---|
@@ -64,8 +64,13 @@ There are twenty songs in `songs/`. Each one loops back to the start when it end
 | `18_deep_tank.json` | Deep Tank | 125 | 2:33 | Minimal techno built a layer at a time, with a slow choir |
 | `19_television_gold.json` | Television Gold | 132 | 2:25 | Disco from an old song show. Strings, cut guitar, syndrums |
 | `20_first_train_home.json` | First Train Home | 96 | 2:30 | A quiet piano song that ends on the dance floor |
+| `21_rubber_parade.json` | Rubber Parade | 134 | 2:23 | Acid techno on one note. Congas, a honk, the filter always moving |
+| `22_vending_machine.json` | Vending Machine | 126 | 2:17 | Electro. Broken beat, coins, a robot's vowels made with CUT |
+| `23_steam_festival.json` | Steam Festival | 138 | 2:12 | Festival drums and techno. Taiko and gong between dry and drenched |
+| `24_paper_robot.json` | Paper Robot | 118 | 2:34 | Big breakbeat. The whole kit goes under water and comes up again |
+| `25_last_train_siren.json` | Last Train Siren | 146 | 2:11 | Hard techno. Rumbling bass, bleeps in threes, a reverb tunnel |
 
-Songs 06 to 10 are original tunes after the many styles of the game composer Yuzo Koshiro. 11 to 13 are original too, after the 1980s synth scores of films like Beverly Hills Cop, and so are 14 and 15, after the racing games F-Zero (Big Blue) and OutRun. 16 to 20 are original tunes after the band Sakanaction.
+All of them are original tunes. In 21 to 25 the rhythm leads, and the sections differ in how far the filter, the reverb and the echo of each track are turned up (CUT, RVB and ECH).
 
 ```sh
 make run SONG=songs/01_night_drive.json
@@ -192,9 +197,11 @@ Edits to the open song are saved before another is opened. SONGS lists the folde
 
 On the INST screen, REVERB is how much of the instrument goes to the room all tracks share, and DETUNE adds a second oscillator a little off the first (pulse, saw and FM), which thickens leads and pads. Songs from before they existed have both at 0.
 
-The top screen's TRACKS window shows what each track plays as it is heard: its note and the effects at work. RET, KIL and DLY show for their step, ARP, CHD and SLD for as long as the note, CUT until the next CUT (it does filter all notes until then).
+The top screen's TRACKS window shows what each track plays as it is heard: its note and the effects at work. RET, KIL and DLY show for their step, ARP, CHD and SLD for as long as the note, CUT, RVB and ECH until the next of their kind (they do act on all notes until then).
 
-A step has room for two of seven effects: ARP (arpeggio), CHD (chord: two more notes, that many semitones up, e.g. 37 for a minor triad), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill) and SLD (slide).
+A step has room for two of nine effects: ARP (arpeggio), CHD (chord: two more notes, that many semitones up, e.g. 37 for a minor triad), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill), SLD (slide), RVB (how much of the track goes to the reverb, in place of the instrument's REVERB) and ECH (how much goes to the song's echo, a dotted eighth).
+
+CUT, RVB and ECH are levels: they stay where they are put, for the track's next phrases too, until the next one or until play starts again. To ride one through a part, write it on several steps; to end it, write the old level (ECH 00).
 
 ## Architecture: built for sync and responsiveness
 

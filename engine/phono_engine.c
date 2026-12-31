@@ -62,6 +62,10 @@ typedef struct {
     /* filter (TPT state-variable) */
     float ic1, ic2;
     float cutoff_override;  /* <0: use the instrument's */
+    float room_override;    /* RVB; <0: the instrument's reverb */
+    float room;             /* on its way there, once an RVB has been */
+    int room_moves;
+    float echo_to, echo;    /* ECH: how much goes to the song's echo, and on the way there */
     /* fx within the step */
     int arp_x, arp_y;
     int retrig, kill_tick, delay_tick;
@@ -81,6 +85,15 @@ typedef struct {
     int len[RV_LINES], at[RV_LINES], pre_len, pre_at;
     float gain[RV_LINES], soft;
 } Reverb;
+
+/* The echo a song sends its tracks to (ECH): a dotted eighth, going from side
+ * to side. */
+typedef struct {
+    float line[2][FXB_MAX], high[2], low[2];
+    uint32_t w, quiet;
+    double d;
+    int on;             /* also while it rings on */
+} SongEcho;
 
 /* The performance effects (FXB_*). */
 typedef struct {
@@ -131,6 +144,7 @@ struct PhonoEngine {
     /* audio-thread state */
     Track tr[PHONO_TRACKS];
     Reverb rv;
+    SongEcho ec;
     FxBus fx;
     int loop_row;
     int playing;        /* 0, 1 song, 2 phrase */
@@ -225,8 +239,15 @@ static void note_start(PhonoEngine *e, Track *t, int note, float vel, int inst) 
 
 static void note_release(Track *t) { if (t->stage) t->stage = 4; }
 
+/* A new hit has its RVB and ECH from its start; only what sounds already, a
+ * slide too, gets there smoothly. */
+static void settle_levels(PhonoEngine *e, Track *t) {
+    if (t->slide_per_sample != 0.0) return;
+    if (t->room_moves) t->room = t->room_override >= 0.0f ? t->room_override : ip(e, t->inst, IP_REVERB);
+    t->echo = t->echo_to;
+}
+
 static void apply_fx(PhonoEngine *e, Track *t, int cmd, int val) {
-    (void)e;
     switch (cmd) {
     case 'A': t->arp_x = (val >> 4) & 15; t->arp_y = val & 15; break;
     case 'H':
@@ -236,6 +257,11 @@ static void apply_fx(PhonoEngine *e, Track *t, int cmd, int val) {
         break;
     case 'R': t->retrig = val > 0 ? (val > PHONO_TICKS ? PHONO_TICKS : val) : 0; break;
     case 'C': t->cutoff_override = val / 255.0f; break;
+    case 'V':
+        if (!t->room_moves) { t->room = ip(e, t->inst, IP_REVERB); t->room_moves = 1; }
+        t->room_override = val / 255.0f;
+        break;
+    case 'E': t->echo_to = val / 255.0f; break;
     case 'K': t->kill_tick = val > 0 ? val : 1; break;
     case 'S': t->slide_per_sample = val > 0 ? 1.0 / (val * e->tick_len) : 0.0; break;
     default: break;
@@ -260,6 +286,7 @@ static void trigger_step(PhonoEngine *e, Track *t, uint64_t s, int transpose) {
     if (note == PHONO_NOTE_NONE) return;
     float v = vel ? vel / 127.0f : (t->vel > 0 ? t->vel : 1.0f);
     note_start(e, t, note + transpose, v, inst == PHONO_EMPTY ? -1 : inst);
+    settle_levels(e, t);
 }
 
 static void publish_step(PhonoEngine *e, int track, int row, int chain, int cs, int ph, int ps) {
@@ -403,9 +430,14 @@ static void set_tempo(PhonoEngine *e, double bpm) {
     e->tick_len = e->sr * 60.0 / (bpm * 4.0) / PHONO_TICKS;
 }
 
-/* CUT holds until the next CUT, but not into what is played next. */
-static void forget_cuts(PhonoEngine *e) {
-    for (int ti = 0; ti < PHONO_TRACKS; ti++) e->tr[ti].cutoff_override = -1.0f;
+/* CUT, RVB and ECH hold until the next one, but not into what is played next. */
+static void forget_levels(Track *t) {
+    t->cutoff_override = t->room_override = -1.0f;
+    t->echo_to = 0.0f;
+}
+
+static void forget_all_levels(PhonoEngine *e) {
+    for (int ti = 0; ti < PHONO_TRACKS; ti++) forget_levels(&e->tr[ti]);
 }
 
 static void fx_set(PhonoEngine *e, int which, int on, float x, float y) {
@@ -432,17 +464,18 @@ static void fx_set(PhonoEngine *e, int which, int on, float x, float y) {
 
 static void run_cmd(PhonoEngine *e, const PhonoCmd *c) {
     switch (c->type) {
-    case CMD_PLAY_SONG: forget_cuts(e); play_song(e, c->a < 0 ? 0 : c->a % PHONO_SONG_ROWS); break;
-    case CMD_PLAY_PHRASE: forget_cuts(e); play_phrase(e, c->a & 7, c->b % PHONO_PHRASES); break;
+    case CMD_PLAY_SONG: forget_all_levels(e); play_song(e, c->a < 0 ? 0 : c->a % PHONO_SONG_ROWS); break;
+    case CMD_PLAY_PHRASE: forget_all_levels(e); play_phrase(e, c->a & 7, c->b % PHONO_PHRASES); break;
     case CMD_STOP: stop_all(e); break;
     case CMD_TEMPO: set_tempo(e, c->a / 100.0); break;
     case CMD_NOTE_ON: {
         Track *t = &e->tr[c->a & 7];
         t->arp_x = t->arp_y = 0; t->retrig = 0; t->kill_tick = 0; t->slide_per_sample = 0.0;
         t->chord_n = 1;
-        if (!e->playing) t->cutoff_override = -1.0f;
+        if (!e->playing) forget_levels(t);
         int vel = c->c & 0xff, inst = (c->c >> 8) & 0xff;
         note_start(e, t, c->b, vel ? vel / 127.0f : 1.0f, inst == PHONO_EMPTY ? -1 : inst);
+        settle_levels(e, t);
         uint64_t h = atomic_load_explicit(&e->lat_head, memory_order_relaxed);
         PhonoLatency *l = &e->lats[h & (LAT_RING - 1)];
         l->id = c->id; l->t_ns = c->t_ns; l->frame = e->frame;
@@ -630,6 +663,44 @@ static inline void reverb(Reverb *r, float *l, float *rt) {
     *l = 0.6f * (o[0] + o[2]); *rt = 0.6f * (o[1] + o[3]);
 }
 
+/* --- the song's echo ---------------------------------------------------------- */
+
+#define SONG_ECHO_STEPS 3.0
+#define SONG_ECHO_BACK 0.55f
+#define SONG_ECHO_LOUD 1.4f
+
+/* v: what is sent; replaced by what comes back. */
+static inline void song_echo(PhonoEngine *e, float *v) {
+    SongEcho *c = &e->ec;
+    if (!c->on && v[0] == 0.0f && v[1] == 0.0f) return;
+    double want = SONG_ECHO_STEPS * e->tick_len * PHONO_TICKS;
+    if (want > FXB_MAX - 4) want = FXB_MAX - 4;
+    if (!c->on) { c->on = 1; c->d = want; }
+    c->d += (want - c->d) * 0.0004;
+    uint32_t whole = (uint32_t)c->d;
+    float part = (float)(c->d - whole), loud = 0.0f, o[2];
+    for (int k = 0; k < 2; k++) {
+        const float *m = c->line[k];
+        o[k] = m[(c->w - whole) & (FXB_MAX - 1)] * (1.0f - part) + m[(c->w - whole - 1) & (FXB_MAX - 1)] * part;
+        c->high[k] += 0.4f * (o[k] - c->high[k]);       /* each turn a little duller */
+    }
+    for (int k = 0; k < 2; k++) {
+        /* no lows, which would only blur the bass; back in on the other side */
+        c->low[k] += 0.025f * (v[k] - c->low[k]);
+        float in = v[k] - c->low[k] + c->high[1 - k] * SONG_ECHO_BACK;
+        c->line[k][c->w & (FXB_MAX - 1)] = tanhf(in);
+        loud += fabsf(o[k]) + fabsf(in);
+        v[k] = SONG_ECHO_LOUD * o[k];
+    }
+    c->w++;
+    c->quiet = loud > 1e-4f ? 0 : c->quiet + 1;
+    if (c->quiet > whole + 1) {         /* nothing left in what it still reads */
+        c->high[0] = c->high[1] = c->low[0] = c->low[1] = 0.0f;
+        c->on = 0;
+        c->quiet = 0;
+    }
+}
+
 /* --- the performance effects -------------------------------------------------- */
 
 /* Lengths in steps, from the left of the pad to its right. phonolite/live.py
@@ -640,6 +711,7 @@ static const float ECHO_STEPS[5] = {1.0f, 2.0f, 3.0f, 4.0f, 6.0f};
 
 static void fx_init(PhonoEngine *e) {
     FxBus *b = &e->fx;
+    memset(&e->ec, 0, sizeof e->ec);
     memset(b, 0, sizeof *b);            /* also has the pages there before the callback needs them */
     b->mask = 0xff;
     for (int ti = 0; ti < PHONO_TRACKS; ti++) b->send[ti] = 1.0f;
@@ -824,7 +896,7 @@ static void process(PhonoEngine *e, float *out, uint32_t frames) {
             e->tick_acc += 1.0;
         }
         float l = 0.0f, r = 0.0f, wl = 0.0f, wr = 0.0f;
-        float bus[2] = {0.0f, 0.0f}, all = 1.0f;        /* what the effects get; how much of the room */
+        float bus[2] = {0.0f, 0.0f}, ec[2] = {0.0f, 0.0f}, all = 1.0f;        /* what the effects get; how much of the room */
         for (int ti = 0; ti < PHONO_TRACKS; ti++) {
             Track *t = &e->tr[ti];
             float v = voice(e, t) + t->click;
@@ -845,7 +917,15 @@ static void process(PhonoEngine *e, float *out, uint32_t frames) {
             if (pan < -1.0f) pan = -1.0f;
             if (pan > 1.0f) pan = 1.0f;
             float vl = v * (0.5f - 0.5f * pan) * 1.414f, vr = v * (0.5f + 0.5f * pan) * 1.414f;
-            float send = ip(e, t->inst, IP_REVERB);
+            float send = t->room_override >= 0.0f ? t->room_override : ip(e, t->inst, IP_REVERB);
+            if (t->room_moves) {
+                t->room += (send - t->room) * 0.004f;
+                if (fabsf(send - t->room) < 1e-5f) { t->room = send; t->room_moves = t->room_override >= 0.0f; }
+                send = t->room;
+            }
+            t->echo += (t->echo_to - t->echo) * 0.004f;
+            if (fabsf(t->echo_to - t->echo) < 1e-5f) t->echo = t->echo_to;
+            ec[0] += vl * t->echo; ec[1] += vr * t->echo;
             bus[0] += vl * through; bus[1] += vr * through;
             l += vl * (1.0f - through); r += vr * (1.0f - through);
             wl += vl * send; wr += vr * send;
@@ -853,6 +933,8 @@ static void process(PhonoEngine *e, float *out, uint32_t frames) {
             if (a > peak[ti]) peak[ti] = a;
         }
         reverb(&e->rv, &wl, &wr);
+        song_echo(e, ec);
+        wl += ec[0]; wr += ec[1];
         bus[0] += wl * all; bus[1] += wr * all;
         bus_fx(e, bus);
         l += bus[0] + wl * (1.0f - all); r += bus[1] + wr * (1.0f - all);
@@ -971,7 +1053,7 @@ PhonoEngine *phono_create(uint32_t sample_rate, uint32_t period, uint32_t period
     for (int t = 0; t < PHONO_TRACKS; t++) {
         atomic_init(&e->track_vol[t], 0.8f);
         atomic_init(&e->track_pan[t], 0.0f);
-        e->tr[t].cutoff_override = -1.0f;
+        forget_levels(&e->tr[t]);
         e->tr[t].rng = 0x9E3779B9u * (t + 1);
         e->tr[t].vel = 1.0f;
         e->tr[t].chord_n = 1;

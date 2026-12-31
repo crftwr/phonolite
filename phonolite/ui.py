@@ -20,6 +20,7 @@ from puikit.widgets.base import Widget
 
 from .engine import FX, INST_TYPES, STEPS, TRACKS
 from .model import hex2, note_name
+from .now import LEVELS
 
 BG = (8, 10, 14)            # the desktop, and text on a bright fill
 WINDOW = (19, 22, 29)
@@ -321,7 +322,7 @@ class TopView(Widget):
             p.text(tx + 8, ty, "---" if now.note is None else note_name(now.note),
                    FAINT if muted or now.note is None else TEXT)
             for k, (f, v) in enumerate(now.fx()[:room]):
-                p.text(tx + 12 + k * 6, ty, f"{FX[f]}{v:02X}", FAINT if muted else PURPLE if f == "C" else AMBER)
+                p.text(tx + 12 + k * 6, ty, f"{FX[f]}{v:02X}", FAINT if muted else PURPLE if f in LEVELS else AMBER)
 
 
 class BottomView(Widget):

@@ -6,6 +6,7 @@ from __future__ import annotations
 from .engine import NOTE_NONE, NOTE_OFF, TRACKS
 
 NOTE_LONG = "AHS"           # these stay with the note until the next one
+LEVELS = "CVE"              # and these until the next of their kind, or the stop
 
 
 class TrackNow:
@@ -14,11 +15,11 @@ class TrackNow:
         self.inst: int | None = None        # stays when the note ends
         self.held: dict[str, int] = {}      # ARP, CHD, SLD: as long as the note
         self.once: list[tuple[str, int]] = []       # RET, KIL, DLY: this step only
-        self.cut: int | None = None         # CUT: until the next CUT, or the stop
+        self.levels: dict[str, int] = {}    # CUT, RVB, ECH: until the next one, or the stop
 
     def fx(self) -> list[tuple[str, int]]:
         """What is at work, what passes soonest first."""
-        return [*self.once, *self.held.items(), *([("C", self.cut)] if self.cut is not None else [])]
+        return [*self.once, *self.held.items(), *self.levels.items()]
 
 
 class NowPlaying:
@@ -40,8 +41,8 @@ class NowPlaying:
                     continue
                 if f[0] in NOTE_LONG:
                     now.held[f[0]] = f[1]
-                elif f[0] == "C":
-                    now.cut = f[1]
+                elif f[0] in LEVELS:
+                    now.levels[f[0]] = f[1]
                 else:
                     now.once.append((f[0], f[1]))
             if step.note == NOTE_OFF:

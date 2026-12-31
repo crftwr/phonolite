@@ -145,6 +145,36 @@ def test_a_cut_does_not_outlast_the_playing():
     e.close()
 
 
+def test_rvb_and_ech_ride_and_are_forgotten():
+    plain, room, echo = (_ring(decay=0.05, fx=fx) for fx in (None, ("V", 0x80), ("E", 0xC0)))
+    # at 60 BPM a dotted eighth is 0.75 s, there and back in 1.5
+    at = lambda a, s: _rms(a[int(s * SR) * 2:int((s + 0.1) * SR) * 2])      # noqa: E731
+    assert at(plain, 0.5) < 1e-4 < at(room, 0.5)
+    assert at(plain, 0.76) < 1e-4 and at(echo, 0.6) < 1e-4
+    assert at(echo, 0.76) > 1.5 * at(echo, 1.51) > 1e-4, "each turn is softer"
+    assert _ring(decay=0.05, fx=("E", 0)) == plain, "at 0 it is not there"
+    assert at(_ring(decay=0.05, reverb=0.5, fx=("V", 0)), 0.5) < at(room, 0.5) / 5, "RVB goes over the instrument's"
+
+    e = Engine(period=128, periods=2, sample_rate=SR)
+    s = Song(e)
+    s.insts[0] = Instrument("BLIP", 2, [0.3, 0.002, 0.05, 0.0, 0.01, 1.0, 0.0, 3.5, 0.8, 0.0])
+    s.phrases[0][0] = Step(84, 0x7F, 0, [["E", 0xFF], ["V", 0xFF]])
+    s.phrases[1][0] = Step(84, 0x7F, 0)
+    s.push_all()
+
+    def tail(phrase):
+        e.play_phrase(0, phrase)
+        e.render(24000)
+        out = _rms(array("f", e.render(12000)))
+        e.stop()
+        for _ in range(15):
+            e.render(48000)
+        return out
+    before, wet, after = tail(1), tail(0), tail(1)
+    assert wet > 1e-3 and after < 1e-4 and before < 1e-4, (before, wet, after)
+    e.close()
+
+
 def _tone_through(fx=None, x=0.0, y=0.0, release=0.0, inst=None, mask=range(8), seconds=1.0):
     """A saw on track 0, a note a beat at 120 BPM, through one performance effect:
     the left channel."""
