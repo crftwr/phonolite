@@ -57,7 +57,7 @@ from puikit.backends import create_backend
 from puikit.event import Event, EventType
 from puikit.layout import Item, VSplit
 
-from .buttons import Buttons
+from .buttons import REPEAT, Buttons
 from .engine import CHAINS, EMPTY, FX_ORDER, INSTS, NOTE_NONE, NOTE_OFF, PHRASES, SONG_ROWS, STEPS, TRACKS, Engine
 from .library import Library
 from .live import Live, chain_length, own_phrase
@@ -416,6 +416,8 @@ class Tracker:
             if act is None:
                 return False
             name, arg = act
+            if name == "move" and self.drumming() and not self.sheet and str(letter).endswith(REPEAT):
+                return False                 # a pad held is one hit
             self.song.mark()             # one press is one step to undo
             if not (self.sheet and self.shell.button(name, arg, t_in)):
                 self.act(name, arg, t_in)

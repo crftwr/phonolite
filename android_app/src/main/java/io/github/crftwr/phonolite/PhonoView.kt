@@ -398,9 +398,11 @@ class PhonoView(context: Context, private val windowName: String,
         val button = gamepadButton(keyCode, event)
         if (button != null) {
             // Only its name: PuiKit's gamepad tables say where it sits and what
-            // it means. The D-pad repeats, as an arrow key does; no other does.
-            if (event.repeatCount == 0 || button.startsWith("dpad_"))
-                send(JSONObject().put("type", "gamepad").put("button", button)
+            // it means. The D-pad repeats, as an arrow key does, under a name
+            // that tells (buttons.py): a drum pad must not. No other does.
+            val again = event.repeatCount > 0
+            if (!again || button.startsWith("dpad_"))
+                send(JSONObject().put("type", "gamepad").put("button", if (again) button + "_repeat" else button)
                     .put("mods", mods(event)).put("t", event.eventTime))
             return true
         }

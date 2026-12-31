@@ -14,6 +14,10 @@ from pathlib import Path
 
 LAYOUTS = {"south": {"a": "south", "b": "east", "x": "west", "y": "north"},      # by where the A it reports is
            "east": {"a": "east", "b": "south", "x": "north", "y": "west"}}
+#: What PhonoView.kt calls a D-pad direction that is still held: it moves the
+#: cursor again like a press, but a press it is not.
+REPEAT = "_repeat"
+HELD = {f"dpad_{d}{REPEAT}": f"dpad_{d}" for d in ("up", "down", "left", "right")}
 QUESTIONS = (
     "Press the BOTTOM one of the four buttons.",
     "Press the button with A printed on it.",
@@ -30,7 +34,7 @@ class Buttons:
 
     @property
     def layout(self) -> dict[str, str]:
-        return LAYOUTS[self.reported]
+        return LAYOUTS[self.reported] | HELD
 
     def names(self) -> dict[str, str]:
         """What is printed on the buttons that shortcuts call A (OK), B

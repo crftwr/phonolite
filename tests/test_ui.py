@@ -870,6 +870,31 @@ def test_a_rhythm_is_tapped():
     for k in ("confirm", "cancel", "west", "north", "a", "s", "d", "f"):
         app.on_event(key(k))
     assert [a[3] for a, _ in notes] == [0, 1, 2, 6] * 2 and not any(t.muted)
+    # held, one is still one hit; elsewhere the D-pad goes on moving
+    def held(app, button):
+        k, mods = b.gamepad.press(button)
+        app.on_event(Event(type=EventType.KEY, key=k, modifiers=mods, hints={"gamepad": k, "gamepad_button": button}))
+    notes.clear()
+    app.set_gamepad()
+    t.pads.lanes = t.pads.lanes + [t.pads.lanes[0]] * 2          # six pads: ← and → have one
+    for button in ("dpad_left", "dpad_left_repeat", "dpad_left_repeat", "dpad_down", "dpad_down_repeat"):
+        held(app, button)
+    assert len(notes) == 1 and t.pads.roll == 0
+    held(app, "dpad_up")
+    held(app, "dpad_up_repeat")
+    assert t.pads.roll == 1
+    t.pads.roll, t.pads.lanes = 0, t.pads.lanes[:4]
+    touch(app, *[spot(app, "hits", 0.25, 0.45)] * 5)             # nor does a resting finger repeat
+    run(t, 0.3)
+    assert len(notes) == 2
+    row = t.song_row
+    t.on_go("SONG")
+    held(app, "dpad_down")
+    held(app, "dpad_down_repeat")
+    assert t.song_row == row + 2
+    t.song_row = row
+    t.on_go("DRUMS")
+    screens(b, app)
     # a pad held rolls in time, half steps as RET
     run(t, 0.15)
     touch(app, spot(app, "rolls", 3.5 / 4, 0.5))
