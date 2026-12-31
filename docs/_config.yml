@@ -1,0 +1,10 @@
+# The product page, https://crftwr.github.io/phonolite/ (GitHub Pages, main:/docs).
+title: Phonolite
+url: https://crftwr.github.io
+baseurl: /phonolite
+repo: https://github.com/crftwr/phonolite
+version: 1.0.0        # the release the download buttons fetch
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false

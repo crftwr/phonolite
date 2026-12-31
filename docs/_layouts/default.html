@@ -1,0 +1,71 @@
+{%- comment -%}
+  index.md is English and index.ja.md Japanese, as on craftware's other sites.
+  A visitor who prefers Japanese is sent there from the English page; a
+  language picked in the header wins after that.
+{%- endcomment -%}
+{%- assign lang = "en" -%}{%- assign path_tail = page.path | slice: -6, 6 -%}
+{%- if path_tail == ".ja.md" -%}{%- assign lang = "ja" -%}{%- endif -%}
+{%- assign en_url = "/" -%}{%- assign ja_url = "/index.ja.html" -%}
+{%- capture apk -%}{{ site.repo }}/releases/download/v{{ site.version }}/Phonolite-{{ site.version }}-android.apk{%- endcapture -%}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phonolite - {{ page.tagline }}</title>
+<meta name="description" content="{{ page.description | escape }}">
+<meta property="og:title" content="Phonolite - {{ page.tagline | escape }}">
+<meta property="og:description" content="{{ page.description | escape }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ page.url | absolute_url }}">
+<meta property="og:image" content="{{ '/images/og.jpg' | absolute_url }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="{{ en_url | absolute_url }}">
+<link rel="alternate" hreflang="ja" href="{{ ja_url | absolute_url }}">
+<link rel="icon" href="{{ '/images/icon.svg' | relative_url }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ '/site.css' | relative_url }}">
+{%- if lang == "en" %}
+<script>
+(function () {
+  var lang = null;
+  try { lang = localStorage.getItem('phonolite-lang'); } catch (e) {}
+  if (!lang) {
+    var prefs = navigator.languages || [navigator.language || ''];
+    for (var i = 0; i < prefs.length; i++) {
+      var primary = String(prefs[i]).toLowerCase().split('-')[0];
+      if (primary === 'ja' || primary === 'en') { lang = primary; break; }
+    }
+  }
+  if (lang === 'ja') location.replace('{{ ja_url | relative_url }}' + location.hash);
+})();
+</script>
+{%- endif %}
+</head>
+<body>
+<header>
+<a href="https://crftwr.github.io/{% if lang == 'ja' %}index.ja.html{% endif %}">&larr; craftware</a>
+<span>{% if lang == "ja" %}<a href="{{ en_url | relative_url }}" lang="en" data-lang="en">English</a> | <strong>日本語</strong>{% else %}<strong>English</strong> | <a href="{{ ja_url | relative_url }}" lang="ja" data-lang="ja">日本語</a>{% endif %} &middot; <a href="{{ site.repo }}">GitHub</a></span>
+</header>
+<section class="hero">
+<div>
+<h1>PHONOLITE</h1>
+<p class="tagline">{{ page.tagline }}</p>
+<p>{{ page.lead }}</p>
+<p><a class="button" href="{{ apk }}">{{ page.download }}</a></p>
+<p class="small">{{ page.requires }} &middot; <a href="{{ site.repo }}/releases">{{ page.releases }}</a></p>
+</div>
+<img src="{{ '/images/hero.jpg' | relative_url }}" alt="{{ page.hero_alt }}" width="1240" height="1080">
+</section>
+<main>
+{{ content }}
+</main>
+<footer><span>&copy; craftware</span><a href="{{ site.repo }}/blob/main/LICENSE">MIT License</a></footer>
+<script>
+document.querySelectorAll('header a[data-lang]').forEach(function (a) {
+  a.addEventListener('click', function () {
+    try { localStorage.setItem('phonolite-lang', a.getAttribute('data-lang')); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
