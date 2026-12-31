@@ -1,7 +1,9 @@
-# Phonolite (prototype)
+# Phonolite
 
 A tracker-style DAW for the two screens of the Retroid Pocket Duo, built with [PuiKit](https://github.com/crftwr/puikit).
 On a computer (macOS), two windows stand in for the two screens: a 16:9 display on top and a 4:3 editor below.
+
+**[Product page and demo](https://crftwr.github.io/phonolite/)** ([日本語](https://crftwr.github.io/phonolite/index.ja.html)) · **[Download the APK](https://github.com/crftwr/phonolite/releases/latest)** (Android 10 or later)
 
 ## Getting started (macOS)
 
@@ -266,6 +268,7 @@ On a Mac, the LATENCY screen shows the figures for the actual device.
 - `phonolite/now.py`: what each track plays, as heard
 - `phonolite/app.py`: input mapping, frame pump, startup
 - `android_app/`: the Android app (Kotlin shell, build scripts)
+- `docs/`: the product page (GitHub Pages)
 - `songs/make_songs.py`: generates the sample songs
 - `tests/`: engine and UI tests
 

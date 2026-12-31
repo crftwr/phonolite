@@ -1,7 +1,7 @@
 [project]
 name = "phonolite"
-version = "0.1.0"
-description = "A two-screen tracker for the Retroid Pocket Duo, on PuiKit (prototype)"
+version = "1.0.0"
+description = "A two-screen tracker for the Retroid Pocket Duo, on PuiKit"
 requires-python = ">=3.10"
 dependencies = ["puikit>=1.65"]
 

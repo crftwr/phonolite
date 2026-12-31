@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Phonolite is a prototype two-screen tracker (LSDj/M8 style) for the Retroid Pocket Duo: a Python UI on PuiKit, and a C audio engine loaded through ctypes. It is developed on macOS, where two windows stand in for the two screens, and runs on Android (`android_app/`). See [README.md](README.md) for controls, the architecture diagram and what the Duo port still needs.
+Phonolite is a two-screen tracker (LSDj/M8 style) for the Retroid Pocket Duo: a Python UI on PuiKit, and a C audio engine loaded through ctypes. It is developed on macOS, where two windows stand in for the two screens, and runs on Android (`android_app/`). See [README.md](README.md) for controls, the architecture diagram and what the Duo port still needs.
 
 ## Commands
 
@@ -10,6 +10,7 @@ make run           # SONG=songs/01_night_drive.json, ARGS="--period 64"
 make run-null      # no sound, real-time clock
 make test          # everything; or make test-engine / make test-ui
 make engine        # rebuild the C library if its source changed
+make android-apk   # the signed APK of a release (android_app/README.md, "Release")
 make android       # the APK; then make android-emulator, make android-run (android_app/README.md)
 ```
 
@@ -37,6 +38,7 @@ make android       # the APK; then make android-emulator, make android-run (andr
 | `phonolite/visual.py` | The sound visualizer behind the top screen: what its pictures are told each frame |
 | `phonolite/scenes.py` | Its pictures: a PuiKit render graph each, all fed by the same block (`FRAME`) |
 | `android_app/` | Android: Kotlin shell (`MainActivity`, `PhonoView`), Python entry point, build scripts. Runs the same `phonolite` package |
+| `docs/` | The product page, https://crftwr.github.io/phonolite/, in English and Japanese; change both together |
 
 ## Rules that keep the timing right
 

@@ -25,12 +25,30 @@ Everything installs under `$ANDROID_DEV_ROOT` (default `~/android-dev`), the dir
 | `install_toolchain.sh` | JDK, SDK, NDK, emulator and build Python; safe to re-run. It accepts the Android SDK licenses for you |
 | `make_avd.sh` | Creates the emulator `phonolite-duo`: 1920x1080 over 1280x960. Running it again wipes the emulator's data |
 | `run_emulator.sh [args]` | Boots it. `-no-window` keeps it off the desktop, and your typing out of it |
-| `build.sh [debug\|release]` | Builds `libphono.so` with the NDK, stages the Python packages and runs Gradle. A release APK is unsigned |
+| `build.sh [debug\|release]` | Builds `libphono.so` with the NDK, stages the Python packages and runs Gradle. A release APK is signed if there is a key (below) |
+| `release_apk.sh` | Builds the signed APK a release attaches (`make android-apk`) |
 | `make_shader_bundle.py <out>` | Translates the visualizer's shaders to GLSL ES; `build.sh` runs it. Needs `brew install glslang spirv-cross` |
 | `run_app.sh [song] [wait_s]` | Installs the debug APK, starts it and prints its log. With several devices attached, set `ANDROID_SERIAL`. `AM_EXTRA="--ez single true"` tries the one-screen layout |
 | `screenshot.sh <name>` | Both screens, to `build/shots/` (`adb screencap` cannot reach the second one) |
 
 PuiKit comes from `.venv`; `PUIKIT_SRC` names another package directory.
+
+## Release
+
+1. Set the version in `pyproject.toml` and in `docs/_config.yml` (the product page's download buttons), and commit.
+2. `make test`, then `make android-apk`: `build/Phonolite-<version>-android.apk`, with PuiKit from PyPI, and `build/THIRD_PARTY_NOTICES.txt`, the licenses of what it bundles (also inside the APK).
+3. Try the APK, then tag `v<version>`, push, and attach both files: `gh release create v<version> android_app/build/Phonolite-<version>-android.apk android_app/build/THIRD_PARTY_NOTICES.txt`.
+
+The signing key is named in `android_app/keystore.properties` (gitignored), or in the file `PHONO_KEYSTORE_PROPERTIES` points at:
+
+```properties
+storeFile=/Users/you/keys/phonolite-android.jks
+storePassword=...
+keyAlias=phonolite
+keyPassword=...
+```
+
+Android installs an update only over an app signed with the same key, so keep a backup of the `.jks` and its passwords outside this machine.
 
 ## Driving it from a shell
 
@@ -48,4 +66,3 @@ adb emu screenrecord start --time-limit 10 "$PWD/rec.webm"                 # vid
 - Not tried on a Retroid Pocket Duo. Which of its screens Android calls the default display, and so gets the top view, is to be checked there.
 - Songs cannot be renamed or deleted on the device.
 - The emulator's audio latency (about 115 ms) says nothing about the device's.
-- A public release needs a signing key and the licenses of what the APK bundles; see how XeFM's `build.sh` collects them.

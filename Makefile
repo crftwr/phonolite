@@ -1,7 +1,7 @@
 # Phonolite Makefile (macOS / Linux)
 
 .PHONY: help venv clean-venv check-venv install-puikit engine run run-null test test-engine test-ui wav clean \
-	android android-emulator android-run clean-android
+	android android-apk android-emulator android-run clean-android
 
 # Python interpreter selection
 # All Python is run through the project virtual environment (.venv). There is no
@@ -50,6 +50,7 @@ help:
 	@echo "  test           - Run the engine and UI tests"
 	@echo "  wav            - Render the demo song to demo.wav (offline, no device)"
 	@echo "  android        - Build the Android APK (android_app/README.md)"
+	@echo "  android-apk    - Build the signed APK a release attaches"
 	@echo "  android-emulator - Boot the two-screen emulator"
 	@echo "  android-run    - Install the APK on it (or a device) and start it; SONG=file.json picks a sample song"
 	@echo "  clean-android  - Remove the Android build output"
@@ -166,6 +167,10 @@ wav: check-venv $(ENGINE_LIB)
 # and make_avd.sh for the emulator.
 android: check-venv
 	@bash android_app/build.sh
+
+# The signed APK of a GitHub Release, with PuiKit from PyPI.
+android-apk: check-venv
+	@bash android_app/release_apk.sh
 
 android-emulator:
 	@bash android_app/run_emulator.sh
