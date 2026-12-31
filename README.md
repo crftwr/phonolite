@@ -40,7 +40,7 @@ The song is saved whenever the app goes out of sight, and opened again on the ne
 
 ## Sample songs
 
-There are fifteen songs in `songs/`. Each one loops back to the start when it ends.
+There are twenty songs in `songs/`. Each one loops back to the start when it ends.
 
 | File | Song | Tempo | Length | Style |
 |---|---|---|---|---|
@@ -59,8 +59,13 @@ There are fifteen songs in `songs/`. Each one loops back to the start when it en
 | `13_night_stakeout.json` | Night Stakeout | 98 | 2:26 | Slow suspense. A filtered sequence, glassy bells, gated snare |
 | `14_azure_circuit.json` | Azure Circuit | 156 | 2:03 | Fast, bright funk rock. Popping bass, a brassy lead in thirds |
 | `15_palm_coast_run.json` | Palm Coast Run | 146 | 2:24 | Latin fusion for a long drive. FM keys and brass, congas, marimba |
+| `16_midnight_current.json` | Midnight Current | 128 | 2:37 | Dance rock. Octave bass, cut guitar, a sung lead with voices |
+| `17_lantern_river.json` | Lantern River | 120 | 2:32 | A folk song scale over a club beat. Taiko, shamisen, flute |
+| `18_deep_tank.json` | Deep Tank | 125 | 2:33 | Minimal techno built a layer at a time, with a slow choir |
+| `19_television_gold.json` | Television Gold | 132 | 2:32 | Disco from an old song show. Strings, cut guitar, syndrums |
+| `20_first_train_home.json` | First Train Home | 96 | 2:30 | A quiet piano song that ends on the dance floor |
 
-Songs 06 to 10 are original tunes after the many styles of the game composer Yuzo Koshiro. 11 to 13 are original too, after the 1980s synth scores of films like Beverly Hills Cop, and so are 14 and 15, after the racing games F-Zero (Big Blue) and OutRun.
+Songs 06 to 10 are original tunes after the many styles of the game composer Yuzo Koshiro. 11 to 13 are original too, after the 1980s synth scores of films like Beverly Hills Cop, and so are 14 and 15, after the racing games F-Zero (Big Blue) and OutRun. 16 to 20 are original tunes after the band Sakanaction.
 
 ```sh
 make run SONG=songs/01_night_drive.json
