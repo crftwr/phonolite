@@ -9,14 +9,14 @@ footer { margin-top: 72px; padding-top: 16px; border-top: 1px solid var(--line);
 .hero { display: grid; grid-template-columns: 5fr 6fr; gap: 24px; align-items: center; margin: 24px 0 56px; }
 .hero img { width: 100%; height: auto; }
 h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.1; margin: 0 0 16px; color: var(--amber); font-weight: 600; }
-.tagline { font-size: 1.4rem; line-height: 1.45; font-weight: 600; margin: 0 0 16px; }
+.tagline { text-wrap: balance; word-break: auto-phrase; font-size: 1.4rem; line-height: 1.45; font-weight: 600; margin: 0 0 16px; }
 .small { font-size: 14px; color: var(--muted); }
 .button { display: inline-block; padding: 12px 22px; border-radius: 6px; background: var(--amber); color: #15110a; font-weight: 600; }
 .button:hover { background: #ffc67d; text-decoration: none; }
 h2 { font-size: 1.6rem; line-height: 1.35; margin: 64px 0 16px; }
 p, ul, ol { margin: 0 0 16px; } main > p, main > ul, main > ol { max-width: 46em; }
 li + li { margin-top: .3em; }
-video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; }
+video { display: block; margin-bottom: 16px; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; }
 .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin: 24px 0; }
 figure { margin: 0; } figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
 figcaption { margin-top: 8px; font-size: 14px; line-height: 1.55; color: var(--muted); } figcaption b { color: var(--fg); }
