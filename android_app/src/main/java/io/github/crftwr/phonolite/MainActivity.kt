@@ -34,6 +34,8 @@ class Bridge(private val activity: MainActivity, private val view: PhonoView,
         val msg = JSONObject(text)
         when (msg.optString("type")) {
             "hello" -> view.onHello(msg.getString("font_dir"))
+            "background" -> view.onBackground(msg)
+            "scene_params" -> view.onSceneParams(msg)
             "close" -> activity.runOnUiThread(onClose)
             "hide" -> activity.runOnUiThread { activity.moveTaskToBack(true) }
             "resize_to" -> activity.runOnUiThread { onResize(msg.optDouble("h", 0.0)) }
@@ -63,7 +65,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        top = PhonoView(this, "top")
+        top = PhonoView(this, "top", shaders = true)
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(top, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
@@ -80,11 +82,12 @@ class MainActivity : Activity() {
         deliverTo(top, "main")
         top.beforeFirstResize = { reportScreens() }
         val song = intent.getStringExtra("song")
+        val visual = intent.getStringExtra("visual")
         val fps = here().refreshRate
         Thread({
             try {
                 main.callAttr("run", Bridge(this, top), filesDir.absolutePath,
-                    applicationInfo.nativeLibraryDir, song, fps)
+                    applicationInfo.nativeLibraryDir, song, fps, visual)
             } catch (e: Throwable) {
                 Log.e(TAG, "the Python app died", e)
             }
@@ -215,6 +218,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         presentations.forEach { it.dismiss() }
+        top.releaseScene()
         Python.getInstance().getModule("phonolite_main").callAttr("quit")
         pyInput.shutdown()
         super.onDestroy()

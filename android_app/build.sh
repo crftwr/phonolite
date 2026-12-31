@@ -44,6 +44,8 @@ PY="$STAGE/python"
 mkdir -p "$PY/phonolite_songs"
 rsync -a --exclude __pycache__ "$ROOT/phonolite/" "$PY/phonolite/"
 rsync -a --exclude __pycache__ "$PUIKIT_SRC/" "$PY/puikit/"
+# The visualizer's shader, translated to GL ES: the device has no shader tools.
+PYTHONPATH="$(dirname "$PUIKIT_SRC")" "$ROOT/.venv/bin/python" "$HERE/make_shader_bundle.py" "$PY/phonolite/shaders.zip"
 cp "$ROOT"/songs/*.json "$PY/phonolite_songs/"
 touch "$PY/phonolite_songs/__init__.py"
 echo "staged: libphono, phonolite, songs, puikit ($PUIKIT_SRC)"

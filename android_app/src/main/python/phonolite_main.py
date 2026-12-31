@@ -21,9 +21,10 @@ def quit():
         _app.backend.quit()
 
 
-def run(bridge, home, libdir, song=None, fps=60.0):
+def run(bridge, home, libdir, song=None, fps=60.0, visual=None):
     """``song``: a bundled song by file name. Without one, the song that is
-    saved whenever the app goes out of sight (the demo, the first time)."""
+    saved whenever the app goes out of sight (the demo, the first time).
+    ``visual``: a picture of the sound visualizer to start with ("tunnel")."""
     os.environ["PHONO_ENGINE_LIB"] = os.path.join(libdir, "libphono.so")
     os.environ["HOME"] = home
     os.chdir(home)
@@ -35,7 +36,8 @@ def run(bridge, home, libdir, song=None, fps=60.0):
         _app = a
 
     path = _song_path(Path(home) / "songs", song) if song else Path(home) / "song.phonolite.json"
-    app.main([str(path), "--backend", "android", "--fps", str(fps)], on_start=started)
+    args = [str(path), "--backend", "android", "--fps", str(fps)]
+    app.main(args + (["--visual", visual] if visual else []), on_start=started)
 
 
 def _song_path(folder, name):

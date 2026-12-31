@@ -12,6 +12,7 @@ puikit-ui thread (Python)              phono-draw thread          audio thread (
 - **Top screen**: `MainActivity`'s own view. It keeps the keys and the gamepad.
 - **Bottom screen**: a `Presentation` on the second display, touch only. With one screen it is docked under the top one, and the text gets small.
 - **Font**: fitted to the top screen (`App.fit_font`). The bottom view is scaled so that it holds its 24 rows (`PhonoView.heightDp`), and its columns spread over the width.
+- **Sound visualizer** (L1 + SELECT, or start with `--es visual tunnel`): PuiKit sends the render graph and, each frame, its parameters. `SceneLayer` runs it with OpenGL ES 3 on a thread of its own, into a layer under the top view, which then paints no black. `RenderGraph.kt` is XeFM's. The device cannot compile shaders, so `build.sh` puts them in the APK translated.
 - **Out of sight** (Home, Back, another app): the song is saved, playback stops and the audio device is let go. Coming back opens the device again, stopped.
 - **Songs**: `files/song.phonolite.json` in the app's storage, the demo song at first. A sample song opened with `--es song <name>` is copied to `files/songs/`, and edits are saved to the copy.
 
@@ -25,6 +26,7 @@ Everything installs under `$ANDROID_DEV_ROOT` (default `~/android-dev`), the dir
 | `make_avd.sh` | Creates the emulator `phonolite-duo`: 1920x1080 over 1280x960. Running it again wipes the emulator's data |
 | `run_emulator.sh [args]` | Boots it. `-no-window` keeps it off the desktop, and your typing out of it |
 | `build.sh [debug\|release]` | Builds `libphono.so` with the NDK, stages the Python packages and runs Gradle. A release APK is unsigned |
+| `make_shader_bundle.py <out>` | Translates the visualizer's shaders to GLSL ES; `build.sh` runs it. Needs `brew install glslang spirv-cross` |
 | `run_app.sh [song] [wait_s]` | Installs the debug APK, starts it and prints its log. With several devices attached, set `ANDROID_SERIAL`. `AM_EXTRA="--ez single true"` tries the one-screen layout |
 | `screenshot.sh <name>` | Both screens, to `build/shots/` (`adb screencap` cannot reach the second one) |
 

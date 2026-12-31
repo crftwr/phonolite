@@ -46,8 +46,8 @@ chaquopy {
     defaultConfig {
         version = "3.13"
         buildPython(System.getenv("PHONO_BUILD_PYTHON") ?: "python3.13")
-        // Opened by path: PuiKit's fonts, and the songs.
-        extractPackages("puikit", "phonolite_songs")
+        // Opened by path: PuiKit's fonts, the songs and the shaders.
+        extractPackages("puikit", "phonolite", "phonolite_songs")
     }
     sourceSets {
         getByName("main") { srcDir(layout.buildDirectory.dir("stage/python")) }

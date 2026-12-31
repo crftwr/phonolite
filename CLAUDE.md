@@ -28,6 +28,8 @@ make android       # the APK; then make android-emulator, make android-run (andr
 | `phonolite/sync.py` | `AVSync`: which audio frame is heard when a video frame is seen |
 | `phonolite/app.py` | `Tracker` (state and input actions), `App` (windows, frame pump), `main` |
 | `phonolite/ui.py` | `TopView` (display only) and `BottomView` (editor) |
+| `phonolite/visual.py` | The sound visualizer behind the top screen: what its pictures are told each frame |
+| `phonolite/scenes.py` | Its pictures: a PuiKit render graph each, all fed by the same block (`FRAME`) |
 | `android_app/` | Android: Kotlin shell (`MainActivity`, `PhonoView`), Python entry point, build scripts. Runs the same `phonolite` package |
 
 ## Rules that keep the timing right
@@ -42,6 +44,7 @@ make android       # the APK; then make android-emulator, make android-run (andr
 
 - The structs, constants, command numbers and function signatures in `phono_engine.h` are repeated by hand in `phonolite/engine.py`. A mismatch corrupts data silently, so change both together.
 - `PhonoView.kt` draws only the PuiKit ops Phonolite uses. A widget that draws others logs `op not drawn` on Android; add the op there.
+- On Android a shader comes only from the bundle `android_app/make_shader_bundle.py` makes from `scenes.SCENES`; a graph kept elsewhere must be compiled there too. Shader function names must not be Metal's (`level` is). `SceneLayer.kt` draws only when a parameter changes, so a graph's built-in `time` stays 0.
 - `songs/*.json` is generated. Edit `songs/make_songs.py` and rerun it with `.venv/bin/python` instead of editing the JSON.
 - Do not modify `engine/miniaudio.h`; it is vendored.
 

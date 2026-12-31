@@ -1,6 +1,6 @@
 """Phonolite: the app. Two PuiKit windows (the Duo's two screens), one engine.
 
-Run:  python -m phonolite [song.json] [--fps 120] [--period 128] [--null-audio]
+Run:  python -m phonolite [song.json] [--fps 120] [--period 128] [--null-audio] [--visual tunnel]
 
 Input is read as the Duo's buttons, whichever device sends it:
 
@@ -17,6 +17,7 @@ Input is read as the Duo's buttons, whichever device sends it:
     -                    a w s e d f t g y h u j k   play notes (records when REC is on)
     -                    - / =                 octave down / up
     -                    R / V                 REC / FOLLOW
+    L1 + SELECT          Shift+Tab, Ctrl/Cmd+B the sound visualizer behind the top screen
 """
 
 from __future__ import annotations
@@ -35,6 +36,8 @@ from puikit.layout import Item, VSplit
 from .engine import CHAINS, EMPTY, FX_ORDER, INSTS, NOTE_NONE, NOTE_OFF, PHRASES, SONG_ROWS, STEPS, TRACKS, Engine
 from .model import Instrument, Song, Step, demo_song, inst_fields
 from .sync import AVSync
+from . import visual
+from .scenes import SCENES, scene
 from .ui import SCREENS, BottomView, TopView, chain_columns, column_at, phrase_columns, song_columns
 
 TOP_SIZE = (96, 27)        # base units: 16:9 at the Duo's cell pitch
@@ -63,6 +66,8 @@ def logical(event: Event) -> tuple[str, object] | None:
         return "nav", (0, -1 if k == "pageup" else 1)
     if ("cmd" in mods or "ctrl" in mods) and k in ("s", "q"):
         return ("save" if k == "s" else "quit"), None
+    if ("cmd" in mods or "ctrl" in mods) and k == "b":
+        return "visual", None
     if event.means("enter") and k not in ("space",):
         return "a", None
     if k in ("cancel", "backspace", "delete") or event.means("escape"):
@@ -74,7 +79,7 @@ def logical(event: Event) -> tuple[str, object] | None:
     if k in ("start", "space"):
         return "play", None
     if k in ("select", "tab"):
-        return "select", None
+        return ("visual" if "l1" in mods or "shift" in mods else "select"), None
     if k in ("l1", "r1"):
         return "track", -1 if k == "l1" else 1
     if not mods and k in PIANO:
@@ -115,6 +120,7 @@ class Tracker:
         # modes
         self.recording = False
         self.follow = False
+        self.visual: str | None = None      # the visualizer's picture (scenes.SCENES) behind the top screen
         self.live_mode = "ASAP"
         self.fixed_ms = 20.0
         self.calib = False
@@ -229,6 +235,12 @@ class Tracker:
 
     def on_rec(self, _):
         self.recording = not self.recording
+
+    def on_visual(self, _):
+        """The next picture; after the last, none."""
+        order = [None, *SCENES]
+        self.visual = order[(order.index(self.visual) + 1) % len(order)]
+        self.say(f"VISUAL {self.visual or 'OFF'}", 1.2)
 
     def on_follow(self, _):
         self.follow = not self.follow
@@ -561,9 +573,11 @@ class App:
         self.handheld = handheld
         self.font_size = font_size
         self.suspended = False
+        self.visualizer: visual.Visualizer | None = None
+        self.shown: str | None = None      # the picture set as the background
         self.top = Panel(backend)
         self.top.tap_targets = False          # looked at, not touched
-        self.top.set_layout(VSplit(Item(TopView(tracker))))
+        self.top.set_layout(VSplit(Item(TopView(tracker), hints={"reveal_mode": "transparent"})))
         self.bottom_window = None
         if handheld:
             self.fit_font()        # before the bottom window, which is sized by it
@@ -655,6 +669,21 @@ class App:
         if bottom:
             self.bottom.render()
 
+    def visualize(self) -> None:
+        """Set the visualizer as the top screen's background or take it away,
+        as the tracker says, and tell it what is heard now."""
+        if self.t.visual != self.shown:
+            self.shown = self.t.visual
+            old, self.visualizer = self.visualizer, visual.Visualizer(self.t) if self.shown else None
+            if old and self.visualizer:
+                self.visualizer.take_over(old)
+            self.backend.set_background(scene(self.shown) if self.shown else None)
+            self.t.dirty = True
+        if self.visualizer:
+            values = self.visualizer.params()
+            if values:
+                self.backend.set_scene_params("background", **values)
+
     def frame(self) -> None:
         if self.suspended:
             if not self.backend.main_window.is_visible():
@@ -662,7 +691,9 @@ class App:
                 return
             self.resume()
         t0 = time.perf_counter()
-        self.render(*self.t.frame())
+        redraw = self.t.frame()
+        self.visualize()
+        self.render(*redraw)
         took = time.perf_counter() - t0
         self.frame_times.append(took)
         # From this frame's start, so drawing does not add to the period; never
@@ -687,6 +718,8 @@ def main(argv=None, on_start=None) -> None:
     ap.add_argument("--fps", type=float, default=120.0, help="frame pump rate")
     ap.add_argument("--period", type=int, default=128, help="audio frames per callback")
     ap.add_argument("--periods", type=int, default=2)
+    ap.add_argument("--visual", choices=list(SCENES), type=str.upper,
+                    help="the sound visualizer's picture behind the top screen (L1 + SELECT goes through them)")
     ap.add_argument("--null-audio", action="store_true", help="a silent real-time clock")
     args = ap.parse_args(argv)
     handheld = args.backend == "android"
@@ -703,6 +736,7 @@ def main(argv=None, on_start=None) -> None:
     backend = create_backend(args.backend, **kwargs)
     with backend:
         tracker = Tracker(engine, song, path=path)
+        tracker.visual = args.visual
         if path:
             tracker.screen = "SONG"      # a song file opens on its arrangement
         app = App(backend, tracker, fps=args.fps, handheld=handheld, font_size=args.font_size)

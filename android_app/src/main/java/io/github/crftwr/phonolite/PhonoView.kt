@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Picture
+import android.graphics.PixelFormat
+import android.graphics.PorterDuff
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -41,7 +43,9 @@ import java.util.concurrent.atomic.AtomicReference
  * one a display refresh; a frame replaced before it was drawn is never parsed.
  * That thread alone touches the drawing state.
  */
-class PhonoView(context: Context, private val windowName: String) : SurfaceView(context) {
+class PhonoView(context: Context, private val windowName: String,
+                /** Whether a shader scene can go under this view (SceneLayer). */
+                shaders: Boolean = false) : SurfaceView(context) {
 
     /** Sends one input message to Python (set by the activity). */
     var deliver: ((String) -> Unit)? = null
@@ -59,16 +63,25 @@ class PhonoView(context: Context, private val windowName: String) : SurfaceView(
         heightDp?.takeIf { height > 0 }?.let { (height / it).toFloat() } ?: resources.displayMetrics.density
     @Volatile private var fontDir: String? = null
 
+    private val scene = if (shaders) SceneLayer(resources.displayMetrics.density) else null
+    /** A scene shows wherever the frame paints nothing. */
+    @Volatile private var overScene = false
+
     init {
+        if (shaders) holder.setFormat(PixelFormat.TRANSLUCENT)
         isFocusable = true
         isFocusableInTouchMode = true
         defaultFocusHighlightEnabled = false     // Android's grey veil over a focused view
         holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(h: SurfaceHolder) = redraw()
-            override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hh: Int) = redraw()
+            override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hh: Int) {
+                scene?.host(surfaceControl, w, hh)
+                redraw()
+            }
             override fun surfaceDestroyed(h: SurfaceHolder) {
                 // Not before the draw thread has let go of the surface.
                 synchronized(surfaceLock) { surfaceReady = false }
+                scene?.host(null, 0, 0)
             }
         })
     }
@@ -85,6 +98,19 @@ class PhonoView(context: Context, private val windowName: String) : SurfaceView(
 
     fun onFrame(text: String) { pendingFrame.set(text); queueDraw() }
 
+    /** A shader scene under this view, or none. */
+    fun onBackground(msg: JSONObject) {
+        val s = scene ?: return
+        overScene = msg.optString("kind") == "rgraph"
+        s.set(msg)
+        redrawWanted.set(true)
+        queueDraw()
+    }
+
+    fun onSceneParams(msg: JSONObject) { scene?.setParams(msg) }
+
+    fun releaseScene() { scene?.release() }
+
     private fun redraw() {
         synchronized(surfaceLock) { surfaceReady = true }
         redrawWanted.set(true)
@@ -94,7 +120,9 @@ class PhonoView(context: Context, private val windowName: String) : SurfaceView(
     private fun sendResize() {
         if (width <= 0 || height <= 0 || fontDir == null) return
         send(JSONObject().put("type", "resize")
-            .put("w", width / density.toDouble()).put("h", height / density.toDouble()))
+            .put("w", width / density.toDouble()).put("h", height / density.toDouble())
+            // Turns on PuiKit's scene_graph: this view runs render graphs.
+            .apply { if (scene != null) put("features", JSONArray().put("rgraph")) })
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -188,7 +216,7 @@ class PhonoView(context: Context, private val windowName: String) : SurfaceView(
     }
 
     private fun drawFrame(c: Canvas, f: JSONObject) {
-        c.drawColor(Color.BLACK)
+        if (overScene) c.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR) else c.drawColor(Color.BLACK)
         val list = f.optJSONArray("list") ?: return
         val own = HashMap<Int, JSONArray>()
         f.optJSONArray("tdefs")?.let { t ->

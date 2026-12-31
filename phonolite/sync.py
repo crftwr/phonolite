@@ -62,6 +62,7 @@ class AVSync:
         self.clock = engine.clock()
         self.pending: deque = deque()            # steps not heard yet
         self.pos = [TrackPos() for _ in range(TRACKS)]
+        self.heard: list = []                    # the steps the last update() moved to
         self.latency = LatencyStats()
         self.jitter = LatencyStats()             # |fixed-mode target - actual|
         self._sent: dict[int, int] = {}          # note id -> frame it was booked on
@@ -103,13 +104,13 @@ class AVSync:
         self.pending.extend(e.poll_steps())
         now = e.now_ns() if now_ns is None else now_ns
         upto = self.frame_at(self.display_ns(now))
-        changed = False
+        self.heard = []
         while self.pending and self.pending[0].frame <= upto:
             s = self.pending.popleft()
             p = self.pos[s.track]
             p.song_row, p.chain, p.chain_step = s.song_row, s.chain, s.chain_step
             p.phrase, p.phrase_step, p.frame = s.phrase, s.phrase_step, s.frame
-            changed = True
+            self.heard.append(s)
         for lat in e.poll_latency():
             if lat.id in self.ignore:
                 self.ignore.discard(lat.id)
@@ -119,7 +120,7 @@ class AVSync:
             target = self._sent.pop(lat.id, None)
             if target is not None:
                 self.jitter.add(abs(lat.frame - target) / self.sr * 1000.0)
-        return changed
+        return bool(self.heard)
 
     def stopped(self) -> None:
         self.pending.clear()

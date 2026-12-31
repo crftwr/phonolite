@@ -30,6 +30,11 @@ PLAYBG = (18, 40, 26)
 CURBG = (70, 50, 14)
 BEATBG = (9, 11, 15)
 
+# With the visualizer behind the top screen its fills let it through, and a
+# veil keeps the text readable over it.
+VEIL = (0, 0, 0, 125)
+GLASS = {PANEL: (13, 16, 21, 170), PLAYBG: (46, 130, 74, 120), BEATBG: (255, 255, 255, 14)}
+
 GRID = Font(monospace=True)     # a GUI backend draws text that names no font proportionally
 
 SCREENS = ("SONG", "CHAIN", "PHRASE", "INST", "LAT")
@@ -116,9 +121,13 @@ class TopView(Widget):
 
     def draw(self, ctx) -> None:
         a, p = self.app, Painter(ctx)
-        p.rect(0, 0, p.w, p.h, BG)
+        glass = ctx.wallpaper           # something shows from behind: the visualizer
+        if glass:
+            p.rect(0, 1, 53, p.h - 1, VEIL)
+        else:
+            p.rect(0, 0, p.w, p.h, BG)
         # header
-        p.bar(0)
+        p.bar(0, GLASS[PANEL] if glass else PANEL)
         x = 1
         for name in SCREENS[:4]:
             cur = name == a.screen
@@ -137,10 +146,10 @@ class TopView(Widget):
             p.text(x, 0, t, c)
             x += len(t) + 2
 
-        self._song_matrix(p, a, 0, 2, rows=int(p.h) - 3)
-        self._side(p, a, 54)
+        self._song_matrix(p, a, 0, 2, int(p.h) - 3, glass)
+        self._side(p, a, 54, glass)
 
-    def _song_matrix(self, p, a, x0, y0, rows):
+    def _song_matrix(self, p, a, x0, y0, rows, glass):
         """The song, a row at a time as blocks PuiKit keeps: this screen is
         redrawn every frame for the scope, and a row is built again only when
         its key changes. All a row's drawing depends on must be in its key."""
@@ -155,8 +164,8 @@ class TopView(Widget):
             cells = tuple(a.song.song[r])
             heard = tuple(t for t, row in enumerate(heard_rows) if row == r)
             cursor = a.track if a.screen == "SONG" and r == a.song_row else None
-            p.ctx.draw_block((r, cells, heard, muted, cursor), x0, y0 + 1 + i, (53, 1),
-                             lambda b: self._song_row(Painter(b), r, cells, heard, muted, cursor))
+            p.ctx.draw_block((r, cells, heard, muted, cursor, glass), x0, y0 + 1 + i, (53, 1),
+                             lambda b: self._song_row(Painter(b), r, cells, heard, muted, cursor, glass))
 
     @staticmethod
     def _song_head(p, names, muted, track):
@@ -166,11 +175,10 @@ class TopView(Widget):
             p.text(5 + t * 6, 0, names[t][:5] + ("·" if muted[t] else ""), col, bold=t == track)
 
     @staticmethod
-    def _song_row(p, r, cells, heard, muted, cursor):
-        if heard:
-            p.rect(0, 0, 53, 1, PLAYBG)
-        elif r % 4 == 0:
-            p.rect(0, 0, 53, 1, BEATBG)
+    def _song_row(p, r, cells, heard, muted, cursor, glass):
+        band = PLAYBG if heard else (BEATBG if r % 4 == 0 else None)
+        if band:
+            p.rect(0, 0, 53, 1, GLASS[band] if glass else band)
         p.text(1, 0, _hex(r), GREEN if heard else DIM)
         for t, v in enumerate(cells):
             cx = 5 + t * 6
@@ -180,13 +188,16 @@ class TopView(Widget):
                 fg = FAINT if v is None or (muted[t] and t not in heard) else (GREEN if t in heard else TEXT)
                 p.text(cx, 0, hex2(v), fg, bold=t in heard)
 
-    def _side(self, p, a, x0):
+    def _side(self, p, a, x0, glass):
         w = p.w - x0 - 1
+        if glass:
+            p.rect(x0 - 1, 1, p.w - x0 + 1, p.h - 1, (0, 0, 0, 95))      # lighter: less to read here
         p.rect(x0 - 1, 1, 0.12, p.h - 1, LINE)
         # scope: the master output, as heard now
         p.text(x0, 2, "SCOPE", DIM)
         sh, sy = 7.0, 3.0
-        p.rect(x0, sy, w, sh, (6, 8, 11))
+        if not glass:
+            p.rect(x0, sy, w, sh, (6, 8, 11))
         p.rect(x0, sy + sh / 2, w, 0.06, LINE)
         cols = int(w * 4)
         samples = a.scope_samples(cols * 8)
@@ -198,7 +209,7 @@ class TopView(Widget):
         for t in range(TRACKS + 2):
             v = min(1.0, (lv[t] if t < len(lv) else 0) * 1.6)
             x = x0 + t * 4 + (1 if t >= TRACKS else 0)
-            p.rect(x, 12, 2.5, mh, (17, 20, 26))
+            p.rect(x, 12, 2.5, mh, GLASS[BEATBG] if glass else (17, 20, 26))
             c = RED if v > 0.95 else (AMBER if t == a.track else (TEXT if t >= TRACKS else CYAN))
             if a.muted[t] if t < TRACKS else False:
                 c = FAINT

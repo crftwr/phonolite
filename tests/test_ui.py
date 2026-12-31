@@ -4,16 +4,19 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from puikit import Scene  # noqa: E402
 from puikit.backends.memory_backend import MemoryBackend  # noqa: E402
 from puikit.event import Event, EventType  # noqa: E402
 from puikit.layout import Item, VSplit  # noqa: E402
 
+from phonolite import scenes, visual  # noqa: E402
 from phonolite.app import BOTTOM_SIZE, TOP_SIZE, App, Tracker  # noqa: E402
 from phonolite.engine import Engine  # noqa: E402
-from phonolite.model import Song, demo_song, note_name  # noqa: E402
+from phonolite.model import Song, Step, demo_song, note_name  # noqa: E402
 from phonolite.ui import TopView, chain_columns, phrase_columns, scope_line, song_columns  # noqa: E402
 
 
@@ -234,6 +237,67 @@ def test_the_kept_song_rows_show_every_change():
     t.sync.clock.playing = 1
     step("playing", lambda: [setattr(q, "song_row", 5) for q in pos])
     step("one track ahead", lambda: setattr(pos[2], "song_row", 6))
+    e.close()
+
+
+def test_the_visualizer_is_told_what_is_heard():
+    e, b, app = setup()
+    t = app.t
+    sent = []
+    b.set_background = lambda scene: sent.append(scene)
+    b.set_scene_params = lambda layer, **values: sent.append(values)
+    t.screen, t.song_row = "SONG", 0
+    app.frame()
+    assert sent == []                                   # off until asked for
+    app.on_event(key("b", "ctrl"))
+    app.frame()
+    assert isinstance(sent[0], Scene) and set(sent[1]) == {*scenes.WALLS, "drums", "slot", "sparks"}
+    app.frame()
+    assert len(sent) == 2                               # all still: nothing to say, the scene can rest
+
+    # a kick on track 1 alone: its hit is when the step is heard
+    kick = next(i for i, inst in enumerate(t.song.insts) if inst.type == visual.KICK)
+    v = app.visualizer
+    step = SimpleNamespace(track=0, phrase=9, phrase_step=0, frame=e.clock().frame)
+    t.song.set_step(9, 0, Step(60, 0x7F, kick))
+    now = e.now_ns()
+    t.sync.heard = [step]
+    due = t.sync.heard_ns(step.frame)
+    shown = due + 50e6                                  # looked at 50 ms after it is heard
+    values = v.params(shown - (t.sync.display_ns(now) - now))
+    assert abs(values["drums"][0] - 0.05) < 1e-3 and values["drums"][1] == scenes.LONG_AGO
+    t.muted[0] = True
+    v.params()
+    t.sync.heard = [step]
+    before = list(v.hit[visual.KICK])
+    v.params()
+    assert v.hit[visual.KICK] == before                 # a muted track moves nothing
+    t.muted[0], t.sync.heard = False, []
+
+    # playing moves it, and once stopped it comes to rest
+    app.on_event(key("space"))
+    for _ in range(30):
+        time.sleep(1 / 60)
+        app.frame()
+    assert v.slot > scenes.SLOTS and max(v.level) > 0
+    assert max(map(max, v.wall)) >= max(v.level) - 1e-3    # the wall keeps what was heard
+    app.on_event(key("space"))
+    end = time.time() + 12
+    while time.time() < end:
+        t.frame()
+        n = v.params()
+        if not n:
+            break
+        time.sleep(0.02)
+    assert not n, n
+    for name in list(scenes.SCENES)[1:]:                # the other pictures go on from there
+        app.on_event(key("b", "ctrl"))
+        sent.clear()
+        app.visualize()
+        assert sent[0].label.endswith(name) and sent[1]["slot"] == v.slot, sent
+    app.on_event(key("b", "ctrl"))
+    app.visualize()
+    assert app.visualizer is None and sent[-1] is None
     e.close()
 
 
