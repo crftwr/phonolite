@@ -18,7 +18,7 @@ from phonolite.app import BOTTOM_SIZE, TOP_SIZE, App, Tracker  # noqa: E402
 from phonolite.engine import Engine  # noqa: E402
 from phonolite.library import Library  # noqa: E402
 from phonolite.model import Song, Step, demo_song, note_name  # noqa: E402
-from phonolite.ui import TopView, chain_columns, phrase_columns, scope_line, song_columns  # noqa: E402
+from phonolite.ui import DIM, GLASS, ROWS_Y, TEXT, WINDOW, TopView, chain_columns, hint_keys, phrase_columns, scope_line, song_columns  # noqa: E402
 
 
 def key(k, *mods, char=None):
@@ -178,6 +178,15 @@ def test_a_tap_finds_the_cell_drawn_there():
         for track, x in enumerate(song_columns(w)):
             t.tap(x + 1, 5, w, 21)
             assert (t.song_row, t.track) == (5, track)
+    # through the view: a tap anywhere in a row's height, on the last row too
+    t.song_row = t._song_top = 0
+    app.render(True, True)
+    rows = app.bottom_view._song_rows
+    for row in (0, 7, rows - 1):
+        for part in (0.05, 0.95):
+            app.bottom_view.handle_event(Event(type=EventType.MOUSE_CLICK, x=20.0, y=ROWS_Y + row + part))
+            assert t.song_row == row
+    assert ROWS_Y + rows <= BOTTOM_SIZE[1] - 1        # and it is above the hint bar
     e.close()
 
 
@@ -396,7 +405,8 @@ def test_the_hints_follow_the_held_trigger_and_fit():
         b.gamepad.press(trigger)
         app.frame()
         assert word in t.hint()
-        assert screens(b, app)[1][-1].rstrip().endswith(t.hint()[-6:])
+        line = screens(b, app)[1][-1]             # every one of them, in the one line
+        assert all(does in line for _, does in hint_keys(t.hint())), line
         b.gamepad.release(trigger)
         app.frame()
         assert word not in t.hint()
@@ -461,6 +471,18 @@ def test_songs_are_opened_made_and_copied():
         pad(app, "b")
         assert t.screen == "SONG"
     e.close()
+
+
+def test_glass_keeps_text_readable():
+    """Over the brightest picture there can be, a window's text still has the
+    contrast WCAG asks for: 4.5 for what is read, 3 for labels."""
+    def light(c):
+        s = [v / 255 / 12.92 if v / 255 <= 0.03928 else ((v / 255 + 0.055) / 1.055) ** 2.4 for v in c]
+        return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2]
+    *rgb, alpha = GLASS[WINDOW]
+    behind = light([v * alpha / 255 + 255 * (1 - alpha / 255) for v in rgb])
+    for color, least in ((TEXT, 4.5), (DIM, 3.0)):
+        assert (light(color) + 0.05) / (behind + 0.05) >= least, color
 
 
 def test_every_screen_draws():
