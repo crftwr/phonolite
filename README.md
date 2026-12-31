@@ -124,9 +124,9 @@ INST is always a pad: large sliders, and the instrument sounds when the finger l
 
 | Screen | What it does |
 |---|---|
-| KEYS | Two octaves of keys. Choose the track above; its instrument comes with it. Lower on a key is louder, and a note lasts as long as the finger is down |
+| KEYS | Two octaves of keys. Choose the track above; its instrument comes with it. Lower on a key is louder, and a note lasts as long as the finger is down. While the song plays, the keys the track plays light up green, and numbers mark the notes of the other tracks. The line above the keys is the track's bar |
 | DRUMS | Pads to tap, one for each drum the song uses (a new song gets a kick, a snare and hats). Lower on a pad is louder. Along its bottom each pad shows what it plays in the bar |
-| FX | Five effects on an XY pad: REPEAT, FILTER, CRUSH, GATE and ECHO. They sound while the finger is down; with HOLD they stay, and several can be on together. On the right, choose which tracks go through them |
+| FX | Five effects on an XY pad: REPEAT, FILTER, CRUSH, GATE and ECHO. They sound while the finger is down; with HOLD they stay, and several can be on together. On the right, choose which tracks go through them; each shows its level and its bar. Behind the pad is the sound as it comes out |
 | MIX | Volume, mute and solo for each track |
 
 - REPEAT, GATE and ECHO keep to the tempo. REPEAT starts on a step.

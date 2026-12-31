@@ -1260,7 +1260,7 @@ class Tracker:
             self.message = ""
             self.dirty = True
         live = bool(self.sync.clock.playing) or self.calib or max(self.levels()) > 0.002
-        bottom = self.dirty or moved or (live and self.screen == "MIX")        # its meters
+        bottom = self.dirty or moved or (live and self.screen in ("KEYS", "FX", "MIX"))    # their meters
         self.dirty = False
         return live or bottom, bottom
 

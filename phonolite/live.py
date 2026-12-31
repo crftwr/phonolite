@@ -12,9 +12,11 @@ import math
 from collections import Counter
 from copy import deepcopy
 
+from puikit import Style
+
 from .engine import INST_TYPES, LIVE_FX, NOTE_NONE, NOTE_OFF, STEPS, TRACKS
 from .model import Step
-from .ui import AMBER, BG, CAP, CYAN, DIM, EDGE, FAINT, GREEN, PURPLE, RED, TEXT, WELL
+from .ui import AMBER, BG, CAP, CYAN, DIM, EDGE, FAINT, GREEN, PURPLE, RED, TEXT, WELL, scope_line
 
 DRUM_TYPES = tuple(INST_TYPES.index(n) for n in ("KICK", "SNARE", "HAT"))
 DRUM_NOTES = {DRUM_TYPES[0]: 36, DRUM_TYPES[1]: 50, DRUM_TYPES[2]: 90}     # where nothing tells
@@ -23,6 +25,8 @@ LOUD = (0x7F, 0x60, 0x38)           # a cell's upper, middle and lower third
 ROLLS = (("OFF", 0.0), ("1/8", 2.0), ("1/16", 1.0), ("1/32", 0.5))      # a pad held repeats; in steps
 AHEAD, FLASH_NS = 0.06, 120e6       # how far a roll is booked, in seconds; how long a struck pad is lit
 PAD_KEYS = (("A", "A"), ("B", "S"), ("X", "D"), ("Y", "F"), ("←", "G"), ("→", "H"))     # gamepad, keyboard
+SOUNDS = (38, 72, 94)               # behind what makes a sound now
+QUIET = 0.004                       # a track softer than this is not heard
 VOLUME = 0.8                        # every fader, until it is moved
 
 #: What the pad's two ways do for each effect, and the lengths it steps
@@ -183,6 +187,7 @@ class LivePads:
         self.roll = 0                       # which of ROLLS
         self._rolling: list | None = None   # a pad held: [lane, velocity, the next hit's frame]
         self._struck: dict[int, int] = {}   # lane -> when it was last played by hand
+        self.loud = [0.0] * TRACKS          # each track's level, falling slowly enough to be seen
         self._heard_notes: list[tuple] = [] # played with REC on, written once their step is past
 
     def live_zones(self, x, top, wide, end) -> dict:
@@ -190,7 +195,8 @@ class LivePads:
         side = 17.0
         names = 9.5
         return {
-            "keys": {"tracks": (x, top, wide, 2.2), "tune": (x, y, wide, 1.9), "keys": (x, y + 2.2, wide, end - y - 2.2)},
+            "keys": {"tracks": (x, top, wide, 2.2), "tune": (x, y, wide, 1.9),
+                     "part": (x, y + 2.1, wide, 0.9), "keys": (x, y + 3.2, wide, end - y - 3.2)},
             "drums": {"rolls": (x, top, wide, 1.7), "hits": (x, top + 2.0, wide, end - top - 2.0)},
             "steps": {"bars_": (x, top, wide, 1.7), "names": (x, top + 2.0, names, end - top - 2.0),
                       "cells": (x + names + 0.3, top + 2.0, wide - names - 0.3, end - top - 2.0)},
@@ -203,15 +209,17 @@ class LivePads:
     # --- the rhythm machine -------------------------------------------------------
 
     def place(self, track: int) -> tuple[int, int]:
-        """The song row and the bar (chain step) shown for a track."""
+        """The song row and the bar (chain step) shown for a track. Only DRUMS
+        can stay on a bar of its own."""
         t = self.t
-        if self.bar is None and t.sync.clock.playing == 1:
+        bar = self.bar if t.screen == "DRUMS" else None
+        if bar is None and t.sync.clock.playing == 1:
             pos = t.sync.pos[track]
             if pos.phrase < 0:              # it rests: where the others are
                 pos = next((p for p in t.sync.pos if p.phrase >= 0), pos)
             if pos.phrase >= 0:
                 return pos.song_row, pos.chain_step
-        return t.song_row, self.bar or 0
+        return t.song_row, bar or 0
 
     def shown_phrase(self, track: int) -> int | None:
         """The phrase there, as it is; None when the track has nothing."""
@@ -219,6 +227,19 @@ class LivePads:
         row, bar = self.place(track)
         n = chain_length(s, s.song[row][track])
         return s.chains[s.song[row][track]][bar % n][0] if n else None
+
+    def heard_step(self, track: int) -> int | None:
+        """The step of shown_phrase that is heard now."""
+        t = self.t
+        phrase, pos = self.shown_phrase(track), t.sync.pos[track]
+        return pos.phrase_step if t.sync.clock.playing and phrase is not None and pos.phrase == phrase else None
+
+    def sounding(self, track: int) -> set[int]:
+        """The notes the song sounds on a track now, those of CHD and ARP too."""
+        now = self.t.now.tracks[track]
+        if now.note is None or self.loud[track] < QUIET:
+            return set()
+        return {now.note + up for f in "HA" for up in (0, now.held.get(f, 0) >> 4, now.held.get(f, 0) & 15)}
 
     def _write(self, track: int, step: int, new: Step) -> None:
         self.write_at(track, *self.place(track), step, new)
@@ -265,6 +286,10 @@ class LivePads:
         """Once a frame: the roll goes on, and what was played is written."""
         t = self.t
         clk, now = t.sync.clock, t.engine.now_ns()
+        was, levels = self.loud, t.levels()
+        self.loud = [max(new, old * 0.88 if old > QUIET / 2 else 0.0) for new, old in zip(levels, was)]
+        if self.loud != was and t.screen in ("KEYS", "FX"):
+            t.dirty = True
         if self._rolling:
             lane, vel, at = self._rolling
             track, inst, note = self.lanes[lane]
@@ -457,21 +482,38 @@ class LivePads:
         cw, rh = w / cols, h / rows
         for i, (track, inst, _) in enumerate(self.lanes):
             x0, y0 = x + i % cols * cw, y + i // cols * rh
-            pos, phrase = t.sync.pos[track], self.shown_phrase(track)
-            heard = pos.phrase_step if t.sync.clock.playing and phrase is not None and pos.phrase == phrase else None
+            heard = self.heard_step(track)
             struck = i in self._struck
             sounds = heard is not None and self.cell(i, heard) is not None and not t.muted[track]
-            fill = AMBER if struck else (38, 72, 94) if sounds else CAP
+            fill = AMBER if struck else SOUNDS if sounds else CAP
             p.pill(x0 + 0.2, y0 + 0.12, cw - 0.4, rh - 0.24, fill, 12.0, AMBER if i == self.lane else EDGE)
             name, fg = t.song.insts[inst].name, BG if struck else FAINT if t.muted[track] else TEXT
             p.label(x0 + (cw - p.label_width(name, bold=True)) / 2, y0 + rh / 2 - 1.3, name, fg, bold=True)
             sub = (t.shell.printed(PAD_KEYS[i][0]) if t.input_source == "pad" else PAD_KEYS[i][1]) + ("  MUTED" if t.muted[track] else "")
             p.label(x0 + (cw - p.label_width(sub)) / 2, y0 + rh / 2 - 0.3, sub, BG if struck else DIM)
-            each = (cw - 2.0) / STEPS
-            for s in range(STEPS):
-                on = self.cell(i, s) is not None
-                color = GREEN if s == heard else AMBER if on and not struck else BG if on else DIM if s % 4 == 0 else WELL
-                p.pill(x0 + 1.0 + s * each + 0.08, y0 + rh - (1.3 if on else 1.0), each - 0.16, 0.8 if on else 0.3, color, 2.0)
+            self._strip(p, x0 + 1.0, y0 + rh - 1.3, cw - 2.0, [self.cell(i, s) is not None for s in range(STEPS)], heard,
+                        BG if struck else AMBER)
+
+    def _strip(self, p, x, y, w, hits, heard, color) -> None:
+        """A bar in one line: its steps, those with a note tall."""
+        each = w / STEPS
+        gap = min(0.08, each * 0.12)
+        for s, on in enumerate(hits):
+            c = GREEN if s == heard else color if on else DIM if s % 4 == 0 else WELL
+            p.pill(x + s * each + gap, y if on else y + 0.3, each - 2 * gap, 0.8 if on else 0.3, c, 2.0)
+
+    def _track_strip(self, p, track, x, y, w, color) -> None:
+        """What a track plays in the bar that is heard."""
+        phrase = self.shown_phrase(track)
+        steps = self.t.song.phrases[phrase] if phrase is not None else [Step()] * STEPS
+        self._strip(p, x, y, w, [st.note not in (NOTE_NONE, NOTE_OFF) for st in steps], self.heard_step(track), color)
+
+    def _touch_part(self, pad, u, v, t_in, first):
+        """Only looked at."""
+
+    def _draw_part(self, p, pad, x, y, w, h):
+        t = self.t
+        self._track_strip(p, t.track, x, y, w, FAINT if t.muted[t.track] else AMBER)
 
     def _draw_names(self, p, pad, x, y, w, h):
         if not self.lanes:
@@ -491,9 +533,7 @@ class LivePads:
         t, n = self.t, len(self.lanes)
         cw, rh = w / STEPS, h / n
         for i, (track, inst, _) in enumerate(self.lanes):
-            phrase, y0 = self.shown_phrase(track), y + i * rh
-            pos = t.sync.pos[track]
-            heard = pos.phrase_step if t.sync.clock.playing and phrase is not None and pos.phrase == phrase else None
+            phrase, heard, y0 = self.shown_phrase(track), self.heard_step(track), y + i * rh
             for s in range(STEPS):
                 x0 = x + s * cw
                 back = (24, 58, 38) if s == heard else CAP if s % 4 == 0 else (28, 32, 41)
@@ -540,6 +580,10 @@ class LivePads:
                 p.rect(ix + iw * k, iy, 0.05, ih, EDGE if k != 0.5 else FAINT)
         for k in (0.25, 0.5, 0.75):
             p.rect(ix, iy + ih * k, iw, 0.03, EDGE)
+        # what is heard, the effects on it
+        samples = self.t.scope_samples(1024)
+        if max(map(abs, samples)) > QUIET / 2:
+            p.ctx.draw_polyline(ix, iy, scope_line(samples, 128, iw, ih), Style(fg=SOUNDS), width=1.5)
         cx, cy, color = ix + iw * fx, iy + ih * (1 - fy), AMBER if on else CYAN
         p.rect(cx - 0.03, iy, 0.06, ih, color)
         p.rect(ix, cy - 0.02, iw, 0.04, color)
@@ -552,8 +596,13 @@ class LivePads:
         p.label(x + 0.2, y - 1.15, "ON THESE TRACKS", DIM)
         cw, rh = w / 2, h / 4
         for i, on in enumerate(t.live.through):
-            self._button(p, x + i % 2 * cw, y + i // 2 * rh, cw, rh, f"{i + 1} {t.song.track_names[i]}",
-                         fg=PURPLE if on else FAINT, fill=CAP if on else WELL)
+            x0, y0, fill = x + i % 2 * cw, y + i // 2 * rh, CAP if on else WELL
+            self._button(p, x0, y0, cw, rh, "", fill=fill)
+            tall = (rh - 0.12) * min(1.0, self.loud[i] * 1.6)
+            if self.loud[i] > QUIET:
+                p.pill(x0 + 0.12, y0 + rh - 0.06 - tall, cw - 0.24, tall, SOUNDS, 6.0)
+            self._button(p, x0, y0, cw, rh - 1.0, f"{i + 1} {t.song.track_names[i]}", fg=PURPLE if on else FAINT, fill=None)
+            self._track_strip(p, i, x0 + 0.7, y0 + rh - 1.4, cw - 1.4, FAINT if t.muted[i] else PURPLE if on else DIM)
 
     def _draw_faders(self, p, pad, x, y, w, h):
         t, cw, levels = self.t, w / TRACKS, self.t.levels()
@@ -563,7 +612,7 @@ class LivePads:
             p.pill(x0, y, wide, h, WELL, 7.0, AMBER if i == t.track else EDGE)
             loud = min(1.0, levels[i] * 1.6)
             if loud > 0.01:
-                p.pill(x0 + 0.25, iy + ih * (1 - loud), wide - 0.5, ih * loud, (38, 72, 94), 4.0)
+                p.pill(x0 + 0.25, iy + ih * (1 - loud), wide - 0.5, ih * loud, SOUNDS, 4.0)
             ky = iy + ih * (1 - v)
             p.pill(x0 - 0.5, ky - 0.6, wide + 1.0, 1.2, FAINT if t.muted[i] else AMBER if i == t.track else TEXT, 5.0)
             text = f"{round(v * 100)}"

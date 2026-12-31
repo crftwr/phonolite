@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 
-from .live import LivePads, drum_lanes
+from .live import DRUM_TYPES, QUIET, LivePads, drum_lanes
 from .engine import CHAINS, FX, FX_ORDER, INST_TYPES, NOTE_NONE, NOTE_OFF, PHRASES, STEPS, TRACKS
 from .model import Instrument, Step, hex2, inst_fields, note_name
 from .ui import ACT_H, AMBER, BEATBG, BG, CAP, CYAN, DIM, EDGE, FAINT, GREEN, LIVE, PLAYBG, RED, TEXT, TOP_Y, WELL
@@ -395,7 +395,8 @@ class Pads(LivePads):
             getattr(self, "_draw_" + name)(p, pad, *zone)
 
     def _button(self, p, x, y, w, h, text, on=False, fg=TEXT, fill=CAP):
-        p.pill(x + 0.12, y + 0.06, w - 0.24, h - 0.12, AMBER if on else fill, 6.0)
+        if on or fill:
+            p.pill(x + 0.12, y + 0.06, w - 0.24, h - 0.12, AMBER if on else fill, 6.0)
         while text and p.label_width(text, bold=on) > w - 0.5:
             text = text[:-1]
         p.label(x + (w - p.label_width(text, bold=on)) / 2, y + h / 2 - 0.5, text, BG if on else fg, bold=on)
@@ -422,6 +423,8 @@ class Pads(LivePads):
         t, cw = self.t, w / TRACKS
         for i, name in enumerate(t.song.track_names):
             self._button(p, x + i * cw, y, cw, h, f"{i + 1} {name}", on=i == t.track, fg=FAINT if t.muted[i] else TEXT)
+            if pad == "keys" and self.loud[i] > QUIET:      # MIX has it in the faders
+                p.rect(x + i * cw + 0.6, y + h - 0.4, (cw - 1.2) * min(1.0, self.loud[i] * 1.6), 0.2, BG if i == t.track else GREEN)
 
     def _draw_mutes(self, p, pad, x, y, w, h):
         cw = w / TRACKS
@@ -435,20 +438,48 @@ class Pads(LivePads):
             x0, half = x + k * w / 2, w / 2
             self._button(p, x0, y, half / 4, h, "−")
             self._button(p, x0 + half * 3 / 4, y, half / 4, h, "+")
-            p.label(x0 + (half - p.label_width(text)) / 2, y + h / 2 - 0.5, text, CYAN)
+            x1 = x0 + (half - p.label_width(text)) / 2
+            p.label(x1, y + h / 2 - 0.5, text, CYAN)
+            if k == 0:                      # the track plays beyond the keys
+                low, notes = self.low_note(), self.sounding(t.track)
+                if any(note < low for note in notes):
+                    p.label(x1 - 2.4, y + h / 2 - 0.5, "▼", GREEN)
+                if any(note > low + 24 for note in notes):
+                    p.label(x1 + p.label_width(text) + 0.6, y + h / 2 - 0.5, "▲", GREEN)
 
     def _draw_keys(self, p, pad, x, y, w, h):
+        """The keys: amber under the finger, green what the song plays on the
+        track, and the numbers of the other tracks on theirs."""
+        t = self.t
         cw, down = w / WHITES, self._last if self._grab == ("keys", "keys") else None
+        low = self.low_note()
+        heard = {note - low for note in self.sounding(t.track)} if down is None else ()
+        others: dict[int, list[int]] = {}
+        for k in range(TRACKS):
+            now = t.now.tracks[k]
+            if k != t.track and now.inst is not None and t.song.insts[now.inst].type not in DRUM_TYPES:
+                for note in self.sounding(k):
+                    others.setdefault(note - low, []).append(k)
+
+        def color(key: int, plain: tuple) -> tuple:
+            return AMBER if key == down else GREEN if key in heard else plain
+
+        def numbers(key: int, middle: float, bottom: float) -> None:
+            for n, k in enumerate(others.get(key, ())):
+                y0 = bottom - 1.15 * (n + 1)
+                p.pill(middle - 0.75, y0, 1.5, 1.05, CYAN, 4.0)
+                p.label(middle - p.label_width(str(k + 1), bold=True) / 2, y0 + 0.02, str(k + 1), BG, bold=True)
         for i in range(WHITES):
-            on = semitone(i) == down
-            p.pill(x + i * cw + 0.08, y, cw - 0.16, h, AMBER if on else IVORY, 5.0)
+            p.pill(x + i * cw + 0.08, y, cw - 0.16, h, color(semitone(i), IVORY), 5.0)
+            numbers(semitone(i), x + (i + 0.5) * cw, y + h - 1.3)
             if i % 7 == 0:
                 name = f"C{min(7, self.t.octave) + i // 7}"
                 p.label(x + i * cw + (cw - p.label_width(name)) / 2, y + h - 1.2, name, EDGE)
         for i in range(WHITES - 1):
             if i % 7 in BLACK_AFTER:
-                on = semitone(i) + 1 == down
-                p.pill(x + (i + 1 - BLACK_W) * cw, y, 2 * BLACK_W * cw, h * BLACK_H, AMBER if on else EBONY, 4.0)
+                key = semitone(i) + 1
+                p.pill(x + (i + 1 - BLACK_W) * cw, y, 2 * BLACK_W * cw, h * BLACK_H, color(key, EBONY), 4.0)
+                numbers(key, x + (i + 1) * cw, y + h * BLACK_H - 0.2)
 
     def _draw_octave(self, p, pad, x, y, w, h):
         t = self.t

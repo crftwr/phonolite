@@ -529,6 +529,49 @@ def test_keys_and_mix():
     e.close()
 
 
+def test_keys_and_fx_show_what_plays():
+    e, b, app = setup()
+    t, s = app.t, app.t.song
+    # track 3 a held minor chord on C-4, track 4 a note above the two octaves
+    s.insts[1].params[3] = s.insts[2].params[3] = 1.0           # they sustain
+    s.set_inst(1, s.insts[1]), s.set_inst(2, s.insts[2])
+    s.insts[1].type = s.insts[2].type = 0
+    for ph, note, inst, fx in ((0xF0, 60, 1, ["H", 0x37]), (0xF1, 96, 2, None)):
+        s.set_step(ph, 0, Step(note, 0x7F, inst, [fx, None]))
+        s.set_chain(ph - 0x80, 0, ph, 0)
+    for k in range(8):
+        s.set_song(0, k, {2: 0x70, 3: 0x71}.get(k))
+    s.push_all()
+    t.track, t.octave = 2, 3
+    t.on_go("KEYS")
+    t.octave = 3
+    assert t.pads.sounding(2) == set() and t.pads.heard_step(2) is None
+    app.on_event(key("space"))
+    for _ in range(40):
+        time.sleep(1 / 120)
+        t.frame()
+    assert t.pads.sounding(2) == {60, 63, 67} and t.pads.sounding(3) == {96}, (t.pads.sounding(2), t.pads.sounding(3))
+    assert t.pads.heard_step(2) is not None and t.frame()[1], "it moves with the sound"
+    for t.screen in ("KEYS", "FX"):
+        screens(b, app)
+    t.track, t.pads.bar = 3, 5                                  # a bar chosen on DRUMS is not KEYS' and FX's
+    screens(b, app)
+    assert t.pads.place(3) == (0, 0)
+    t.set_mutes([k == 2 for k in range(8)])
+    for _ in range(60):
+        time.sleep(1 / 120)
+        t.frame()
+    assert t.pads.sounding(2) == set(), "a muted track plays nothing"
+    app.on_event(key("space"))
+    for _ in range(300):
+        time.sleep(1 / 120)
+        t.frame()
+        if max(t.pads.loud) == 0:
+            break
+    assert max(t.pads.loud) == 0
+    e.close()
+
+
 def test_the_way_down_and_back():
     """SONG, CHAIN, PHRASE, INST by touch: again on a value goes inside, the
     bar at the top back up."""
