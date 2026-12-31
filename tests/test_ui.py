@@ -17,6 +17,7 @@ from phonolite import scenes, visual  # noqa: E402
 from phonolite.app import BOTTOM_SIZE, TOP_SIZE, App, Tracker  # noqa: E402
 from phonolite.engine import Engine  # noqa: E402
 from phonolite.library import Library  # noqa: E402
+from phonolite.now import NowPlaying  # noqa: E402
 from phonolite.model import Song, Step, demo_song, note_name  # noqa: E402
 from phonolite.ui import DIM, GLASS, ROWS_Y, TEXT, WINDOW, TopView, chain_columns, hint_keys, phrase_columns, scope_line, song_columns  # noqa: E402
 
@@ -414,6 +415,181 @@ def test_the_hints_follow_the_held_trigger_and_fit():
         for t.screen in ("SONG", "CHAIN", "PHRASE", "INST", "LAT", "SONGS"):
             assert len(t.hint()) <= BOTTOM_SIZE[0] - 2, t.hint()
             assert all(r.isascii() or not any("\u3040" <= c <= "\u9fff" for c in r) for r in screens(b, app)[1])
+    e.close()
+
+
+def touch(app, *places):
+    """A finger down at the first place, over the others, and up."""
+    kinds = [EventType.MOUSE_DOWN] + [EventType.MOUSE_DRAG] * (len(places) - 1)
+    for kind, (x, y) in zip(kinds, places):
+        app._on_bottom_event(Event(type=kind, x=x, y=y, button="left"))
+    app._on_bottom_event(Event(type=EventType.MOUSE_UP, x=places[-1][0], y=places[-1][1], button="left"))
+
+
+def spot(app, zone, u, v):
+    x, y, w, h = app.t.pads.zones(app.t.pads.which())[zone]
+    return x + u * w, y + v * h
+
+
+def test_l2_turns_the_bottom_screen_into_what_the_cursor_is_on():
+    e, b, app = setup()
+    t, s = app.t, app.t.song
+    before = s.to_json()
+    screens(b, app)
+    b.gamepad.press("l2")
+    app.frame()
+    # notes: draw a step, rub it out again
+    t.phrase_step, t.phrase_col = 0, 0
+    screens(b, app)
+    assert t.octave == 2                                        # where the phrase's notes are
+    row = lambda r: (r + 0.5) / 14                              # noqa: E731
+    assert t.pads.which() == "roll"
+    touch(app, spot(app, "roll", 1.5 / 16, row(0)))
+    assert s.phrases[5][1].note == (t.octave + 2) * 12 and t.phrase_step == 1
+    touch(app, spot(app, "roll", 1.5 / 16, row(0)))
+    assert s.phrases[5][1].note == 0
+    touch(app, spot(app, "roll", 1.5 / 16, row(13)))
+    assert s.phrases[5][1].note == 128
+    touch(app, spot(app, "octave", 0.9, 0.5))
+    assert t.octave == 3
+    screens(b, app)
+    assert t.octave == 3                                        # and then where it was put
+    # velocities: one stroke over all of them, steps without a note left alone
+    t.phrase_col = 1
+    touch(app, spot(app, "bars", 0.01, 0.05), spot(app, "bars", 0.99, 0.95))
+    vels = [st.vel for st in s.phrases[5] if st.note not in (0, 128)]
+    assert vels[0] == 0x7F and vels == sorted(vels, reverse=True) and vels[-1] < 0x20, vels
+    assert s.phrases[5][1].vel is None
+    # one stroke is one step to undo
+    pad(app, "l2+dpad_left")
+    b.gamepad.press("l2")
+    assert [st.vel for st in s.phrases[5]] == [st.vel for st in demo_song().phrases[5]]
+    # effects: the brush picked, then rubbed out
+    t.phrase_col = 6
+    touch(app, spot(app, "brush", 3.5 / 8, 0.5))
+    assert t.pads.brush == "C"
+    touch(app, spot(app, "bars", 0.5 / 16, 0.05), spot(app, "bars", 3.5 / 16, 0.05))
+    assert all(s.phrases[5][i].fx[1] == ["C", 255] for i in range(4)) and s.phrases[5][4].fx[1] is None
+    touch(app, spot(app, "brush", 0.01, 0.5))
+    touch(app, spot(app, "bars", 0.5 / 16, 0.5), spot(app, "bars", 3.5 / 16, 0.5))
+    assert all(s.phrases[5][i].fx[1] is None for i in range(4))
+    # instruments, chains, phrases, transposes
+    t.phrase_col = 2
+    touch(app, spot(app, "steps", 0.01, 0.5))
+    touch(app, spot(app, "grid", 2.5 / 8, 0.1))
+    assert s.phrases[5][0].inst == 2
+    t.screen = "SONG"
+    touch(app, spot(app, "grid", 9.5 / 16, 1.5 / 8))
+    assert s.song[t.song_row][t.track] == 0x19
+    t.screen, t.chain = "CHAIN", 3
+    touch(app, spot(app, "page", 0.5, 0.5))
+    touch(app, spot(app, "grid", 0.01, 0.01))
+    assert s.chains[3][0][0] == 0x80
+    touch(app, spot(app, "grid", 0.999, 0.999))                 # there is no phrase FF
+    assert s.chains[3][0][0] == 0x80
+    t.chain_col = 1
+    touch(app, spot(app, "bars", 0.01, 0.05))
+    assert s.chains[3][0][1] == 24
+    # the instrument's sliders
+    t.screen, t.inst = "INST", 3
+    touch(app, spot(app, "sliders", 0.25, 0.01), spot(app, "sliders", 0.9, 0.9))
+    assert s.insts[3].params[0] == 1.0 and s.insts[3].params[1:] == demo_song().insts[3].params[1:]
+    touch(app, spot(app, "type", 0.01, 0.5))
+    assert s.insts[3].type == 0
+    b.gamepad.release("l2")
+    app.frame()
+    assert t.pads.which() is None
+    while s.undo():
+        pass
+    assert s.to_json() == before
+    e.close()
+
+
+def test_r2_gives_a_keyboard_tracks_and_mutes():
+    e, b, app = setup()
+    t = app.t
+    t.track = 0
+    b.gamepad.press("r2")
+    app.frame()
+    screens(b, app)
+    assert t.last_inst == 0                                     # the instrument that track plays
+    touch(app, spot(app, "tracks", 5.5 / 8, 0.5))
+    assert t.track == 5 and t.last_inst == 5
+    touch(app, spot(app, "mutes", 0.5 / 8, 0.5), spot(app, "mutes", 2.5 / 8, 0.5))
+    assert t.muted == [True, False, True] + [False] * 5
+    touch(app, spot(app, "mutes", 0.5 / 8, 0.5), spot(app, "mutes", 1.5 / 8, 0.5), spot(app, "mutes", 2.5 / 8, 0.5))
+    assert not any(t.muted)
+    # a finger holds its note for as long as it is down
+    sent = []
+    on, off = e.note_on, e.note_off
+    e.note_on = lambda *a, **k: sent.append(("on", a[1])) or on(*a, **k)
+    e.note_off = lambda *a, **k: sent.append(("off",)) or off(*a, **k)
+    touch(app, spot(app, "keys", 0.5 / 15, 0.9), spot(app, "keys", 0.6 / 15, 0.9), spot(app, "keys", 1 / 15, 0.2))
+    assert sent == [("on", 60), ("on", 61), ("off",)], sent
+    # the trigger let go with the finger still down ends it too
+    sent.clear()
+    app._on_bottom_event(Event(type=EventType.MOUSE_DOWN, button="left", **dict(zip("xy", spot(app, "keys", 0.01, 0.9)))))
+    b.gamepad.release("r2")
+    app.frame()
+    assert sent == [("on", 60), ("off",)]
+    # booked ahead (FIXED), a short touch still starts before it ends
+    app.on_event(key("."))
+    assert t.pads.which() == "play"
+    t.live_mode, t.fixed_ms, ends = "FIXED", 200.0, []
+    e.note_on = lambda *a, **k: ends.append(k["at_frame"]) or on(*a, **k)
+    e.note_off = lambda *a, **k: ends.append(k["at_frame"]) or off(*a, **k)
+    touch(app, spot(app, "keys", 0.01, 0.9))
+    assert 0 < ends[0] < ends[1]
+    app.on_event(key("."))
+    assert t.pads.which() is None
+    e.close()
+
+
+def test_the_tracks_window_tells_what_is_heard():
+    now, s = NowPlaying(), demo_song()
+    s.chains[0][0] = [0, 5]
+    s.phrases[0][:4] = [Step(60, None, 1, [["H", 0x37], ["C", 0x40]]), Step(fx=[["R", 2], None]), Step(62, None, None), Step(128)]
+    told = []
+    for i in range(4):
+        now.update(s, [SimpleNamespace(track=2, phrase=0, phrase_step=i, chain=0, chain_step=0)])
+        told.append((now.tracks[2].note, now.tracks[2].fx()))
+    assert told == [(65, [("H", 0x37), ("C", 0x40)]), (65, [("R", 2), ("H", 0x37), ("C", 0x40)]),
+                    (67, [("C", 0x40)]), (None, [("C", 0x40)])], told
+    e, b, app = setup()
+    t = app.t
+    t.visual = "tunnel"
+    b.wallpaper = True
+    app.on_event(key("space"))
+    for _ in range(40):
+        time.sleep(1 / 120)
+        t.frame()
+    assert t.now.tracks[3].note is not None or t.now.tracks[3].inst is not None
+    app.on_event(key("space"))
+    time.sleep(0.05)
+    t.frame()
+    assert t.now.tracks[3].inst is None
+    e.close()
+
+
+def test_every_pad_draws_inside_the_screen():
+    e, b, app = setup()
+    t = app.t
+    t.pinned = "l2"
+    seen = set()
+    for t.screen, cols in (("SONG", 1), ("CHAIN", 2), ("PHRASE", 7), ("INST", 1)):
+        for col in range(cols):
+            t.chain_col = min(col, 1)
+            t.phrase_col = col
+            seen.add(t.pads.which())
+            _, bottom = screens(b, app)
+            assert "CLOSE" in bottom[-1], bottom
+            for x, y, w, h in t.pads.zones(t.pads.which()).values():
+                assert x >= 0 and y >= 0 and x + w <= BOTTOM_SIZE[0] and y + h <= BOTTOM_SIZE[1] - 1
+    assert len(seen) == 8, seen
+    t.pinned = "r2"
+    print("\n".join(screens(b, app)[1]))
+    t.screen = "SONGS"
+    assert t.pads.which() is None
     e.close()
 
 

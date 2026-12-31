@@ -29,6 +29,8 @@ make android       # the APK; then make android-emulator, make android-run (andr
 | `phonolite/sync.py` | `AVSync`: which audio frame is heard when a video frame is seen |
 | `phonolite/app.py` | `Tracker` (state and input actions), `App` (windows, frame pump), `main` |
 | `phonolite/ui.py` | `TopView` (display only) and `BottomView` (editor) |
+| `phonolite/pads.py` | `Pads`: the touch pads the bottom screen becomes while L2 or R2 is held |
+| `phonolite/now.py` | `NowPlaying`: each track's note and effects as heard; follows `trigger_step` in the engine, so change both together |
 | `phonolite/visual.py` | The sound visualizer behind the top screen: what its pictures are told each frame |
 | `phonolite/scenes.py` | Its pictures: a PuiKit render graph each, all fed by the same block (`FRAME`) |
 | `android_app/` | Android: Kotlin shell (`MainActivity`, `PhonoView`), Python entry point, build scripts. Runs the same `phonolite` package |

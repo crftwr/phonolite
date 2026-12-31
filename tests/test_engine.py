@@ -126,6 +126,25 @@ def test_chord_and_detune_add_oscillators():
     assert _rms(pair) > 0 and pair != one
 
 
+def test_a_cut_does_not_outlast_the_playing():
+    e = Engine(period=128, periods=2, sample_rate=SR)
+    s = Song(e)
+    s.insts[0] = Instrument("SAW", 1, [0.5, 0.002, 0.3, 1.0, 0.01, 1.0, 0.0, 0.5, 0.0, 0.0])
+    s.phrases[0][0] = Step(60, 0x7F, 0, [["C", 0x10], None])
+    s.phrases[1][0] = Step(60, 0x7F, 0)
+    s.push_all()
+
+    def play(phrase):
+        e.play_phrase(0, phrase)
+        out = _rms(array("f", e.render(9600)))
+        e.stop()
+        e.render(9600)
+        return out
+    clear, cut, after = play(1), play(0), play(1)
+    assert cut < 0.3 * clear and abs(after - clear) < 0.05 * clear, (clear, cut, after)
+    e.close()
+
+
 def test_old_instruments_get_the_new_params():
     assert Instrument("OLD", 0, [0.5] * 10).params == [0.5] * 10 + [0.0, 0.0]
 

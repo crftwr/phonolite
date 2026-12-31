@@ -250,7 +250,7 @@ class TopView(Widget):
 
     def _side(self, p, a, x, w, top, bottom, glass):
         """The windows beside the song. With the visualizer the scope is
-        lower, and what it leaves is the visualizer's alone."""
+        lower, and TRACKS takes what it leaves."""
         look = GLASS if glass else {}
         now_h, levels_h = 5.2, 6.6
         now_y = bottom - now_h
@@ -265,6 +265,10 @@ class TopView(Widget):
         cols = int(iw * 4)
         samples = a.scope_samples(cols * 8)
         p.ctx.draw_polyline(ix, sy, scope_line(samples, cols, iw, sh), Style(fg=CYAN), width=1.5)
+
+        if glass:
+            y = top + scope_h + GAP_Y
+            self._tracks(p, a, x, y, w, levels_y - GAP_Y - y)
 
         p.window(x, levels_y, w, levels_h, "LEVELS", glass=glass, color=DIM)
         lv = a.levels()
@@ -306,6 +310,24 @@ class TopView(Widget):
                             Style(fg=BG, font=GRID, attr=TextAttribute.BOLD), ink=False)
 
 
+    @staticmethod
+    def _tracks(p, a, x, y, w, h):
+        """What every track plays, as heard: note, and the effects at work."""
+        p.window(x, y, w, h, "TRACKS", glass=True, color=DIM)
+        half, rows = (w - 2) / 2, TRACKS // 2
+        pitch = min(1.3, (h - 1.6) / rows)
+        room = max(1, int((half - 12) // 6))        # how many effects fit
+        for t, now in enumerate(a.now.tracks):
+            tx, ty = x + 1 + t // rows * half, y + 1.45 + t % rows * pitch
+            muted = a.muted[t]
+            p.text(tx, ty, str(t + 1), AMBER if t == a.track else DIM)
+            p.text(tx + 2, ty, a.song.track_names[t][:5], FAINT if muted else DIM)
+            p.text(tx + 8, ty, "---" if now.note is None else note_name(now.note),
+                   FAINT if muted or now.note is None else TEXT)
+            for k, (f, v) in enumerate(now.fx()[:room]):
+                p.text(tx + 12 + k * 6, ty, f"{FX[f]}{v:02X}", FAINT if muted else PURPLE if f == "C" else AMBER)
+
+
 class BottomView(Widget):
     """The bottom screen: the editor."""
 
@@ -320,7 +342,10 @@ class BottomView(Widget):
         a, p = self.app, Painter(ctx)
         p.rect(0, 0, p.w, p.h, BG)
         self._w, self._song_rows = p.w, int(p.h - 1.1 - ROWS_Y)
-        getattr(self, "_" + a.screen.lower())(p, a)
+        if a.pads.which():
+            a.pads.draw(self, p)
+        else:
+            getattr(self, "_" + a.screen.lower())(p, a)
         self._hint_bar(p, a)
 
     def _hint_bar(self, p, a):
@@ -350,7 +375,7 @@ class BottomView(Widget):
 
     # --- screens ---------------------------------------------------------------
 
-    def _window(self, p, a, title, sub="", x=0.3, end=None, state=True):
+    def window(self, p, a, title, sub="", x=0.3, end=None, state=True):
         """A window down to the hint bar, from x to end; its title bar is row
         0. The one edited shows REC and FOLLOW."""
         end = p.w - 0.3 if end is None else end
@@ -368,7 +393,7 @@ class BottomView(Widget):
             p.pill(0.6, y + 0.03, width - 0.9, 0.94, color)
 
     def _song(self, p, a):
-        self._window(p, a, "SONG", f"T{a.track + 1} {a.song.track_names[a.track]}")
+        self.window(p, a, "SONG", f"T{a.track + 1} {a.song.track_names[a.track]}")
         rows = self._song_rows
         top = a.song_scroll_for(rows)
         xs = song_columns(p.w)
@@ -392,7 +417,7 @@ class BottomView(Widget):
     def _chain(self, p, a):
         ch = a.chain
         (x_ph, x_tsp), end = chain_columns(p.w)
-        self._window(p, a, f"CHAIN {_hex(ch)}", f"T{a.track + 1} {a.song.track_names[a.track]}", end=end)
+        self.window(p, a, f"CHAIN {_hex(ch)}", f"T{a.track + 1} {a.song.track_names[a.track]}", end=end)
         for x, name in ((1, "ST"), (x_ph, "PH"), (x_tsp, "TSP")):
             p.text(x, HEAD_Y, name, DIM)
         pos = a.sync.pos[a.track]
@@ -410,7 +435,7 @@ class BottomView(Widget):
                     p.text(x, y, txt, FAINT if empty else TEXT)
         # the phrase under the cursor, read only
         ph = a.song.chains[ch][a.chain_step][0]
-        self._window(p, a, "PHRASE --" if ph is None else f"PHRASE {_hex(ph)}", x=end + 0.5, state=False)
+        self.window(p, a, "PHRASE --" if ph is None else f"PHRASE {_hex(ph)}", x=end + 0.5, state=False)
         if ph is not None:
             for s, st in enumerate(a.song.phrases[ph]):
                 heard = a.sync.clock.playing and pos.phrase == ph and pos.phrase_step == s
@@ -422,7 +447,7 @@ class BottomView(Widget):
         ph = a.phrase
         pos = a.sync.pos[a.track]
         xs, end = phrase_columns(p.w)
-        self._window(p, a, f"PHRASE {_hex(ph)}", f"T{a.track + 1} {a.song.track_names[a.track]}"
+        self.window(p, a, f"PHRASE {_hex(ph)}", f"T{a.track + 1} {a.song.track_names[a.track]}"
                      + (f" · CHAIN {_hex(a.chain)}" if a.chain is not None else ""), end=end)
         p.text(1, HEAD_Y, "ST", DIM)
         for col, name in ((0, "NOTE"), (1, "VEL"), (2, "INS"), (3, "FX1"), (5, "FX2")):
@@ -447,7 +472,7 @@ class BottomView(Widget):
         st = a.song.phrases[ph][a.phrase_step]
         inst = st.inst if st.inst is not None else a.last_inst
         i = a.song.insts[inst]
-        self._window(p, a, f"INST {_hex(inst)}", x=end + 0.5, state=False)
+        self.window(p, a, f"INST {_hex(inst)}", x=end + 0.5, state=False)
         x = end + 1.5
         p.label(x, HEAD_Y + 0.2, f"{i.name}", TEXT, bold=True)
         p.label(x, HEAD_Y + 1.2, INST_TYPES[i.type], CYAN)
@@ -459,7 +484,7 @@ class BottomView(Widget):
 
     def _inst(self, p, a):
         i = a.song.insts[a.inst]
-        self._window(p, a, f"INST {_hex(a.inst)}", i.name)
+        self.window(p, a, f"INST {_hex(a.inst)}", i.name)
         rows = [("TYPE", INST_TYPES[i.type], None)]
         for idx, label, lo, hi, _ in inst_fields(i.type):
             v = i.params[idx]
@@ -481,7 +506,7 @@ class BottomView(Widget):
                     p.pill(x + w * k - 0.5, y + 0.25, 1.0, 0.5, AMBER if cur else TEXT, None)
 
     def _songs(self, p, a):
-        self._window(p, a, "SONGS", f"now: {a.path.stem if a.path else 'not saved yet'}")
+        self.window(p, a, "SONGS", f"now: {a.path.stem if a.path else 'not saved yet'}")
         p.text(1, HEAD_Y, "NAME", DIM)
         p.text(p.w - 18, HEAD_Y, "CHANGED", DIM)
         rows = self._song_rows
@@ -503,7 +528,7 @@ class BottomView(Widget):
             p.text(3, ROWS_Y, "No songs here yet", DIM)
 
     def _lat(self, p, a):
-        self._window(p, a, "LATENCY", "A/V sync and input response")
+        self.window(p, a, "LATENCY", "A/V sync and input response")
         clk = a.sync.clock
         lat, jit = a.sync.latency.summary(), a.sync.jitter.summary()
         lines = [

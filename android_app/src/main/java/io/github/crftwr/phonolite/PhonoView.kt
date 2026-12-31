@@ -459,18 +459,39 @@ class PhonoView(context: Context, private val windowName: String,
 
     // --- touch: the left mouse button -------------------------------------------------
 
+    /** The finger that is the mouse: the newest. Two thumbs playing in turn
+     *  overlap, and the second must not wait for the first to lift. */
+    private var finger = -1
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        val kind = when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> "down"
-            MotionEvent.ACTION_MOVE -> "move"
-            MotionEvent.ACTION_UP -> "up"
-            MotionEvent.ACTION_CANCEL -> "cancel"
-            else -> return true
+        val id = e.getPointerId(e.actionIndex)
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val old = e.findPointerIndex(finger)
+                if (old >= 0) touch("up", e, old)
+                finger = id
+                touch("down", e, e.actionIndex)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val i = e.findPointerIndex(finger)
+                if (i >= 0) touch("move", e, i)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> if (id == finger) {
+                touch("up", e, e.actionIndex)
+                finger = -1
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                if (finger >= 0) touch("cancel", e, 0)
+                finger = -1
+            }
         }
-        send(JSONObject().put("type", "mouse").put("kind", kind)
-            .put("x", e.x / density.toDouble()).put("y", e.y / density.toDouble())
-            .put("button", "left").put("mods", JSONObject()))
         return true
+    }
+
+    private fun touch(kind: String, e: MotionEvent, i: Int) {
+        send(JSONObject().put("type", "mouse").put("kind", kind)
+            .put("x", e.getX(i) / density.toDouble()).put("y", e.getY(i) / density.toDouble())
+            .put("button", "left").put("mods", JSONObject()))
     }
 
     companion object {

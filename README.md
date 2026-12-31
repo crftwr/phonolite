@@ -115,9 +115,27 @@ On the SONGS screen: A opens the song under the cursor, Y starts a new one, X sa
 | left / right | - / = | Octave of the piano keys |
 | START | ⇧Space | Play the song from the SONG cursor's row, on any screen |
 
-REC and the octave act on the piano keys, so on the Duo they need a keyboard attached.
+REC and the octave act on the piano keys: those of a keyboard, or R2's touch pad.
+
+### Touch pads
+
+While a trigger is held the bottom screen is a touch pad; the buttons above keep working. On a Mac, `,` (L2) and `.` (R2) switch the pads on and off, for the mouse. One touch, however long the stroke, is one step to undo.
+
+| L2 held, on | The pad |
+|---|---|
+| PHRASE: note | A piano roll of the 16 steps: draw notes, touch one to rub it out; the lowest row is OFF |
+| PHRASE: velocity | Bars to draw across the steps that have a note |
+| PHRASE: instrument | Pick a step above, its instrument below |
+| PHRASE: FX1, FX2 | Pick an effect (or ERASE) above, draw its values below |
+| CHAIN: phrase, transpose | Pick a step and its phrase; bars for the transposes |
+| SONG | Pick a track and its chain, for the cursor's row |
+| INST | Large sliders; the instrument sounds when the finger lifts (unless a song plays) |
+
+R2 held gives, on every screen but SONGS, the tracks (touching one also takes the instrument it plays), their mutes (slide over several), octave and instrument, and two octaves of keys. A note lasts as long as the finger is down, is louder the lower on the key it is touched, and follows the finger to the next key. With REC on, on PHRASE, it is recorded. The newest finger counts, so two thumbs can play in turn.
 
 On the INST screen, REVERB is how much of the instrument goes to the room all tracks share, and DETUNE adds a second oscillator a little off the first (pulse, saw and FM), which thickens leads and pads. Songs from before they existed have both at 0.
+
+With the visualizer on, the top screen's TRACKS window shows what each track plays as it is heard: its note and the effects at work. RET, KIL and DLY show for their step, ARP, CHD and SLD for as long as the note, CUT until the next CUT (it does filter all notes until then).
 
 Tapping the bottom screen moves the cursor there. There are seven effects: ARP (arpeggio), CHD (chord: two more notes, that many semitones up, e.g. 37 for a minor triad), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill) and SLD (slide).
 
@@ -177,6 +195,8 @@ On a Mac, the LATENCY screen shows the figures for the actual device.
 - `phonolite/library.py`: the song files the SONGS screen lists
 - `phonolite/sync.py`: sync and latency calculations
 - `phonolite/ui.py`: the widgets for the two screens
+- `phonolite/pads.py`: the touch pads shown while L2 or R2 is held
+- `phonolite/now.py`: what each track plays, as heard
 - `phonolite/app.py`: input mapping, frame pump, startup
 - `android_app/`: the Android app (Kotlin shell, build scripts)
 - `songs/make_songs.py`: generates the sample songs

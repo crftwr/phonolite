@@ -364,15 +364,22 @@ static void set_tempo(PhonoEngine *e, double bpm) {
     e->tick_len = e->sr * 60.0 / (bpm * 4.0) / PHONO_TICKS;
 }
 
+/* CUT holds until the next CUT, but not into what is played next. */
+static void forget_cuts(PhonoEngine *e) {
+    for (int ti = 0; ti < PHONO_TRACKS; ti++) e->tr[ti].cutoff_override = -1.0f;
+}
+
 static void run_cmd(PhonoEngine *e, const PhonoCmd *c) {
     switch (c->type) {
-    case CMD_PLAY_SONG: play_song(e, c->a < 0 ? 0 : c->a % PHONO_SONG_ROWS); break;
-    case CMD_PLAY_PHRASE: play_phrase(e, c->a & 7, c->b % PHONO_PHRASES); break;
+    case CMD_PLAY_SONG: forget_cuts(e); play_song(e, c->a < 0 ? 0 : c->a % PHONO_SONG_ROWS); break;
+    case CMD_PLAY_PHRASE: forget_cuts(e); play_phrase(e, c->a & 7, c->b % PHONO_PHRASES); break;
     case CMD_STOP: stop_all(e); break;
     case CMD_TEMPO: set_tempo(e, c->a / 100.0); break;
     case CMD_NOTE_ON: {
         Track *t = &e->tr[c->a & 7];
         t->arp_x = t->arp_y = 0; t->retrig = 0; t->kill_tick = 0; t->slide_per_sample = 0.0;
+        t->chord_n = 1;
+        if (!e->playing) t->cutoff_override = -1.0f;
         int vel = c->c & 0xff, inst = (c->c >> 8) & 0xff;
         note_start(e, t, c->b, vel ? vel / 127.0f : 1.0f, inst == PHONO_EMPTY ? -1 : inst);
         uint64_t h = atomic_load_explicit(&e->lat_head, memory_order_relaxed);
