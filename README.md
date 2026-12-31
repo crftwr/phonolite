@@ -48,21 +48,21 @@ There are twenty songs in `songs/`. Each one loops back to the start when it end
 | `02_pixel_quest.json` | Pixel Quest | 150 | 2:08 | Chiptune. Pulse-wave melody, with a bridge |
 | `03_warehouse.json` | Warehouse | 130 | 2:42 | Techno. A 303-style acid line opened up with CUT |
 | `04_amen_rush.json` | Amen Rush | 172 | 1:51 | Drum and bass. Ghost snares and a Reese bass |
-| `05_tidepool.json` | Tidepool | 84 | 3:48 | Downtempo. A rhythm swung with DLY, FM keys and bells |
-| `06_neon_avenue.json` | Neon Avenue | 118 | 2:58 | House. FM bass, piano stabs in three voices, a bluesy lead |
-| `07_riot_grid.json` | Riot Grid | 140 | 2:44 | Breakbeat and rave. Acid line, siren, a metallic pulse in fives |
-| `08_crimson_wind.json` | Crimson Wind | 166 | 1:55 | FM rock. Galloping bass, power chords, a lead in harmony |
-| `09_sky_citadel.json` | Sky Citadel | 124 | 2:19 | Orchestral. Brass theme, strings, harpsichord, timpani |
-| `10_bamboo_shade.json` | Bamboo Shade | 106 | 2:43 | Funk on a Japanese scale. Slap bass, koto, shakuhachi |
+| `05_tidepool.json` | Tidepool | 84 | 3:37 | Downtempo. A rhythm swung with DLY, FM keys and bells |
+| `06_neon_avenue.json` | Neon Avenue | 118 | 2:42 | House. FM bass, piano stabs in three voices, a bluesy lead |
+| `07_riot_grid.json` | Riot Grid | 140 | 2:24 | Breakbeat and rave. Acid line, siren, a metallic pulse in fives |
+| `08_crimson_wind.json` | Crimson Wind | 166 | 1:49 | FM rock. Galloping bass, power chords, a lead in harmony |
+| `09_sky_citadel.json` | Sky Citadel | 124 | 2:27 | Orchestral. Brass theme, strings, harpsichord, timpani |
+| `10_bamboo_shade.json` | Bamboo Shade | 106 | 2:24 | Funk on a Japanese scale. Slap bass, koto, shakuhachi |
 | `11_palm_shadow.json` | Palm Shadow | 114 | 2:48 | Synth funk. A clipped lead with its echo, FM mallets |
-| `12_convertible_sky.json` | Convertible Sky | 134 | 2:23 | Driving synth pop. Sequenced bass, synth brass, a sax-like lead |
-| `13_night_stakeout.json` | Night Stakeout | 98 | 2:26 | Slow suspense. A filtered sequence, glassy bells, gated snare |
-| `14_azure_circuit.json` | Azure Circuit | 156 | 2:03 | Fast, bright funk rock. Popping bass, a brassy lead in thirds |
+| `12_convertible_sky.json` | Convertible Sky | 134 | 2:16 | Driving synth pop. Sequenced bass, synth brass, a sax-like lead |
+| `13_night_stakeout.json` | Night Stakeout | 98 | 2:17 | Slow suspense. A filtered sequence, glassy bells, gated snare |
+| `14_azure_circuit.json` | Azure Circuit | 156 | 1:50 | Fast, bright funk rock. Popping bass, a brassy lead in thirds |
 | `15_palm_coast_run.json` | Palm Coast Run | 146 | 2:24 | Latin fusion for a long drive. FM keys and brass, congas, marimba |
-| `16_midnight_current.json` | Midnight Current | 128 | 2:37 | Dance rock. Octave bass, cut guitar, a sung lead with voices |
-| `17_lantern_river.json` | Lantern River | 120 | 2:32 | A folk song scale over a club beat. Taiko, shamisen, flute |
+| `16_midnight_current.json` | Midnight Current | 128 | 2:22 | Dance rock. Octave bass, cut guitar, a sung lead with voices |
+| `17_lantern_river.json` | Lantern River | 120 | 2:08 | A folk song scale over a club beat. Taiko, shamisen, flute |
 | `18_deep_tank.json` | Deep Tank | 125 | 2:33 | Minimal techno built a layer at a time, with a slow choir |
-| `19_television_gold.json` | Television Gold | 132 | 2:32 | Disco from an old song show. Strings, cut guitar, syndrums |
+| `19_television_gold.json` | Television Gold | 132 | 2:25 | Disco from an old song show. Strings, cut guitar, syndrums |
 | `20_first_train_home.json` | First Train Home | 96 | 2:30 | A quiet piano song that ends on the dance floor |
 
 Songs 06 to 10 are original tunes after the many styles of the game composer Yuzo Koshiro. 11 to 13 are original too, after the 1980s synth scores of films like Beverly Hills Cop, and so are 14 and 15, after the racing games F-Zero (Big Blue) and OutRun. 16 to 20 are original tunes after the band Sakanaction.
