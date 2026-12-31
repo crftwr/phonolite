@@ -26,6 +26,9 @@
 #define SCOPE_RING 8192
 #define PENDING_MAX 64
 #define TWO_PI 6.283185307179586
+#define RV_LINES 4
+#define RV_MAX 16384        /* the longest line, 45 ms, up to 192 kHz */
+#define RV_PRE 4096         /* before the first echo: 15 ms, the same */
 
 /* --- data the UI edits ------------------------------------------------------ */
 
@@ -45,7 +48,13 @@ typedef struct {
     int note;           /* midi note incl. transpose */
     float vel;
     double freq, target_freq, slide_per_sample;
-    double ph1, ph2;
+    double ph1;                     /* drums */
+    double ph[3][2], phm[3];        /* tones: chord note, detuned pair; FM's modulators */
+    int chord_n;                    /* CHD: how many notes, and their pitch over the first */
+    double chord_mul[3];
+    double metal[6];                /* the hat's six squares */
+    float hp1, hp1_in, hp2, hp2_in;
+    float last, click;              /* what the last note left off at, faded out under the next */
     float env;
     int stage;          /* 0 off, 1 attack, 2 decay, 3 sustain, 4 release */
     float sweep;        /* kick pitch / filter env, 1 -> 0 */
@@ -58,10 +67,18 @@ typedef struct {
     uint64_t delayed;   /* the step to start at delay_tick */
     int delayed_transpose;
     uint32_t rng;
-    float hp_prev_in, hp_prev_out;
     float peak;
     int muted;
 } Track;
+
+/* One room for all tracks: a feedback delay network, its lines a few prime-ish
+ * lengths that share few echoes, each losing its highs as it goes round. */
+typedef struct {
+    float line[RV_LINES][RV_MAX], pre[2][RV_PRE];
+    float damp[RV_LINES], low[2];
+    int len[RV_LINES], at[RV_LINES], pre_len, pre_at;
+    float gain[RV_LINES], soft;
+} Reverb;
 
 struct PhonoEngine {
     ma_device device;
@@ -80,6 +97,7 @@ struct PhonoEngine {
 
     /* audio-thread state */
     Track tr[PHONO_TRACKS];
+    Reverb rv;
     int playing;        /* 0, 1 song, 2 phrase */
     int loop_track, loop_phrase;
     int entered_row;    /* a track moved to this song row during the step, or -1 */
@@ -156,7 +174,11 @@ static void note_start(PhonoEngine *e, Track *t, int note, float vel, int inst) 
     } else {
         t->freq = t->target_freq = hz;
         t->slide_per_sample = 0.0;
-        t->ph1 = t->ph2 = 0.0;
+        t->ph1 = 0.0;
+        /* saws and pulses a third of a turn apart, or a pair would start as one */
+        double apart = atomic_load_explicit(&e->inst[t->inst].type, memory_order_relaxed) == INST_FM ? 0.0 : 0.37;
+        for (int k = 0; k < 3; k++) { t->ph[k][0] = t->phm[k] = 0.0; t->ph[k][1] = apart; }
+        t->click = t->last;
         t->ic1 = t->ic2 = 0.0f;
     }
     t->note = note;
@@ -172,6 +194,11 @@ static void apply_fx(PhonoEngine *e, Track *t, int cmd, int val) {
     (void)e;
     switch (cmd) {
     case 'A': t->arp_x = (val >> 4) & 15; t->arp_y = val & 15; break;
+    case 'H':
+        t->chord_n = 1;
+        if (val >> 4) t->chord_mul[t->chord_n++] = pow(2.0, (val >> 4) / 12.0);
+        if (val & 15) t->chord_mul[t->chord_n++] = pow(2.0, (val & 15) / 12.0);
+        break;
     case 'R': t->retrig = val > 0 ? (val > PHONO_TICKS ? PHONO_TICKS : val) : 0; break;
     case 'C': t->cutoff_override = val / 255.0f; break;
     case 'K': t->kill_tick = val > 0 ? val : 1; break;
@@ -183,12 +210,13 @@ static void apply_fx(PhonoEngine *e, Track *t, int cmd, int val) {
 static void trigger_step(PhonoEngine *e, Track *t, uint64_t s, int transpose) {
     int note = s & 0xff, vel = (s >> 8) & 0xff, inst = (s >> 16) & 0xff;
     int f1 = (s >> 24) & 0xff, f1v = (s >> 32) & 0xff, f2 = (s >> 40) & 0xff, f2v = (s >> 48) & 0xff;
-    /* RET and KIL last one step; ARP and SLD stay with the note until the
+    /* RET and KIL last one step; ARP, CHD and SLD stay with the note until the
      * next one, so a held chord keeps arpeggiating. */
     t->retrig = 0; t->kill_tick = 0;
     if (note == PHONO_NOTE_NONE && !f1 && !f2) return;
     if (note != PHONO_NOTE_NONE) {
         t->arp_x = t->arp_y = 0;
+        t->chord_n = 1;
         if (f1 != 'S' && f2 != 'S') t->slide_per_sample = 0.0;
     }
     if (f1) apply_fx(e, t, f1, f1v);
@@ -417,28 +445,41 @@ static inline float voice(PhonoEngine *e, Track *t) {
     double dt = t->freq / e->sr;
     float x = 0.0f;
     switch (type) {
-    case INST_PULSE: {
+    case INST_PULSE: case INST_SAW: case INST_FM: {
+        /* One oscillator for each note of the chord, or two, up to 25 cents
+         * apart either way, with DETUNE. */
+        float det = ip(e, i, IP_DETUNE);
+        int pair = det > 0.001f ? 2 : 1;
+        double spread = det * 25.0 * 0.00057779, sum = 0.0;
         double pw = p1 < 0.02f ? 0.02 : p1 > 0.98f ? 0.98 : p1;
-        double sq = t->ph1 < pw ? 1.0 : -1.0;
-        sq += polyblep(t->ph1, dt);
-        double t2 = t->ph1 - pw + (t->ph1 < pw ? 1.0 : 0.0);
-        sq -= polyblep(t2, dt);
-        x = (float)sq * 0.5f;
-        t->ph1 += dt; if (t->ph1 >= 1.0) t->ph1 -= 1.0;
-        break;
-    }
-    case INST_SAW: {
-        double s = 2.0 * t->ph1 - 1.0 - polyblep(t->ph1, dt);
-        x = (float)s * 0.5f;
-        t->ph1 += dt; if (t->ph1 >= 1.0) t->ph1 -= 1.0;
-        break;
-    }
-    case INST_FM: {
-        double ratio = p1 > 0.0f ? p1 : 1.0;
-        double m = sin(TWO_PI * t->ph2) * p2 * (0.25 + 0.75 * env);
-        x = (float)sin(TWO_PI * t->ph1 + m) * 0.6f;
-        t->ph1 += dt; if (t->ph1 >= 1.0) t->ph1 -= 1.0;
-        t->ph2 += dt * ratio; if (t->ph2 >= 1.0) t->ph2 -= floor(t->ph2);
+        double index = 0.0;
+        if (type == INST_FM) {
+            /* The overtones die away with the note, down to almost a sine, as
+             * a struck bar's do; and high notes get fewer of them. */
+            index = p2 * (0.06 + 0.94 * env);
+            if (t->freq > 523.25) index *= sqrt(523.25 / t->freq);
+        }
+        for (int k = 0; k < t->chord_n; k++) {
+            double dk = dt * t->chord_mul[k], m = 0.0;
+            if (type == INST_FM) {
+                m = sin(TWO_PI * t->phm[k]) * index;
+                t->phm[k] += dk * (p1 > 0.0f ? p1 : 1.0f); t->phm[k] -= floor(t->phm[k]);
+            }
+            for (int j = 0; j < pair; j++) {
+                double d = pair == 1 ? dk : dk * (j ? 1.0 + spread : 1.0 - spread);
+                double *ph = &t->ph[k][j];
+                if (type == INST_FM) {
+                    sum += sin(TWO_PI * *ph + m) * 0.6;
+                } else if (type == INST_SAW) {
+                    sum += (2.0 * *ph - 1.0 - polyblep(*ph, d)) * 0.5;
+                } else {
+                    double t2 = *ph - pw + (*ph < pw ? 1.0 : 0.0);
+                    sum += ((*ph < pw ? 1.0 : -1.0) + polyblep(*ph, d) - polyblep(t2, d)) * 0.5;
+                }
+                *ph += d; *ph -= floor(*ph);
+            }
+        }
+        x = (float)(sum * (pair == 2 ? 0.65 : 1.0) * (t->chord_n > 1 ? 0.6 : 1.0));
         break;
     }
     case INST_KICK: {
@@ -456,10 +497,18 @@ static inline float voice(PhonoEngine *e, Track *t) {
         break;
     }
     case INST_HAT: {
-        float n = rndf(&t->rng);
-        float y = 0.97f * (t->hp_prev_out + n - t->hp_prev_in);
-        t->hp_prev_in = n; t->hp_prev_out = y;
-        x = y * 0.6f;
+        /* Six squares that fit no scale (an analogue drum machine's) and some
+         * noise; two high-passes leave the shimmer on top. */
+        static const double hz[6] = {205.3, 304.4, 369.6, 522.7, 540.0, 800.0};
+        float n = rndf(&t->rng) * 0.55f;
+        for (int k = 0; k < 6; k++) {
+            t->metal[k] += hz[k] * 1.6 / e->sr; if (t->metal[k] >= 1.0) t->metal[k] -= 1.0;
+            n += t->metal[k] < 0.5 ? 0.16f : -0.16f;
+        }
+        float a = (float)(1.0 / (1.0 + TWO_PI * 5000.0 / e->sr));
+        t->hp1 = a * (t->hp1 + n - t->hp1_in); t->hp1_in = n;
+        t->hp2 = a * (t->hp2 + t->hp1 - t->hp2_in); t->hp2_in = t->hp1;
+        x = t->hp2 * 1.5f;
         break;
     }
     default: break;
@@ -470,6 +519,44 @@ static inline float voice(PhonoEngine *e, Track *t) {
         t->sweep *= (float)exp(-1.0 / (0.15 * e->sr));
     if (fc < 0.999f) x = svf_lp(t, x, fc, ip(e, i, IP_RESO), e->sr);
     return x * env * t->vel * ip(e, i, IP_VOLUME);
+}
+
+/* --- reverb ----------------------------------------------------------------- */
+
+static void reverb_init(PhonoEngine *e) {
+    static const double ms[RV_LINES] = {29.7, 34.1, 38.9, 43.7};
+    Reverb *r = &e->rv;
+    memset(r, 0, sizeof *r);
+    for (int k = 0; k < RV_LINES; k++) {
+        r->len[k] = (int)(ms[k] * e->sr / 1000.0) | 1;
+        if (r->len[k] > RV_MAX) r->len[k] = RV_MAX;
+        r->gain[k] = (float)pow(10.0, -3.0 * ms[k] / 1700.0);      /* -60 dB in 1.7 s */
+    }
+    r->pre_len = (int)(0.015 * e->sr);
+    if (r->pre_len > RV_PRE) r->pre_len = RV_PRE;
+    r->soft = (float)exp(-TWO_PI * 5200.0 / e->sr);
+}
+
+/* l, r: what is sent; replaced by what comes back. */
+static inline void reverb(Reverb *r, float *l, float *rt) {
+    float in[2] = {r->pre[0][r->pre_at], r->pre[1][r->pre_at]};
+    /* no lows into the room (they only blur the bass), and a floor under the
+     * tail, so that it never gets to the slow, tiniest floats */
+    r->low[0] += 0.03f * (*l - r->low[0]); r->low[1] += 0.03f * (*rt - r->low[1]);
+    r->pre[0][r->pre_at] = *l - r->low[0] + 1e-15f;
+    r->pre[1][r->pre_at] = *rt - r->low[1] + 1e-15f;
+    if (++r->pre_at >= r->pre_len) r->pre_at = 0;
+    float o[RV_LINES], sum = 0.0f;
+    for (int k = 0; k < RV_LINES; k++) {
+        r->damp[k] = r->line[k][r->at[k]] + r->soft * (r->damp[k] - r->line[k][r->at[k]]);
+        o[k] = r->damp[k] * r->gain[k];
+        sum += o[k];
+    }
+    for (int k = 0; k < RV_LINES; k++) {
+        r->line[k][r->at[k]] = in[k & 1] + o[k] - 0.5f * sum;      /* a Householder mix: loses nothing */
+        if (++r->at[k] >= r->len[k]) r->at[k] = 0;
+    }
+    *l = 0.6f * (o[0] + o[2]); *rt = 0.6f * (o[1] + o[3]);
 }
 
 /* --- the callback ----------------------------------------------------------- */
@@ -510,21 +597,28 @@ static void process(PhonoEngine *e, float *out, uint32_t frames) {
             }
             e->tick_acc += 1.0;
         }
-        float l = 0.0f, r = 0.0f;
+        float l = 0.0f, r = 0.0f, wl = 0.0f, wr = 0.0f;
         for (int ti = 0; ti < PHONO_TRACKS; ti++) {
             Track *t = &e->tr[ti];
-            float v = voice(e, t);
+            float v = voice(e, t) + t->click;
+            t->last = v;
+            t->click *= 0.985f;
+            if (fabsf(t->click) < 1e-6f) t->click = 0.0f;
             if (t->muted) v = 0.0f;
             v *= atomic_load_explicit(&e->track_vol[ti], memory_order_relaxed);
             float pan = atomic_load_explicit(&e->track_pan[ti], memory_order_relaxed)
                       + ip(e, t->inst, IP_PAN);
             if (pan < -1.0f) pan = -1.0f;
             if (pan > 1.0f) pan = 1.0f;
-            l += v * (0.5f - 0.5f * pan) * 1.414f;
-            r += v * (0.5f + 0.5f * pan) * 1.414f;
+            float vl = v * (0.5f - 0.5f * pan) * 1.414f, vr = v * (0.5f + 0.5f * pan) * 1.414f;
+            float send = ip(e, t->inst, IP_REVERB);
+            l += vl; r += vr;
+            wl += vl * send; wr += vr * send;
             float a = fabsf(v);
             if (a > peak[ti]) peak[ti] = a;
         }
+        reverb(&e->rv, &wl, &wr);
+        l += wl; r += wr;
         l = tanhf(l * 0.8f); r = tanhf(r * 0.8f);
         out[2 * n] = l; out[2 * n + 1] = r;
         if (fabsf(l) > mpk[0]) mpk[0] = fabsf(l);
@@ -643,13 +737,16 @@ PhonoEngine *phono_create(uint32_t sample_rate, uint32_t period, uint32_t period
         e->tr[t].cutoff_override = -1.0f;
         e->tr[t].rng = 0x9E3779B9u * (t + 1);
         e->tr[t].vel = 1.0f;
+        e->tr[t].chord_n = 1;
+        e->tr[t].chord_mul[0] = 1.0;
     }
     for (int i = 0; i < PHONO_INSTS; i++) {
         atomic_init(&e->inst[i].type, INST_PULSE);
-        float d[IP_COUNT] = {0.5f, 0.002f, 0.3f, 0.4f, 0.1f, 1.0f, 0.0f, 0.5f, 0.0f, 0.0f};
+        float d[IP_COUNT] = {0.5f, 0.002f, 0.3f, 0.4f, 0.1f, 1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f};
         for (int p = 0; p < IP_COUNT; p++) atomic_init(&e->inst[i].p[p], d[p]);
     }
     set_tempo(e, 128.0);
+    reverb_init(e);
     snprintf(e->info, sizeof e->info, "offline %.0f Hz", e->sr);
     return e;
 }
@@ -693,6 +790,7 @@ int phono_start(PhonoEngine *e, const char *backend) {
     }
 #endif
     set_tempo(e, e->bpm);
+    reverb_init(e);
     snprintf(e->info, sizeof e->info, "%.40s · %.120s · %.0f Hz · %u×%u frames",
              ma_get_backend_name(e->device.pContext->backend), e->device.playback.name,
              e->sr, e->period, e->periods);

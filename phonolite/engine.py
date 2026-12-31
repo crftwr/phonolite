@@ -26,12 +26,13 @@ NOTE_NONE = 0
 NOTE_OFF = 128
 
 INST_TYPES = ("PULSE", "SAW", "FM", "KICK", "SNARE", "HAT")
-INST_PARAMS = ("volume", "attack", "decay", "sustain", "release", "cutoff", "reso", "p1", "p2", "pan")
+INST_PARAMS = ("volume", "attack", "decay", "sustain", "release", "cutoff", "reso", "p1", "p2", "pan",
+               "detune", "reverb")
 
 CMD_PLAY_SONG, CMD_PLAY_PHRASE, CMD_STOP, CMD_TEMPO, CMD_NOTE_ON, CMD_NOTE_OFF, CMD_MUTE = range(1, 8)
 
 #: Effect commands: the letter the engine reads, and the three letters shown.
-FX = {"A": "ARP", "R": "RET", "C": "CUT", "D": "DLY", "K": "KIL", "S": "SLD"}
+FX = {"A": "ARP", "R": "RET", "C": "CUT", "D": "DLY", "K": "KIL", "S": "SLD", "H": "CHD"}
 FX_ORDER = list(FX)
 
 

@@ -40,7 +40,7 @@ The song is saved whenever the app goes out of sight, and opened again on the ne
 
 ## Sample songs
 
-There are thirteen songs in `songs/`. Each one loops back to the start when it ends.
+There are fifteen songs in `songs/`. Each one loops back to the start when it ends.
 
 | File | Song | Tempo | Length | Style |
 |---|---|---|---|---|
@@ -57,8 +57,10 @@ There are thirteen songs in `songs/`. Each one loops back to the start when it e
 | `11_palm_shadow.json` | Palm Shadow | 114 | 2:48 | Synth funk. A clipped lead with its echo, FM mallets |
 | `12_convertible_sky.json` | Convertible Sky | 134 | 2:23 | Driving synth pop. Sequenced bass, synth brass, a sax-like lead |
 | `13_night_stakeout.json` | Night Stakeout | 98 | 2:26 | Slow suspense. A filtered sequence, glassy bells, gated snare |
+| `14_azure_circuit.json` | Azure Circuit | 156 | 2:03 | Fast, bright funk rock. Popping bass, a brassy lead in thirds |
+| `15_palm_coast_run.json` | Palm Coast Run | 146 | 2:24 | Latin fusion for a long drive. FM keys and brass, congas, marimba |
 
-Songs 06 to 10 are original tunes after the many styles of the game composer Yuzo Koshiro. 11 to 13 are original too, after the 1980s synth scores of films like Beverly Hills Cop.
+Songs 06 to 10 are original tunes after the many styles of the game composer Yuzo Koshiro. 11 to 13 are original too, after the 1980s synth scores of films like Beverly Hills Cop, and so are 14 and 15, after the racing games F-Zero (Big Blue) and OutRun.
 
 ```sh
 make run SONG=songs/01_night_drive.json
@@ -110,7 +112,9 @@ On the SONGS screen: A opens the song under the cursor, Y starts a new one, X sa
 
 REC and the octave act on the piano keys, so on the Duo they need a keyboard attached.
 
-Tapping the bottom screen moves the cursor there. There are six effects: ARP (arpeggio), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill) and SLD (slide).
+On the INST screen, REVERB is how much of the instrument goes to the room all tracks share, and DETUNE adds a second oscillator a little off the first (pulse, saw and FM), which thickens leads and pads. Songs from before they existed have both at 0.
+
+Tapping the bottom screen moves the cursor there. There are seven effects: ARP (arpeggio), CHD (chord: two more notes, that many semitones up, e.g. 37 for a minor triad), RET (retrigger), CUT (cutoff), DLY (delay), KIL (kill) and SLD (slide).
 
 ## Architecture: built for sync and responsiveness
 

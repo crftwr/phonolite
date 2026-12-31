@@ -51,6 +51,10 @@ class Instrument:
     type: int = 0
     params: list = field(default_factory=lambda: [0.5, 0.002, 0.3, 0.4, 0.1, 1.0, 0.0, 0.5, 0.0, 0.0])
 
+    def __post_init__(self):
+        # DETUNE and REVERB came later: a song from before has neither, so 0
+        self.params = [*self.params, *[0.0] * (len(INST_PARAMS) - len(self.params))]
+
 
 #: The parameters an instrument screen shows for each type, with their range
 #: and what p1 / p2 mean for it: (index, label, lo, hi, step).
@@ -72,6 +76,9 @@ def inst_fields(type_: int) -> list[tuple[int, str, float, float, float]]:
     if p2[0] != "--":
         out.append((8, p2[0], p2[1], p2[2], p2[3]))
     out.append((9, "PAN", -1.0, 1.0, 0.05))
+    if type_ <= 2:                  # the tones; drums have one oscillator
+        out.append((10, "DETUNE", 0.0, 1.0, 0.02))
+    out.append((11, "REVERB", 0.0, 1.0, 0.02))
     return out
 
 
@@ -270,12 +277,12 @@ def demo_song(engine=None) -> Song:
     s.track_names = ["KICK", "SNARE", "HAT", "BASS", "LEAD", "BELL", "T7", "T8"]
     insts = [
         Instrument("KICK", 3, [1.0, 0.0005, 0.35, 0.0, 0.05, 1.0, 0.0, 6.0, 0.03, 0.0]),
-        Instrument("SNARE", 4, [0.55, 0.0005, 0.16, 0.0, 0.05, 0.75, 0.1, 0.7, 0.0, 0.0]),
-        Instrument("HAT", 5, [0.28, 0.0005, 0.05, 0.0, 0.03, 1.0, 0.0, 0.0, 0.0, 0.15]),
+        Instrument("SNARE", 4, [0.55, 0.0005, 0.16, 0.0, 0.05, 0.75, 0.1, 0.7, 0.0, 0.0, 0.0, 0.18]),
+        Instrument("HAT", 5, [0.28, 0.0005, 0.05, 0.0, 0.03, 1.0, 0.0, 0.0, 0.0, 0.15, 0.0, 0.08]),
         Instrument("ACID", 1, [0.5, 0.001, 0.25, 0.0, 0.06, 0.22, 0.7, 0.0, 0.6, 0.0]),
-        Instrument("SQLEAD", 0, [0.28, 0.004, 0.4, 0.5, 0.15, 0.6, 0.2, 0.25, 0.0, -0.25]),
-        Instrument("FMBELL", 2, [0.3, 0.001, 0.9, 0.0, 0.6, 1.0, 0.0, 3.5, 2.5, 0.3]),
-        Instrument("OHAT", 5, [0.25, 0.0005, 0.25, 0.0, 0.1, 1.0, 0.0, 0.0, 0.0, -0.15]),
+        Instrument("SQLEAD", 0, [0.28, 0.004, 0.4, 0.5, 0.15, 0.6, 0.2, 0.25, 0.0, -0.25, 0.3, 0.3]),
+        Instrument("FMBELL", 2, [0.26, 0.002, 1.8, 0.0, 1.0, 1.0, 0.0, 3.5, 0.9, 0.3, 0.12, 0.5]),
+        Instrument("OHAT", 5, [0.25, 0.0005, 0.25, 0.0, 0.1, 1.0, 0.0, 0.0, 0.0, -0.15, 0.0, 0.12]),
     ]
     for i, inst in enumerate(insts):
         s.insts[i] = inst
