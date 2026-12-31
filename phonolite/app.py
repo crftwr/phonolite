@@ -15,7 +15,8 @@ written on it. The shortcuts are the Duo's buttons, whichever device sends them:
     R2 alone             .                     EDIT ⇄ LIVE
     -                    1 .. 8                SONG CHAIN PHRASE INST KEYS DRUMS FX MIX
     A (confirm)          Enter                 put a value in / go inside / audition
-    B (cancel)           Backspace             clear
+    B (cancel)           Esc                   back: a level up, or out of a menu
+    R1 + B               Backspace             clear
     Y                    Z                     note OFF (phrase) / a new chain or phrase
     X                    X                     mute the track
     START                Space                 play / stop
@@ -130,8 +131,12 @@ def logical(event: Event, confirm: str = "south") -> tuple[str, object] | None:
         return (name, None) if name else None
     if event.means("enter") and k not in ("space",):
         return "a", None
-    if k in ("cancel", "backspace", "delete") or event.means("escape"):
+    if k in ("backspace", "delete"):
         return "b", None
+    if "r1" in mods and k in ("cancel", "east" if confirm == "south" else "south"):
+        return "b", None                              # R1 is for the value: here, away with it
+    if k == "cancel" or event.means("escape"):
+        return "back", None
     if k in ("north", "z"):
         return "y", None
     if k in ("west", "x"):
@@ -912,6 +917,16 @@ class Tracker:
         elif self.screen == "LAT":
             self.sync.latency.samples.clear()
             self.sync.jitter.samples.clear()
+
+    def on_back(self, _):
+        """Out of here: a level up, or off a screen that was opened. On the
+        LIVE screens the button has a job of its own."""
+        if self.screen == "LAT":
+            self.on_lat(None)
+        elif self.screen not in EDIT:
+            self.on_b(None)
+        elif self.screen != "SONG":
+            self.on_go(EDIT[EDIT.index(self.screen) - 1])
 
     def on_y(self, _):
         if self.screen == "SONGS":

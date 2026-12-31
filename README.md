@@ -96,7 +96,7 @@ MENU | SONG 02 › CHAIN 05 › PHRASE 08 › INST 05 | LIVE › | ▶ PLAY
 | INST | An instrument, the sound a step is played with |
 
 - **Going in:** touch a value to select it, touch it again to go inside. Touching a name in the bar goes there directly: the numbers in it say where the cursor leads. An empty cell touched again opens the pad that fills it.
-- **Going back:** touch a name further left.
+- **Going back:** touch a name further left, or press B.
 - **The bar at the bottom** has what is done most on the screen: open or add, NEW, CLEAR, − and + (held, they repeat), UNDO. **MORE** has the rest: copy, cut, paste, clone, big steps, tracks, mute, solo, tempo, octave, REC, FOLLOW and so on.
 - **PICK / DRAW** turns SONG, CHAIN and PHRASE into a touch pad for what the cursor is on, and **LIST** back.
 - **MENU** has SONGS, SAVE, HELP (the levels and all shortcuts), the visualizer and LATENCY.
@@ -147,7 +147,8 @@ INST is always a pad: large sliders, and the instrument sounds when the finger l
 | R2 alone | . | EDIT ⇄ LIVE |
 | — | 1 to 8 | SONG, CHAIN, PHRASE, INST, KEYS, DRUMS, FX, MIX |
 | A | Enter | Enter a value or audition it; on a filled cell, go one level down |
-| B | Backspace | Clear |
+| B | Esc | Back: INST → PHRASE → CHAIN → SONG, or out of a menu, SONGS or LATENCY |
+| R1 + B | Backspace | Clear |
 | Y | Z | OFF in a phrase; in SONG/CHAIN, create a new item with a free number |
 | X | X | Mute the track |
 | START | Space | Play/stop (PHRASE and INST loop the current phrase) |

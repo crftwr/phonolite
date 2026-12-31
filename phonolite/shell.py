@@ -19,7 +19,7 @@ REPEAT_AFTER, REPEAT_EVERY = 0.4, 0.09      # a button held, in seconds
 
 #: The shortcut of each action: (on the gamepad, on a keyboard).
 KEYS = {
-    ("a", None): ("A", "⏎"), ("b", None): ("B", "⌫"), ("y", None): ("Y", "Z"), ("x", None): ("X", "X"),
+    ("a", None): ("A", "⏎"), ("b", None): ("R1+B", "⌫"), ("back", None): ("B", "Esc"), ("y", None): ("Y", "Z"), ("x", None): ("X", "X"),
     ("play", None): ("START", "Space"), ("play_song", None): ("R2+ST", "⇧Space"),
     ("edit", (0, 1)): ("R1+↓", "⌥↓"), ("edit", (0, -1)): ("R1+↑", "⌥↑"),
     ("edit", (-1, 0)): ("R1+←", "⌥←"), ("edit", (1, 0)): ("R1+→", "⌥→"),
@@ -106,10 +106,10 @@ def actions(t) -> list[Act]:
                 Act("INST ›", "nav", (0, 1), repeat=True), _less(), _more(), Act("CLONE", "clone"), undo, more]
     if t.screen == "SONGS":
         return [Act("OPEN", "a", wide=2), Act("NEW SONG", "y", wide=2), Act("SAVE A COPY", "x", wide=2),
-                Act("SAVE", "save"), Act("BACK", "b")]
+                Act("SAVE", "save"), Act("BACK", "back")]
     if t.screen == "LAT":
         return [Act("CLICK ON/OFF", "play", wide=2, on=t.calib), _less(), _more(), _less("− 5", (-1, 0)),
-                _more("+ 5", (1, 0)), Act("RESET", "b"), Act("BACK", "lat", key=("SELECT", "Tab"))]
+                _more("+ 5", (1, 0)), Act("RESET", "b"), Act("BACK", "back")]
     if t.screen == "KEYS":
         return [rec, mute, solo, loop(t), Act("CLEAR", "clear_bar"), undo, more]
     if t.screen == "DRUMS":
@@ -117,7 +117,7 @@ def actions(t) -> list[Act]:
             return [Act("PADS", "view"), Act("CLEAR", "clear_bar"), mute, solo, loop(t), undo, more]
         return [rec, Act("CLICK", "click", on=t.click), loop(t), Act("CLEAR", "clear_bar"), Act("STEPS", "view"), undo, more]
     if t.screen == "FX":
-        return [Act("HOLD", "hold", on=t.live.hold, key=("Y", "Z")), Act("ALL OFF", "b"), loop(t), *bpm(t), more]
+        return [Act("HOLD", "hold", on=t.live.hold, key=("Y", "Z")), Act("ALL OFF", "back"), loop(t), *bpm(t), more]
     return [*bpm(t), loop(t), Act("ALL ON", "unmute"), Act("RESET", "faders"), more]
 
 
@@ -149,7 +149,7 @@ def more_actions(t) -> list[Act]:
         Act(f"SOLO T{t.track + 1}", "solo"), Act("ALL TRACKS ON", "unmute"),
         Act(f"PLAY ROW {t.song_row:02X}", "play_song"), loop(t), Act("● REC", "rec", on=t.recording),
         Act("OCTAVE −", "octave", -1, repeat=True), Act("OCTAVE +", "octave", 1, repeat=True),
-        *bpm(t), Act("SAVE", "save"), Act("CLOSE", "more", key=("B", "⌫"))]
+        *bpm(t), Act("SAVE", "save"), Act("CLOSE", "more", key=("B", "Esc"))]
 
 
 def menu_actions(t) -> list[Act]:
@@ -290,7 +290,7 @@ class Shell:
     def button(self, name: str, arg, t_in: int) -> bool:
         """What a key does while a sheet is open. False: what it always does."""
         t = self.t
-        if name == "b":
+        if name in ("b", "back"):
             t.sheet = None
         elif t.sheet == "buttons":
             return False
@@ -439,7 +439,7 @@ class Shell:
         rows = [("✚" if pad else "Arrows", "move"), ("R1 + ✚" if pad else "⌥ + arrows", "change the value"),
                 ("L1 + ←→" if pad else "⇧ + ←→", "go in / out"), ("L1 + ↑↓" if pad else "⇧ + ↑↓", "track"),
                 *((self.shortcut(a), what) for a, what in (
-                    (Act("", "a"), "add / open"), (Act("", "b"), "clear"), (Act("", "y"), "new / note off"),
+                    (Act("", "a"), "add / open"), (Act("", "back"), "back"), (Act("", "b"), "clear"), (Act("", "y"), "new / note off"),
                     (Act("", "x"), "mute"), (Act("", "play"), "play / stop"), (Act("", "menu"), "menu"),
                     (Act("", "view"), "list / draw"), (Act("", "live"), "edit / live"),
                     (Act("", "visual"), "visualizer"), (Act("", "songs"), "songs"), (Act("", "save"), "save"),

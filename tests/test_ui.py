@@ -578,6 +578,32 @@ def test_the_way_down_and_back():
     e.close()
 
 
+def test_b_goes_back_and_never_clears():
+    e, b, app = setup()
+    t = app.t
+    before = t.song.to_json()
+    for back in (lambda: pad(app, "b"), lambda: app.on_event(key("escape"))):
+        t.on_go("INST")
+        seen = []
+        for _ in range(4):
+            back()
+            seen.append(t.screen)
+        assert seen == ["PHRASE", "CHAIN", "SONG", "SONG"], seen
+        t.on_go("PHRASE")
+        for opened in (t.on_songs, t.on_lat, t.on_menu, t.on_more, t.on_help):
+            opened(None)
+            back()
+            assert (t.screen, t.sheet) == ("PHRASE", None), opened
+    assert t.song.to_json() == before
+    for clear in (lambda: pad(app, "r1+b"), lambda: app.on_event(key("backspace"))):
+        t.phrase_step, t.phrase_col = 0, 0
+        assert t.song.phrases[5][0].note
+        clear()
+        assert t.screen == "PHRASE" and not t.song.phrases[5][0].note
+        t.on_undo(None)
+    e.close()
+
+
 def test_everything_is_a_touch_away():
     """Every action a key has is a button on some screen's bar, in MORE, MENU
     or the bar at the top - and each of the buttons works."""
@@ -643,7 +669,7 @@ def shortcut_does(text, source):
     mods = {"⌥": "alt", "⇧": "shift", "⌘": "cmd"}
     held = [mods[c] for c in text if c in mods]
     k = "".join(c for c in text if c not in mods)
-    k = {"⏎": "enter", "⌫": "backspace", "Space": "space", "Tab": "tab", "↑": "up", "↓": "down", "←": "left", "→": "right"}.get(k, k.lower())
+    k = {"⏎": "enter", "⌫": "backspace", "Esc": "escape", "Space": "space", "Tab": "tab", "↑": "up", "↓": "down", "←": "left", "→": "right"}.get(k, k.lower())
     return app_logical(key(k, *held))
 
 
@@ -812,8 +838,10 @@ def test_the_buttons_are_asked_for():
             assert t.song.phrases[5][1].note
             press(confirm, "l2")
             assert t.clipboard and t.message == "COPIED"
-            press(other)
-            assert not t.song.phrases[5][1].note
+            press(other, "r1")                                  # clear
+            assert not t.song.phrases[5][1].note and t.screen == "PHRASE"
+            press(other)                                        # back
+            assert t.screen == "CHAIN"
             t.input_source = "pad"
             ok = "A" if printed == confirm else "B"
             assert t.shell.shortcut(shell.Act("", "copy")) == f"L2+{ok}"
