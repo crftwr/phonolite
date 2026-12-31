@@ -1,4 +1,5 @@
-# The product page, https://crftwr.github.io/phonolite/ (GitHub Pages, main:/docs).
+# The product page, https://crftwr.github.io/phonolite/ (GitHub Pages,
+# built by .github/workflows/pages.yml).
 title: Phonolite
 url: https://crftwr.github.io
 baseurl: /phonolite

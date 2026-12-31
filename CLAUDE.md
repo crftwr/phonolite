@@ -38,7 +38,7 @@ make android       # the APK; then make android-emulator, make android-run (andr
 | `phonolite/visual.py` | The sound visualizer behind the top screen: what its pictures are told each frame |
 | `phonolite/scenes.py` | Its pictures: a PuiKit render graph each, all fed by the same block (`FRAME`) |
 | `android_app/` | Android: Kotlin shell (`MainActivity`, `PhonoView`), Python entry point, build scripts. Runs the same `phonolite` package |
-| `docs/` | The product page, https://crftwr.github.io/phonolite/, in English and Japanese; change both together |
+| `docs/` | The product page, https://crftwr.github.io/phonolite/, in English and Japanese; change both together. Its films (`docs/video/`) stay out of git: they are files of a GitHub Release, which `.github/workflows/pages.yml` fetches |
 
 ## Rules that keep the timing right
 

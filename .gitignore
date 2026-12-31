@@ -13,3 +13,4 @@ android_app/keystore.properties
 *.jks
 *.keystore
 demo/*.mp4
+docs/video/
