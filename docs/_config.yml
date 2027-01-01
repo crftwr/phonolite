@@ -4,7 +4,7 @@ title: Phonolite
 url: https://crftwr.github.io
 baseurl: /phonolite
 repo: https://github.com/crftwr/phonolite
-version: 1.2.0        # the release the download buttons fetch
+version: 1.2.1        # the release the download buttons fetch
 markdown: kramdown
 kramdown:
   input: GFM
