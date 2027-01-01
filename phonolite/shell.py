@@ -12,6 +12,7 @@ import math
 from dataclasses import dataclass
 
 from .buttons import QUESTIONS
+from .naming import COLUMNS
 from .model import hex2
 from .ui import (ACT_H, AMBER, BG, CAP, CYAN, DIM, EDGE, EDIT, FAINT, GREEN, LIVE, NAV_H, TEXT, TOP_Y, WINDOW)
 
@@ -82,6 +83,8 @@ def actions(t) -> list[Act]:
     s, undo, more = t.song, Act("UNDO", "undo", repeat=True), Act("MORE…", "more", on=t.sheet == "more")
     rec = Act("● REC", "rec", on=t.recording)
     mute, solo = muting(t, "MUTE"), Act("SOLO", "solo")
+    if t.sheet == "name":
+        return naming_actions(t)
     if t.layer:
         return layer_actions(t)
     if t.screen in ("SONG", "CHAIN"):
@@ -103,9 +106,10 @@ def actions(t) -> list[Act]:
         return [first, Act("OFF", "y"), Act("CLEAR", "b"), _less(), _more(), view, undo, more]
     if t.screen == "INST":
         return [Act("HEAR IT", "a", wide=2), Act("‹ INST", "nav", (0, -1), repeat=True),
-                Act("INST ›", "nav", (0, 1), repeat=True), _less(), _more(), Act("CLONE", "clone"), undo, more]
+                Act("INST ›", "nav", (0, 1), repeat=True), _less(), _more(), Act("NAME", "name_inst"), Act("CLONE", "clone"), undo, more]
     if t.screen == "SONGS":
         return [Act("OPEN", "a", wide=2), Act("NEW SONG", "y", wide=2), Act("SAVE A COPY", "x", wide=2),
+                Act("RENAME", "name_song"),
                 Act("SAVE", "save"), Act("BACK", "back")]
     if t.screen == "LAT":
         return [Act("CLICK ON/OFF", "play", wide=2, on=t.calib), _less(), _more(), _less("− 5", (-1, 0)),
@@ -119,6 +123,15 @@ def actions(t) -> list[Act]:
     if t.screen == "FX":
         return [Act("HOLD", "hold", on=t.live.hold, key=("Y", "Z")), Act("ALL OFF", "back"), loop(t), *bpm(t), more]
     return [*bpm(t), loop(t), Act("ALL ON", "unmute"), Act("RESET", "faders"), more]
+
+
+def naming_actions(t) -> list[Act]:
+    """Below the letters of "name"."""
+    return [Act("OK", "name_ok", wide=2, key=("START", "⏎")), Act("SPACE", "type", " ", key=("Y", "Space")),
+            Act("DELETE", "name_delete", repeat=True, key=("X", "⌫")), Act("CLEAR", "name_clear"),
+            Act("‹", "caret", -1, repeat=True, key=("L1", "←")), Act("›", "caret", 1, repeat=True, key=("R1", "→")),
+            Act("abc" if t.naming.upper else "ABC", "name_case", key=("L2", "")),
+            Act("CANCEL", "name_cancel", key=("B", "Esc"))]
 
 
 def layer_actions(t) -> list[Act]:
@@ -158,6 +171,9 @@ def menu_actions(t) -> list[Act]:
         Act("SAVE", "save", note=f"to {t.path.stem if t.path else 'song.phonolite'}"),
         Act("HELP", "help", note="how a song is built, and the shortcuts"),
         Act(f"VISUAL: {t.visual or 'OFF'}", "visual", note="a moving picture behind the top screen"),
+        Act("NAME SONG", "name_song", note="what its file is called"),
+        Act(f"NAME TRACK {t.track + 1}", "name_track", note=f"now {t.song.track_names[t.track]}"),
+        Act(f"NAME INST {t.inst_here():02X}", "name_inst", note=f"now {t.song.insts[t.inst_here()].name}"),
         Act("LATENCY", "lat", note="match what is seen to what is heard"),
         Act("BUTTONS", "buttons", note="which gamepad button is OK, which goes back"),
         Act("EXPORT WAV", "export", on=t.export is not None, note="the song once, with the mutes and faders"),
@@ -166,10 +182,19 @@ def menu_actions(t) -> list[Act]:
     ]
 
 
-SHEETS = {"more": (more_actions, 5, "MORE"), "menu": (menu_actions, 2, "MENU")}
+def letters(t) -> list[Act]:
+    return [Act(c, "type", c) for c in t.naming.keys()]
+
+
+SHEETS = {"more": (more_actions, 5, "MORE"), "menu": (menu_actions, 2, "MENU"), "name": (letters, COLUMNS, "NAME")}
+#: What is done while a name is typed.
+TYPING = {"type", "name_delete", "name_clear", "name_case", "caret", "name_ok", "name_cancel"}
+#: ... and by which of the pad's buttons, as they are called elsewhere.
+PAD_TYPING = {"x": ("name_delete", None), "b": ("name_delete", None), "y": ("type", " "), "play": ("name_ok", None),
+              "view": ("name_case", None), "back": ("name_cancel", None)}
 #: A sheet stays open for these: they are used several times in a row.
 STAYS = {"edit", "jump", "nav", "track", "tempo", "tap_tempo", "octave", "undo", "redo", "mute", "solo", "unmute", "rec",
-         "follow", "loop_row", "visual"}
+         "follow", "loop_row", "visual", *TYPING}
 
 LEVELS = (
     ("SONG", "One column a track. The rows play from top to bottom; each cell is a chain."),
@@ -224,7 +249,7 @@ class Shell:
         make, cols, _ = SHEETS[self.t.sheet]
         acts = make(self.t)
         rows = math.ceil(len(acts) / cols)
-        top, end = TOP_Y + 1.6, h - ACT_H - 0.6
+        top, end = TOP_Y + (4.4 if self.t.sheet == "name" else 1.6), h - ACT_H - 0.6
         cw, rh = (w - 1.8) / cols, min(5.0, (end - top) / rows)
         return [(0.9 + i % cols * cw, top + i // cols * rh, cw, rh, a) for i, a in enumerate(acts)]
 
@@ -289,10 +314,26 @@ class Shell:
         if not 0 <= self.page < HELP_PAGES:
             self.page, self.t.sheet = 0, None
 
+    def typed(self, event) -> tuple[str, object] | None:
+        """What a real keyboard does to a name being typed; None for the rest."""
+        # a D-pad's directions come as arrows too, but they choose the letter
+        if self.t.sheet != "name" or event.hints.get("gamepad") or event.modifiers & {"cmd", "ctrl", "alt"}:
+            return None
+        if event.char and event.char.isprintable():     # one no name can have is let go: it is no shortcut here
+            return "type", event.char
+        return {"enter": ("name_ok", None), "backspace": ("name_delete", None), "left": ("caret", -1),
+                "right": ("caret", 1)}.get(event.key)
+
     def button(self, name: str, arg, t_in: int) -> bool:
         """What a key does while a sheet is open. False: what it always does."""
         t = self.t
-        if name in ("b", "back"):
+        if t.sheet == "name" and name not in ("move", "a"):
+            if name in ("menu", "quit"):
+                return False
+            act = ("caret", arg) if name == "track" else PAD_TYPING.get(name)
+            if act:
+                t.act(*act, t_in)
+        elif name in ("b", "back"):
             t.sheet = None
         elif t.sheet == "buttons":
             return False
@@ -388,10 +429,13 @@ class Shell:
                 p.pill(p.w / 2 - 2 + dx * 5, 8.2 + dy * 2.5, 4, 2, AMBER if want else CAP, None)
             return
         _, _, title = SHEETS[t.sheet]
-        view.window(p, t, title, f"on {t.screen}" if t.sheet == "more" else "", state=False)
+        if t.sheet == "name":
+            self._draw_name(view, p)
+        else:
+            view.window(p, t, title, f"on {t.screen}" if t.sheet == "more" else "", state=False)
         for i, (x, y, w, h, act) in enumerate(self.sheet(p.w, p.h)):
             chosen = i == self.cursor and t.input_source == "pad"
-            if t.sheet == "more":
+            if t.sheet != "menu":
                 self._key(p, x, y, w, h, act, chosen)
                 continue
             p.pill(x + 0.2, y + 0.2, w - 0.4, h - 0.4, CAP, 9.0, TEXT if chosen else EDGE)
@@ -399,6 +443,14 @@ class Shell:
             p.label(x + 1.4, y + h / 2 + 0.1, self._fit(p, act.note, w - 2.4), DIM)
             low = self.shortcut(act)
             p.label(x + w - 1.4 - p.label_width(low), y + h / 2 - 1.1, low, DIM)
+
+    def _draw_name(self, view, p) -> None:
+        n, y = self.t.naming, TOP_Y + 1.7
+        view.window(p, self.t, n.title, f"{len(n.text)} of {n.limit} letters", state=False)
+        p.pill(1.1, y, p.w - 2.2, 2.2, CAP, 7.0, EDGE)
+        end = p.label(2.2, y + 0.6, n.text[:n.caret], TEXT, bold=True)
+        p.rect(end + 0.05, y + 0.45, 0.15, 1.3, AMBER)
+        p.label(end + 0.25, y + 0.6, n.text[n.caret:], TEXT, bold=True)
 
     def _draw_help(self, view, p) -> None:
         t, y = self.t, TOP_Y + 1.6

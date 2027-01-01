@@ -174,6 +174,12 @@ class Song:
         if self.engine:
             self.engine.set_inst(i, inst.type, inst.params)
 
+    def set_track_name(self, track: int, name: str) -> None:
+        """Only shown: the engine does not know it."""
+        if self.track_names[track] != name:
+            self._keep(self.set_track_name, track, self.track_names[track])
+        self.track_names[track] = name
+
     def set_tempo(self, bpm: float) -> None:
         bpm = max(20.0, min(400.0, bpm))
         if bpm != self.bpm:

@@ -67,12 +67,13 @@ from .export import Export, first_row, free_name
 from .library import Library
 from .live import Live, chain_length, own_phrase
 from .model import Instrument, Song, Step, demo_song, inst_fields, new_song
+from .naming import Naming
 from .now import NowPlaying
 from .sync import AVSync
 from . import visual
 from .pads import Pads
 from .scenes import SCENES, scene
-from .shell import Shell
+from .shell import TYPING, Shell
 from .ui import (EDIT, LIVE, ROWS_Y, BottomView, TopView, chain_columns, column_at, list_rows, phrase_columns,
                  song_columns)
 
@@ -80,6 +81,7 @@ TOP_SIZE = (96, 27)        # base units: 16:9 at the Duo's cell pitch
 BOTTOM_SIZE = (64, 24)     # 4:3
 PIANO = "awsedftgyhujk"    # C .. C, like most DAWs' computer keyboard
 CLICK_TRACK, CLICK_INST = 7, 31
+TRACK_NAME, INST_NAME, SONG_NAME = 8, 8, 32     # the longest names, in characters
 
 ARROWS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0),
           "dpad_up": (0, -1), "dpad_down": (0, 1), "dpad_left": (-1, 0), "dpad_right": (1, 0)}
@@ -190,7 +192,8 @@ class Tracker:
         self.screen = "PHRASE"
         self.prev_screen = "PHRASE"
         self.view = "list"                  # or "draw": the touch pads of SONG, CHAIN and PHRASE
-        self.sheet: str | None = None       # what is open over the screen: "more", "menu", "help"
+        self.sheet: str | None = None       # what is open over the screen: "more", "menu", "help", "name"
+        self.naming: Naming | None = None   # the name typed on "name"
         self.edit_screen, self.live_screen = "PHRASE", "KEYS"       # where L2's and R2's side was left
         self.shell = Shell(self)
         self._buttons_file = self.library.last.with_name("buttons.json") if self.library.last else None
@@ -461,6 +464,87 @@ class Tracker:
                 return self.say(f"NOT SAVED: {e.strerror}", 3)
             self.say(f"{self.buttons.names()['A']} IS OK, {self.buttons.names()['B']} GOES BACK", 3)
 
+    # names ------------------------------------------------------------------------
+
+    def _name(self, naming: Naming) -> None:
+        self.naming, self.sheet = naming, None
+        self._sheet("name")
+
+    def on_name_track(self, _):
+        song, track = self.song, self.track
+
+        def done(text):
+            song.set_track_name(track, text or f"T{track + 1}")
+        self._name(Naming(f"NAME OF TRACK {track + 1}", song.track_names[track], TRACK_NAME, done))
+
+    def inst_here(self) -> int:
+        """The instrument the cursor leads to."""
+        inst = self.trail()[3]
+        return self.last_inst if inst is None else inst
+
+    def on_name_inst(self, _):
+        song, i = self.song, self.inst_here()
+        nameless = Instrument().name
+
+        def done(text):
+            inst = song.insts[i]
+            song.set_inst(i, Instrument(text or nameless, inst.type, list(inst.params)))
+        name = song.insts[i].name
+        self._name(Naming(f"NAME OF INST {i:02X}", "" if name == nameless else name, INST_NAME, done))
+
+    def on_name_song(self, _):
+        """On SONGS the file the cursor is on, elsewhere the open song."""
+        path = self.path
+        if self.screen == "SONGS" and self.files:
+            path = self.files[self.file_row]
+            if self.library.is_bundled(path):
+                return self.say("A SAMPLE: OPEN IT FIRST", 3)
+
+        def done(text):
+            if not text:
+                return "TYPE A NAME"
+            is_open = path is None or self.is_open(path)
+            try:
+                new = self.library.rename(path or self.library.fresh("untitled"), text)
+                if is_open and not new.exists():        # it was never saved
+                    self.song.save(new)
+                    self._saved = self.song.text()
+                if is_open:
+                    self.path = new
+                    self.library.opened(new)
+            except OSError as e:
+                return e.strerror if isinstance(e, FileExistsError) else f"NOT RENAMED: {e.strerror}"
+            if self.screen == "SONGS":
+                self._list_songs()
+                self.file_row = next((i for i, p in enumerate(self.files) if p == new), self.file_row)
+            self.say(f"NOW CALLED {new.stem}")
+        name = path.stem.removesuffix(".phonolite") if path else ""
+        self._name(Naming("NAME OF THE SONG", name, SONG_NAME, done, upper=False))
+
+    def on_type(self, char):
+        self.naming.type(char)
+
+    def on_name_delete(self, _):
+        self.naming.delete()
+
+    def on_name_clear(self, _):
+        self.naming.clear()
+
+    def on_name_case(self, _):
+        self.naming.upper = not self.naming.upper
+
+    def on_caret(self, d):
+        self.naming.move(d)
+
+    def on_name_ok(self, _):
+        wrong = self.naming.done(self.naming.text.strip())
+        if wrong:
+            return self.say(wrong, 3)
+        self.sheet = None
+
+    def on_name_cancel(self, _):
+        self.sheet = None
+
     def _sheet(self, name):
         self.pads.end(self.engine.now_ns())
         self.sheet = None if self.sheet == name else name
@@ -482,14 +566,14 @@ class Tracker:
                     self.on_buttons(None)
                 self.dirty = True
                 return True
-            act = logical(event, self.buttons.confirm)
+            act = self.shell.typed(event) or logical(event, self.buttons.confirm)
             if act is None:
                 return False
             name, arg = act
             if name == "move" and self.drumming() and not self.sheet and str(letter).endswith(REPEAT):
                 return False                 # a pad held is one hit
             self.song.mark()             # one press is one step to undo
-            if not (self.sheet and self.shell.button(name, arg, t_in)):
+            if not (self.sheet and name not in TYPING and self.shell.button(name, arg, t_in)):
                 self.act(name, arg, t_in)
             self.dirty = True
             return True
@@ -1190,8 +1274,9 @@ class Tracker:
             return self.say(f"NOTHING TO {name}")
         setter, args = edit
         what = {"set_song": "SONG", "set_chain": "CHAIN", "set_step": "PHRASE", "set_inst": "INST",
-                "set_tempo": "BPM"}[setter.__name__]
-        self.say(f"{name} {what}" + ("" if what == "BPM" else f" {args[0]:02X}"))
+                "set_tempo": "BPM", "set_track_name": "TRACK"}[setter.__name__]
+        number = "" if what == "BPM" else f" {args[0] + 1}" if what == "TRACK" else f" {args[0]:02X}"
+        self.say(f"{name} {what}{number}")
 
     def on_play_song(self, _):
         """The song from the cursor's row, whatever the screen and what plays."""

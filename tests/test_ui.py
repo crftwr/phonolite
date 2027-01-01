@@ -1189,6 +1189,115 @@ def test_songs_are_opened_made_and_copied():
     e.close()
 
 
+def test_names_are_typed():
+    """By finger, by the pad and on a keyboard: a track, an instrument, a song."""
+    e, b, app = setup()
+    t = app.t
+
+    def press(label):
+        places = [(x + w / 2, BOTTOM_SIZE[1] - 1.2, a) for x, w, a in t.shell.bar(BOTTOM_SIZE[0])] + \
+            [(x + w / 2, y + h / 2, a) for x, y, w, h, a in t.shell.sheet(*BOTTOM_SIZE)]
+        touch(app, next((x, y) for x, y, a in places if a.label == label))
+
+    def menu(label):
+        t.sheet = None
+        t.on_menu(None)
+        press(label)
+        assert t.sheet == "name"
+
+    # a finger
+    before = t.song.to_json()
+    menu("NAME TRACK 4")
+    press("CLEAR")
+    for c in ("S", "U", "B", "SPACE", "2"):
+        press(c)
+    press("‹")
+    press("DELETE")
+    _, bottom = screens(b, app)
+    print("\n".join(bottom))
+    assert any("NAME OF TRACK 4" in r for r in bottom) and any("Q" in r and "P" in r for r in bottom)
+    for x, y, w, h, _ in t.shell.sheet(*BOTTOM_SIZE):
+        assert x >= 0 and x + w <= BOTTOM_SIZE[0] and y + h <= BOTTOM_SIZE[1] - shell.ACT_H
+    press("OK")
+    assert t.sheet is None and t.song.track_names[3] == "SUB2"
+    assert Song.from_json(t.song.to_json()).track_names[3] == "SUB2"
+    t.on_undo(None)
+    assert t.song.to_json() == before and t.message == "UNDO TRACK 4"
+    menu("NAME TRACK 4")                                        # nothing: the number again
+    press("CLEAR")
+    press("OK")
+    assert t.song.track_names[3] == "T4"
+    # the pad: DELETE, letters by the D-pad, SPACE, the caret, and B that goes back
+    t.on_go("INST")
+    inst, screen = t.inst, t.screen
+    sound = t.song.insts[inst]
+    press("NAME")
+    for _ in sound.name:
+        pad(app, "x")
+    t.shell.cursor = 0
+    for k in ("a", "dpad_down", "dpad_right", "a", "y", "a", "l1", "l1", "x", "start"):       # 1 W _ W
+        app.on_event(key(k)) if k == "l1" else pad(app, k)      # l1 comes when it is let go
+    assert t.sheet is None and t.song.insts[inst].name == "1 W", t.song.insts[inst].name
+    assert (t.song.insts[inst].type, t.song.insts[inst].params) == (sound.type, sound.params)
+    press("NAME")
+    pad(app, "a")
+    pad(app, "b")
+    assert t.sheet is None and t.screen == screen and t.song.insts[inst].name == "1 W"
+    # a keyboard: its letters are letters, not shortcuts
+    press("NAME")
+    for _ in range(3):
+        app.on_event(key("backspace"))
+    for c in "xzrv1,ww[wwwww":
+        app.on_event(key(c, char=c))
+    app.on_event(key("space", char=" "))
+    app.on_event(key("s", "cmd", char="s"))
+    assert t.naming.text == "XZRV1WWW", t.naming.text
+    assert (e.clock().playing, t.recording, t.path) == (0, False, None)
+    app.on_event(key("left"))
+    app.on_event(key("backspace"))
+    app.on_event(key("enter"))
+    assert t.song.insts[inst].name == "XZRV1WW" and t.sheet is None
+    # the song's file
+    samples = Path(__file__).resolve().parent.parent / "songs"
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        own = d / "song.phonolite.json"
+        t.library = Library(d / "songs", bundled=samples, extra=own, last=d / "last_song")
+
+        def rename(text, where="NAME SONG"):
+            menu(where) if where == "NAME SONG" else press(where)
+            press("CLEAR")
+            for c in text:
+                app.on_event(key("space" if c == " " else c.lower(), char=c))
+            app.on_event(key("enter"))
+
+        rename("First one")                                     # never saved: now it is
+        assert t.path == d / "songs" / "First one.json" and Song.load(t.path).song == t.song.song and not t.edited()
+        t.path = own
+        t.on_save(None)
+        t.song.set_tempo(99)
+        rename("")
+        assert t.sheet == "name" and t.message == "TYPE A NAME"
+        for taken in ("first ONE", "01_night_drive"):
+            rename(taken)
+            assert t.sheet == "name" and "TAKEN" in t.message and t.path == own and own.exists()
+        rename("Mine")
+        assert t.path == d / "songs" / "Mine.json" and not own.exists() and t.edited() and Song.load(t.path).bpm == 124
+        assert t.library.last_opened() == t.path
+        rename("mine")                                          # only other capitals
+        assert [p.name for p in (d / "songs").iterdir() if p.name.lower() == "mine.json"] == ["mine.json"]
+        # on SONGS, the one the cursor is on
+        t.on_songs(None)
+        t.file_row = [p.name for p in t.files].index("First one.json")
+        rename("second", "RENAME")
+        assert t.screen == "SONGS" and t.files[t.file_row].name == "second.json" and t.path.name == "mine.json"
+        t.file_row = [p.name for p in t.files].index("02_pixel_quest.json")
+        press("RENAME")
+        assert t.sheet is None and "SAMPLE" in t.message
+        assert (samples / "02_pixel_quest.json").exists()
+    e.close()
+
+
 def test_the_sample_songs_can_be_made_on_the_screens():
     """Every sound in songs/ has values that INST's steps lead to, from an
     instrument of a new song. Notes, chains and effects are within their ranges."""

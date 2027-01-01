@@ -106,7 +106,8 @@ MENU | SONG 02 › CHAIN 05 › PHRASE 08 › INST 05 | LIVE › | ▶ PLAY
 - **Going back:** touch a name further left, or press B.
 - **The bar at the bottom** has what is done most on the screen: open or add, NEW, CLEAR, − and + (held, they repeat), UNDO. **MORE** has the rest: copy, cut, paste, clone, big steps, tracks, mute, solo, tempo, octave, REC, FOLLOW and so on.
 - **PICK / DRAW** turns SONG, CHAIN and PHRASE into a touch pad for what the cursor is on, and **LIST** back.
-- **MENU** has SONGS, SAVE, HELP (the levels and all shortcuts), the visualizer, LATENCY, EXPORT WAV and the privacy policy.
+- **MENU** has SONGS, SAVE, HELP (the levels and all shortcuts), the visualizer, the names, LATENCY, EXPORT WAV and the privacy policy.
+- **Names:** MENU names the song, the track and the instrument the cursor is on; NAME on INST and RENAME on SONGS do the same there. Letters are typed on the screen, by touch or with the D-pad and A, or on a real keyboard. Naming a song renames its file; a sample has to be opened first.
 - **EXPORT WAV** writes the song as it plays from its first row, once through, with the echo and reverb ringing out: 48 kHz, 16 bits, stereo. Mutes and faders count; the performance effects do not. On Android you choose where it goes; on a computer it goes to `~/Music/Phonolite`. You can go on playing and editing meanwhile.
 - SONG and SONGS scroll with the finger.
 
@@ -190,6 +191,7 @@ Held, L2 and R2 give the buttons a second set of functions; the bottom bar shows
 | On | The buttons |
 |---|---|
 | SONGS | A opens the song, Y starts a new one, X saves the open song as a numbered copy and goes on in it, B goes back |
+| A name | D-pad and A: a letter; X: delete; Y: space; L1 / R1: the caret; L2: capitals or small letters; START: OK; B: cancel |
 | KEYS | D-pad: track and octave; R1 + D-pad: instrument; A: the last note again |
 | DRUMS | A, B, X, Y, left, right (a s d f g h on a keyboard): the pads; up/down: ROLL |
 | DRUMS, STEPS | D-pad: drum and step; A: hit on/off; B: clear; R1 + D-pad: velocity; Y: play the drum |

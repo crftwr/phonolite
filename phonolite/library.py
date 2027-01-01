@@ -3,6 +3,7 @@ with the app (Android), which are copied there when first opened."""
 
 from __future__ import annotations
 
+import errno
 import shutil
 from pathlib import Path
 
@@ -51,6 +52,18 @@ class Library:
         while f"{stem}_{n:02d}.json".lower() in taken or (self.folder / f"{stem}_{n:02d}.json").exists():
             n += 1
         return self.folder / f"{stem}_{n:02d}.json"
+
+    def rename(self, path: Path, stem: str) -> Path:
+        """Give a song's file another name. It goes into the folder, if it was
+        kept outside. FileExistsError: a song has that name, maybe a bundled one."""
+        new = self.folder / f"{stem}.json"
+        taken = new.name.lower() in {p.name.lower() for p in self.songs() if p != path}
+        if taken or (new.exists() and not (path.exists() and new.samefile(path))):
+            raise FileExistsError(errno.EEXIST, "THE NAME IS TAKEN")
+        self.folder.mkdir(parents=True, exist_ok=True)
+        if path.exists():
+            path.rename(new)
+        return new
 
     def opened(self, path: Path) -> None:
         if self.last:
