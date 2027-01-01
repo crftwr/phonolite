@@ -79,5 +79,5 @@ adb emu screenrecord start --time-limit 10 "$PWD/rec.webm"                 # vid
 ## Not done yet
 
 - On a Retroid Pocket Duo (Android 16) 1.1.0 starts, with the top view on the top screen and the editor on the bottom one, plays without dropouts and exports a song.
-- Songs cannot be renamed or deleted on the device.
+- Songs cannot be deleted on the device.
 - The emulator's audio latency (about 115 ms) says nothing about the device's.
