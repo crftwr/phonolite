@@ -1211,11 +1211,11 @@ def test_names_are_typed():
     press("CLEAR")
     for c in ("S", "U", "B", "SPACE", "2"):
         press(c)
-    press("‹")
-    press("DELETE")
+    press("←")
+    press("DEL")
     _, bottom = screens(b, app)
     print("\n".join(bottom))
-    assert any("NAME OF TRACK 4" in r for r in bottom) and any("Q" in r and "P" in r for r in bottom)
+    assert any("NAME OF TRACK 4" in r for r in bottom) and any("Q" in r and "P" in r for r in bottom), bottom
     for x, y, w, h, _ in t.shell.sheet(*BOTTOM_SIZE):
         assert x >= 0 and x + w <= BOTTOM_SIZE[0] and y + h <= BOTTOM_SIZE[1] - shell.ACT_H
     press("OK")
@@ -1243,6 +1243,24 @@ def test_names_are_typed():
     pad(app, "a")
     pad(app, "b")
     assert t.sheet is None and t.screen == screen and t.song.insts[inst].name == "1 W"
+    # down to SPACE and up again is the same key; an end of a row is an end
+    press("NAME")
+    at = lambda: t.shell.sheet(*BOTTOM_SIZE)[t.shell.cursor][4].label
+    for k, label in (("dpad_left", "Q"), ("dpad_right", "W"), ("dpad_down", "S"), ("dpad_down", "Z"), ("dpad_down", "SPACE"),
+                     ("dpad_down", "SPACE"), ("dpad_up", "Z"), ("dpad_up", "S"), ("dpad_up", "W"), ("dpad_up", "2")):
+        pad(app, k)
+        assert at() == label, (k, at(), label)
+    # Shift: once for a letter, twice to stay, again to end it
+    press("CLEAR")
+    press("CAPS")
+    for k in ("a", "⇧", "3", "B", "c"):
+        press(k)
+    press("⇧")
+    press("⇧")
+    for k in ("D", "E", "CAPS", "f"):
+        press(k)
+    assert t.naming.text == "a3BcDEf", t.naming.text
+    press("CANCEL")
     # a keyboard: its letters are letters, not shortcuts
     press("NAME")
     for _ in range(3):

@@ -191,7 +191,7 @@ Held, L2 and R2 give the buttons a second set of functions; the bottom bar shows
 | On | The buttons |
 |---|---|
 | SONGS | A opens the song, Y starts a new one, X saves the open song as a numbered copy and goes on in it, B goes back |
-| A name | D-pad and A: a letter; X: delete; Y: space; L1 / R1: the caret; L2: capitals or small letters; START: OK; B: cancel |
+| A name | D-pad and A: a letter; X: delete; Y: space; L1 / R1: the caret; L2: Shift (twice: it stays on); START: OK; B: cancel |
 | KEYS | D-pad: track and octave; R1 + D-pad: instrument; A: the last note again |
 | DRUMS | A, B, X, Y, left, right (a s d f g h on a keyboard): the pads; up/down: ROLL |
 | DRUMS, STEPS | D-pad: drum and step; A: hit on/off; B: clear; R1 + D-pad: velocity; Y: play the drum |

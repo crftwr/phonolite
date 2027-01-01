@@ -12,7 +12,7 @@ import math
 from dataclasses import dataclass
 
 from .buttons import QUESTIONS
-from .naming import COLUMNS
+from . import naming
 from .model import hex2
 from .ui import (ACT_H, AMBER, BG, CAP, CYAN, DIM, EDGE, EDIT, FAINT, GREEN, LIVE, NAV_H, TEXT, TOP_Y, WINDOW)
 
@@ -127,10 +127,7 @@ def actions(t) -> list[Act]:
 
 def naming_actions(t) -> list[Act]:
     """Below the letters of "name"."""
-    return [Act("OK", "name_ok", wide=2, key=("START", "⏎")), Act("SPACE", "type", " ", key=("Y", "Space")),
-            Act("DELETE", "name_delete", repeat=True, key=("X", "⌫")), Act("CLEAR", "name_clear"),
-            Act("‹", "caret", -1, repeat=True, key=("L1", "←")), Act("›", "caret", 1, repeat=True, key=("R1", "→")),
-            Act("abc" if t.naming.upper else "ABC", "name_case", key=("L2", "")),
+    return [Act("OK", "name_ok", wide=2, key=("START", "⏎")), Act("CLEAR", "name_clear"),
             Act("CANCEL", "name_cancel", key=("B", "Esc"))]
 
 
@@ -182,16 +179,25 @@ def menu_actions(t) -> list[Act]:
     ]
 
 
-def letters(t) -> list[Act]:
-    return [Act(c, "type", c) for c in t.naming.keys()]
+def name_key(t, key: str) -> Act:
+    """A key of the keyboard (naming.ROWS)."""
+    shift = t.naming.shift
+    return {
+        " ": Act("SPACE", "type", " ", key=("Y", "Space")),
+        "delete": Act("DEL", "name_delete", repeat=True, key=("X", "⌫")),
+        "ok": Act("OK", "name_ok", wide=2, key=("START", "⏎")),
+        "shift": Act("CAPS" if shift == "lock" else "⇧", "name_shift", on=bool(shift), key=("L2", "")),
+        "left": Act("←", "caret", -1, repeat=True, key=("L1", "")),
+        "right": Act("→", "caret", 1, repeat=True, key=("R1", "")),
+    }.get(key) or Act(key.upper() if shift else key, "type", key)
 
 
-SHEETS = {"more": (more_actions, 5, "MORE"), "menu": (menu_actions, 2, "MENU"), "name": (letters, COLUMNS, "NAME")}
+SHEETS = {"more": (more_actions, 5, "MORE"), "menu": (menu_actions, 2, "MENU")}
 #: What is done while a name is typed.
-TYPING = {"type", "name_delete", "name_clear", "name_case", "caret", "name_ok", "name_cancel"}
+TYPING = {"type", "name_delete", "name_clear", "name_shift", "caret", "name_ok", "name_cancel"}
 #: ... and by which of the pad's buttons, as they are called elsewhere.
 PAD_TYPING = {"x": ("name_delete", None), "b": ("name_delete", None), "y": ("type", " "), "play": ("name_ok", None),
-              "view": ("name_case", None), "back": ("name_cancel", None)}
+              "view": ("name_shift", None), "back": ("name_cancel", None)}
 #: A sheet stays open for these: they are used several times in a row.
 STAYS = {"edit", "jump", "nav", "track", "tempo", "tap_tempo", "octave", "undo", "redo", "mute", "solo", "unmute", "rec",
          "follow", "loop_row", "visual", *TYPING}
@@ -210,6 +216,7 @@ class Shell:
         self.t = tracker
         self.cursor = 0                     # on a sheet, for the buttons
         self.page = 0                       # of HELP
+        self._aim: tuple | None = None      # on the keyboard: (the cursor, the x it moves up and down along)
         self._held: tuple | None = None     # (the Act that repeats, when next)
 
     def shortcut(self, act: Act) -> str:
@@ -244,14 +251,45 @@ class Shell:
 
     def sheet(self, w: float, h: float) -> list[tuple[float, float, float, float, Act]]:
         """The buttons of the open sheet."""
+        if self.t.sheet == "name":
+            return self._keyboard(w, h)
         if self.t.sheet not in SHEETS:
             return []
         make, cols, _ = SHEETS[self.t.sheet]
         acts = make(self.t)
         rows = math.ceil(len(acts) / cols)
-        top, end = TOP_Y + (4.4 if self.t.sheet == "name" else 1.6), h - ACT_H - 0.6
+        top, end = TOP_Y + 1.6, h - ACT_H - 0.6
         cw, rh = (w - 1.8) / cols, min(5.0, (end - top) / rows)
         return [(0.9 + i % cols * cw, top + i // cols * rh, cw, rh, a) for i, a in enumerate(acts)]
+
+    def _keyboard(self, w: float, h: float) -> list[tuple[float, float, float, float, Act]]:
+        top, end = TOP_Y + 4.3, h - ACT_H - 0.5
+        unit, rh, out = (w - 1.8) / naming.WIDTH, (end - top) / len(naming.ROWS), []
+        for r, row in enumerate(naming.ROWS):
+            x = 0.9
+            for key, wide in row:
+                if key:
+                    out.append((x, top + r * rh, wide * unit, rh, name_key(self.t, key)))
+                x += wide * unit
+        return out
+
+    def _step(self, dx: int, dy: int) -> None:
+        """The D-pad on the keyboard. Up and down keep to the column one came from."""
+        keys = self._keyboard(*self.t.pads.size)
+        x, y, wide, _, _ = keys[min(self.cursor, len(keys) - 1)]
+        if dx:
+            row = [i for i, k in enumerate(keys) if k[1] == y]
+            self.cursor = max(row[0], min(row[-1], self.cursor + dx))
+            self._aim = None
+            return
+        if self._aim is None or self._aim[0] != self.cursor:
+            self._aim = self.cursor, x + wide / 2
+        ys = sorted({k[1] for k in keys})
+        to = ys[max(0, min(len(ys) - 1, ys.index(y) + dy))]
+        aim = self._aim[1]
+        self.cursor = min((i for i, k in enumerate(keys) if k[1] == to),
+                          key=lambda i: round(max(keys[i][0] - aim, aim - keys[i][0] - keys[i][2], 0), 3))
+        self._aim = self.cursor, aim
 
     # --- the finger ----------------------------------------------------------------
 
@@ -341,6 +379,13 @@ class Shell:
             if name not in ("a", "move"):
                 return False
             self.turn(1 if name == "a" else arg[0])
+        elif t.sheet == "name":
+            if name == "a":
+                keys = self._keyboard(*t.pads.size)
+                self.do(keys[min(self.cursor, len(keys) - 1)][4], t_in)
+                self._held = None
+            else:
+                self._step(*arg)
         elif name in ("move", "a"):
             make, cols, _ = SHEETS[t.sheet]
             acts = make(t)
@@ -428,10 +473,10 @@ class Shell:
                 want = k == 0 if self.page == 0 else k < 2
                 p.pill(p.w / 2 - 2 + dx * 5, 8.2 + dy * 2.5, 4, 2, AMBER if want else CAP, None)
             return
-        _, _, title = SHEETS[t.sheet]
         if t.sheet == "name":
             self._draw_name(view, p)
         else:
+            _, _, title = SHEETS[t.sheet]
             view.window(p, t, title, f"on {t.screen}" if t.sheet == "more" else "", state=False)
         for i, (x, y, w, h, act) in enumerate(self.sheet(p.w, p.h)):
             chosen = i == self.cursor and t.input_source == "pad"

@@ -67,10 +67,9 @@ from .export import Export, first_row, free_name
 from .library import Library
 from .live import Live, chain_length, own_phrase
 from .model import Instrument, Song, Step, demo_song, inst_fields, new_song
-from .naming import Naming
 from .now import NowPlaying
 from .sync import AVSync
-from . import visual
+from . import naming, visual
 from .pads import Pads
 from .scenes import SCENES, scene
 from .shell import TYPING, Shell
@@ -193,7 +192,7 @@ class Tracker:
         self.prev_screen = "PHRASE"
         self.view = "list"                  # or "draw": the touch pads of SONG, CHAIN and PHRASE
         self.sheet: str | None = None       # what is open over the screen: "more", "menu", "help", "name"
-        self.naming: Naming | None = None   # the name typed on "name"
+        self.naming: naming.Naming | None = None   # the name typed on "name"
         self.edit_screen, self.live_screen = "PHRASE", "KEYS"       # where L2's and R2's side was left
         self.shell = Shell(self)
         self._buttons_file = self.library.last.with_name("buttons.json") if self.library.last else None
@@ -466,16 +465,17 @@ class Tracker:
 
     # names ------------------------------------------------------------------------
 
-    def _name(self, naming: Naming) -> None:
-        self.naming, self.sheet = naming, None
+    def _name(self, name: naming.Naming) -> None:
+        self.naming, self.sheet = name, None
         self._sheet("name")
+        self.shell.cursor = naming.FIRST
 
     def on_name_track(self, _):
         song, track = self.song, self.track
 
         def done(text):
             song.set_track_name(track, text or f"T{track + 1}")
-        self._name(Naming(f"NAME OF TRACK {track + 1}", song.track_names[track], TRACK_NAME, done))
+        self._name(naming.Naming(f"NAME OF TRACK {track + 1}", song.track_names[track], TRACK_NAME, done))
 
     def inst_here(self) -> int:
         """The instrument the cursor leads to."""
@@ -490,7 +490,7 @@ class Tracker:
             inst = song.insts[i]
             song.set_inst(i, Instrument(text or nameless, inst.type, list(inst.params)))
         name = song.insts[i].name
-        self._name(Naming(f"NAME OF INST {i:02X}", "" if name == nameless else name, INST_NAME, done))
+        self._name(naming.Naming(f"NAME OF INST {i:02X}", "" if name == nameless else name, INST_NAME, done))
 
     def on_name_song(self, _):
         """On SONGS the file the cursor is on, elsewhere the open song."""
@@ -519,7 +519,7 @@ class Tracker:
                 self.file_row = next((i for i, p in enumerate(self.files) if p == new), self.file_row)
             self.say(f"NOW CALLED {new.stem}")
         name = path.stem.removesuffix(".phonolite") if path else ""
-        self._name(Naming("NAME OF THE SONG", name, SONG_NAME, done, upper=False))
+        self._name(naming.Naming("NAME OF THE SONG", name, SONG_NAME, done, upper=False))
 
     def on_type(self, char):
         self.naming.type(char)
@@ -530,8 +530,8 @@ class Tracker:
     def on_name_clear(self, _):
         self.naming.clear()
 
-    def on_name_case(self, _):
-        self.naming.upper = not self.naming.upper
+    def on_name_shift(self, _):
+        self.naming.tap_shift()
 
     def on_caret(self, d):
         self.naming.move(d)
