@@ -8,6 +8,7 @@ note, velocity, instrument and two effects.
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -85,6 +86,22 @@ def inst_fields(type_: int) -> list[tuple[int, str, float, float, float]]:
     if tone:
         out.append((12, "VIBRATO", 0.0, 1.0, 0.02))
     return out
+
+
+#: What reading a file that is no song, or only part of one, can raise.
+UNREADABLE = (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError)
+
+
+def write_whole(path: Path, data: bytes) -> None:
+    """Put a file in place whole or not at all: Android may end the process at
+    any moment, and the power may go. Without the fsync the new name can reach
+    the disk before what is in the file, which then is empty."""
+    part = path.with_name(path.name + ".part")
+    with open(part, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    part.replace(path)
 
 
 class Song:
@@ -249,11 +266,7 @@ class Song:
         return json.dumps(self.to_json(), indent=1)
 
     def save(self, path: Path) -> None:
-        # Renamed into place whole: Android may end the process at any moment.
-        path = Path(path)
-        part = path.with_name(path.name + ".part")
-        part.write_text(self.text())
-        part.replace(path)
+        write_whole(Path(path), self.text().encode())
 
     @classmethod
     def load(cls, path: Path, engine=None) -> "Song":

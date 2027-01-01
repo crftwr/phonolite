@@ -14,7 +14,7 @@ from puikit.event import Event, EventType  # noqa: E402
 from puikit.layout import Item, VSplit  # noqa: E402
 
 from phonolite import live, scenes, shell, visual  # noqa: E402
-from phonolite.app import BOTTOM_SIZE, PRIVACY_URL, TOP_SIZE, App, Tracker  # noqa: E402
+from phonolite.app import BOTTOM_SIZE, PRIVACY_URL, TOP_SIZE, App, Tracker, first_song  # noqa: E402
 from phonolite.app import logical as app_logical  # noqa: E402
 from phonolite.engine import FX, FX_ORDER, INST_PARAMS, INST_TYPES, Engine  # noqa: E402
 from phonolite.library import Library  # noqa: E402
@@ -1186,6 +1186,41 @@ def test_songs_are_opened_made_and_copied():
         assert t.song is song and "CANNOT" in t.message and t.screen == "SONGS"
         pad(app, "b")
         assert t.screen == "SONG"
+    e.close()
+
+
+def test_a_broken_song_does_not_keep_the_app_from_starting():
+    samples = Path(__file__).resolve().parent.parent / "songs"
+    name = "17_lantern_river.json"
+    whole = (samples / name).read_bytes()
+    e = Engine(period=128, periods=2)
+    for file, content, again in ((name, b"", True), (name, whole[:5000], False), ("mine.json", b"", False), ("mine.json", b"[]", False),
+                                 ("mine.json", b"\xff\x00", False), ("mine.json", b'{"format": "phonolite/1", "song": 5}', False),
+                                 ("mine.json", b'{"format": "phonolite/1", "insts": [{"type": 99, "params": ["x"]}]}', False)):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "songs").mkdir()
+            broken, own = d / "songs" / file, d / "song.phonolite.json"
+            broken.write_bytes(content)
+            demo_song().save(own)
+            kept = own.read_bytes()
+            library = Library(d / "songs", bundled=samples, extra=own, last=d / "last_song")
+            library.opened(broken)
+            song, path, wrong = first_song(library.last_opened(), e, library)
+            assert wrong and len(song.insts) == 32, content
+            if again:
+                assert path == broken and song.bpm == Song.load(samples / name).bpm and path.read_bytes() == whole
+                continue
+            # it is saved somewhere else, and the next start finds that
+            assert path.parent == library.folder and not path.exists()
+            library.opened(path)
+            song.save(path)
+            assert broken.read_bytes() == content and own.read_bytes() == kept
+            assert first_song(library.last_opened(), e, library)[1:] == (path, "")
+    # a good one, one that is not there yet, and none
+    assert first_song(samples / name, e, library)[1:] == (samples / name, "")
+    assert first_song(Path("nowhere.json"), e, library)[1:] == (Path("nowhere.json"), "")
+    assert first_song(None, e, library)[1:] == (None, "")
     e.close()
 
 

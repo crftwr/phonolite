@@ -4,8 +4,9 @@ with the app (Android), which are copied there when first opened."""
 from __future__ import annotations
 
 import errno
-import shutil
 from pathlib import Path
+
+from .model import write_whole
 
 
 class Library:
@@ -36,9 +37,7 @@ class Library:
         copy = self.folder / path.name
         if not copy.exists() or not copy.stat().st_size:
             self.folder.mkdir(parents=True, exist_ok=True)
-            part = copy.with_name(copy.name + ".part")      # whole or not at all, as Song.save
-            shutil.copyfile(path, part)
-            part.replace(copy)
+            write_whole(copy, path.read_bytes())
         return copy
 
     def fresh(self, stem: str) -> Path:

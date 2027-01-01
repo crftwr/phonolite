@@ -66,7 +66,7 @@ from .engine import (CHAINS, EMPTY, FX_ORDER, INST_TYPES, INSTS, NOTE_NONE, NOTE
 from .export import Export, first_row, free_name
 from .library import Library
 from .live import Live, chain_length, own_phrase
-from .model import Instrument, Song, Step, demo_song, inst_fields, new_song
+from .model import UNREADABLE, Instrument, Song, Step, demo_song, inst_fields, new_song
 from .now import NowPlaying
 from .sync import AVSync
 from . import naming, visual
@@ -724,7 +724,7 @@ class Tracker:
             return False
         try:
             song, path = make()
-        except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError):
+        except UNREADABLE:
             self.say("CANNOT OPEN THIS FILE", 3)
             return False
         self.engine.stop()
@@ -1587,6 +1587,26 @@ class App:
             pass
 
 
+def first_song(path: Path | None, engine: Engine, library: Library) -> tuple[Song, Path | None, str]:
+    """The song to start with, its path, and what to tell the user. A file that
+    cannot be read must not keep the app from starting: it stays as it is, and
+    another song is opened under a path of its own, for the app saves by itself."""
+    if path is None or not path.exists():
+        return demo_song(engine), path, ""
+    try:
+        return Song.load(path, engine), path, ""
+    except UNREADABLE:
+        print(f"cannot read {path}", file=sys.stderr)
+    try:
+        sample = library.bundled / path.name if library.bundled else None
+        if sample and sample.exists() and path.parent == library.folder and not path.stat().st_size:
+            path = library.own(sample)      # nothing in it to lose: the sample again
+            return Song.load(path, engine), path, f"{path.stem} WAS EMPTY: THE SAMPLE AGAIN"
+    except UNREADABLE:
+        pass
+    return demo_song(engine), library.fresh("song"), f"CANNOT READ {path.stem}: THE DEMO INSTEAD"
+
+
 def main(argv=None, on_start=None, library: Library | None = None, open_url=webbrowser.open,
          hand_over=None) -> None:
     """``on_start`` gets the App once it is made (the Android launcher keeps it).
@@ -1610,10 +1630,10 @@ def main(argv=None, on_start=None, library: Library | None = None, open_url=webb
 
     engine = Engine(period=args.period, periods=args.periods)
     path = Path(args.song) if args.song else None
-    song = Song.load(path, engine) if path and path.exists() else demo_song(engine)
     if library is None:
         folder = path.parent if path else Path("songs") if Path("songs").is_dir() else Path(".")
         library = Library(folder, extra=Path("song.phonolite.json"))
+    song, path, wrong = first_song(path, engine, library)
     if path:
         library.opened(path)
     engine.start("null" if args.null_audio else None)
@@ -1630,6 +1650,8 @@ def main(argv=None, on_start=None, library: Library | None = None, open_url=webb
         tracker.hand_over = hand_over
         if path:
             tracker.screen = "SONG"      # a song file opens on its arrangement
+        if wrong:
+            tracker.say(wrong, 8)
         app = App(backend, tracker, fps=args.fps, handheld=handheld, font_size=args.font_size)
         if on_start is not None:
             on_start(app)
