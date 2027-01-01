@@ -16,10 +16,10 @@ from puikit.layout import Item, VSplit  # noqa: E402
 from phonolite import live, scenes, shell, visual  # noqa: E402
 from phonolite.app import BOTTOM_SIZE, PRIVACY_URL, TOP_SIZE, App, Tracker  # noqa: E402
 from phonolite.app import logical as app_logical  # noqa: E402
-from phonolite.engine import FX, FX_ORDER, Engine  # noqa: E402
+from phonolite.engine import FX, FX_ORDER, INST_PARAMS, INST_TYPES, Engine  # noqa: E402
 from phonolite.library import Library  # noqa: E402
 from phonolite.now import NowPlaying  # noqa: E402
-from phonolite.model import Song, Step, demo_song, note_name  # noqa: E402
+from phonolite.model import Song, Step, demo_song, inst_fields, new_song, note_name  # noqa: E402
 from phonolite.ui import DIM, EDIT, GLASS, LIVE, ROWS_Y, TEXT, WINDOW, TopView, chain_columns, list_rows, phrase_columns, scope_line, song_columns  # noqa: E402
 
 
@@ -1187,6 +1187,49 @@ def test_songs_are_opened_made_and_copied():
         pad(app, "b")
         assert t.screen == "SONG"
     e.close()
+
+
+def test_the_sample_songs_can_be_made_on_the_screens():
+    """Every sound in songs/ has values that INST's steps lead to, from an
+    instrument of a new song. Notes, chains and effects are within their ranges."""
+    ranges = {}                         # a parameter's (lo, hi, step), in any type: the type can be changed on the way
+    for kind in range(len(INST_TYPES)):
+        for i, _, lo, hi, step in inst_fields(kind):
+            ranges.setdefault(i, set()).add((lo, hi, step))
+    known = {}
+
+    def reached(i, start):
+        if (i, start) not in known:
+            seen, todo = {start}, [start]
+            while todo:
+                v = todo.pop()
+                for lo, hi, step in ranges[i]:
+                    for d in (1, -1, 10, -10):      # as Tracker._edit_inst
+                        new = round(max(lo, min(hi, v + d * step)), 4)
+                        if new not in seen:
+                            seen.add(new)
+                            todo.append(new)
+            known[i, start] = seen
+        return known[i, start]
+
+    starts = new_song().insts[:-1]
+    wrong = []
+    for path in sorted((Path(__file__).resolve().parent.parent / "songs").glob("*.json")):
+        song = Song.load(path)
+        assert song.bpm == int(song.bpm) and 20 <= song.bpm <= 400, path.name
+        assert all(-48 <= up <= 48 and (ph is not None or not up) for c in song.chains for ph, up in c), path.name
+        for st in (st for p in song.phrases for st in p):
+            assert 0 <= st.note <= 128 and (st.vel is None or 0 <= st.vel <= 0x7F), (path.name, st)
+            assert st.inst is None or 0 <= st.inst < len(starts), (path.name, st)
+            assert all(f is None or (f[0] in FX and 0 <= f[1] <= 0xFF) for f in st.fx), (path.name, st)
+        for inst in song.insts[:-1]:
+            for i, name, lo, hi, _ in inst_fields(inst.type):
+                assert lo <= inst.params[i] <= hi, (path.name, inst.name, name, inst.params[i])
+            off = min(([(INST_PARAMS[i], v) for i, v in enumerate(inst.params) if v not in reached(i, s.params[i])]
+                       for s in starts), key=len)
+            if off:
+                wrong.append((path.name, inst.name, off))
+    assert not wrong, "\n".join(map(str, wrong))
 
 
 def test_glass_keeps_text_readable():

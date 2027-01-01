@@ -45,6 +45,8 @@ class Builder:
         self.rest_chain = self.chain([self.rest] * 4)
 
     def inst(self, i: int, name: str, type_: int, **p) -> int:
+        """The values are ones the INST screen's steps lead to (model.inst_fields):
+        REVERB 0.34 or 0.36, not 0.35. tests/test_ui.py checks it."""
         d = dict(volume=0.5, attack=0.002, decay=0.3, sustain=0.0, release=0.1,
                  cutoff=1.0, reso=0.0, p1=0.5, p2=0.0, pan=0.0, detune=0.0, reverb=ROOM[type_], vibrato=0.0)
         assert not p.keys() - d.keys(), f"{name}: {p.keys() - d.keys()}"
@@ -152,14 +154,14 @@ class Builder:
 def night_drive() -> Path:
     b = Builder("Night Drive", 100, ["KICK", "SNARE", "HAT", "BASS", "ARP", "LEAD", "PAD", "HARM"])
     K = b.inst(0, "KICK", 3, volume=1.0, decay=0.4, p1=5.0, p2=0.035)
-    S = b.inst(1, "SNARE", 4, volume=0.55, decay=0.22, cutoff=0.8, p1=0.75)
+    S = b.inst(1, "SNARE", 4, volume=0.54, decay=0.22, cutoff=0.8, p1=0.75)
     H = b.inst(2, "HAT", 5, volume=0.22, decay=0.04, pan=0.2)
-    B = b.inst(3, "SAWBASS", 1, volume=0.5, decay=0.25, sustain=0.5, release=0.08, cutoff=0.3, reso=0.4, p2=0.35, detune=0.12, reverb=0.03)
-    A = b.inst(4, "ARP", 0, volume=0.32, decay=0.15, sustain=0.25, cutoff=0.6, reso=0.2, p1=0.3, pan=-0.35, detune=0.2, reverb=0.3)
-    L = b.inst(5, "VOX", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, vibrato=0.4, pan=0.04, reverb=0.35)
-    P = b.inst(6, "SUPERPAD", 6, volume=0.34, attack=0.03, decay=0.8, sustain=0.75, release=0.25, cutoff=0.58, p1=0.9, pan=-0.1, detune=0.55, reverb=0.45)
+    B = b.inst(3, "SAWBASS", 1, volume=0.5, decay=0.25, sustain=0.5, release=0.08, cutoff=0.3, reso=0.4, p2=0.35, detune=0.12, reverb=0.02)
+    A = b.inst(4, "ARP", 0, volume=0.32, decay=0.15, sustain=0.24, cutoff=0.6, reso=0.2, p1=0.3, pan=-0.35, detune=0.2, reverb=0.3)
+    L = b.inst(5, "VOX", 7, volume=0.62, attack=0.009, decay=0.5, sustain=0.74, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, vibrato=0.4, pan=0.05, reverb=0.34)
+    P = b.inst(6, "SUPERPAD", 6, volume=0.34, attack=0.03, decay=0.8, sustain=0.74, release=0.25, cutoff=0.58, p1=0.9, pan=-0.1, detune=0.54, reverb=0.44)
     O = b.inst(7, "OHAT", 5, volume=0.22, decay=0.18, pan=-0.2)
-    M = b.inst(8, "SUPERLD", 6, volume=0.4, attack=0.004, decay=0.35, sustain=0.45, release=0.15, cutoff=0.6, reso=0.1, p1=0.8, p2=0.3, pan=0.35, detune=0.5, reverb=0.4, vibrato=0.2)
+    M = b.inst(8, "SUPERLD", 6, volume=0.4, attack=0.004, decay=0.35, sustain=0.44, release=0.15, cutoff=0.6, reso=0.1, p1=0.8, p2=0.3, pan=0.35, detune=0.5, reverb=0.4, vibrato=0.2)
 
     four = "X...X...X...X..."
     kick = steps(b, hits(f"{four}|{four}|{four}|X...X...X...X.x.", "C2", K))
@@ -234,11 +236,11 @@ def night_drive() -> Path:
 
 def pixel_quest() -> Path:
     b = Builder("Pixel Quest", 150, ["NOISE", "SNARE", "BASS", "LEAD", "HARM", "ARP", "KICK"])
-    NZ = b.inst(0, "NOISE", 5, volume=0.25, decay=0.03)
-    SN = b.inst(1, "NSNARE", 4, volume=0.45, decay=0.12, p1=0.95)
-    BS = b.inst(2, "TRIBASS", 0, volume=0.35, decay=0.12, sustain=0.6, release=0.03, p1=0.5, cutoff=0.45, reverb=0.02)
-    LD = b.inst(3, "PULSE12", 0, volume=0.25, decay=0.2, sustain=0.6, release=0.05, p1=0.125, pan=0.1, detune=0.12, reverb=0.12, vibrato=0.6)
-    HM = b.inst(4, "PULSE25", 0, volume=0.15, decay=0.2, sustain=0.5, release=0.05, p1=0.25, pan=-0.3, reverb=0.15, vibrato=0.4)
+    NZ = b.inst(0, "NOISE", 5, volume=0.24, decay=0.03)
+    SN = b.inst(1, "NSNARE", 4, volume=0.44, decay=0.12, p1=0.95)
+    BS = b.inst(2, "TRIBASS", 0, volume=0.34, decay=0.12, sustain=0.6, release=0.03, p1=0.5, cutoff=0.45, reverb=0.02)
+    LD = b.inst(3, "PULSE12", 0, volume=0.24, decay=0.2, sustain=0.6, release=0.05, p1=0.12, pan=0.1, detune=0.12, reverb=0.12, vibrato=0.6)
+    HM = b.inst(4, "PULSE25", 0, volume=0.14, decay=0.2, sustain=0.5, release=0.05, p1=0.25, pan=-0.3, reverb=0.14, vibrato=0.4)
     AR = b.inst(5, "ARP50", 0, volume=0.16, decay=0.08, sustain=0.4, release=0.02, p1=0.5, pan=0.35, reverb=0.12)
     KK = b.inst(6, "CHIPKICK", 3, volume=0.8, decay=0.18, p1=8.0, p2=0.015)
 
@@ -298,13 +300,13 @@ def pixel_quest() -> Path:
 def warehouse() -> Path:
     b = Builder("Warehouse", 130, ["KICK", "CLAP", "HAT", "ACID", "STAB", "RIDE", "PERC", "CHOP"])
     K = b.inst(0, "KICK909", 3, volume=1.0, decay=0.45, p1=7.0, p2=0.025)
-    C = b.inst(1, "CLAP", 4, volume=0.45, decay=0.18, cutoff=0.7, reso=0.2, p1=0.9)
+    C = b.inst(1, "CLAP", 4, volume=0.44, decay=0.18, cutoff=0.7, reso=0.2, p1=0.9)
     H = b.inst(2, "HAT", 5, volume=0.22, decay=0.035, pan=0.25)
-    A = b.inst(3, "303", 1, volume=0.45, decay=0.18, sustain=0.0, release=0.05, cutoff=0.25, reso=0.85, p2=0.55, reverb=0.08)
-    S = b.inst(4, "STAB", 6, volume=0.5, attack=0.002, decay=0.22, release=0.12, cutoff=0.5, reso=0.2, p1=0.8, p2=0.45, pan=-0.2, detune=0.5, reverb=0.45)
+    A = b.inst(3, "303", 1, volume=0.44, decay=0.18, sustain=0.0, release=0.05, cutoff=0.25, reso=0.85, p2=0.55, reverb=0.08)
+    S = b.inst(4, "STAB", 6, volume=0.5, attack=0.002, decay=0.22, release=0.12, cutoff=0.5, reso=0.2, p1=0.8, p2=0.45, pan=-0.2, detune=0.5, reverb=0.44)
     R = b.inst(5, "RIDE", 5, volume=0.14, decay=0.3, pan=-0.3)
     P = b.inst(6, "CONGA", 3, volume=0.2, decay=0.12, p1=1.4, p2=0.015, pan=0.4, reverb=0.2)
-    V = b.inst(7, "CHOP", 7, volume=0.75, attack=0.004, decay=0.25, sustain=0.5, release=0.05, cutoff=0.5, reso=0.5, p1=0.2, p2=0.4, pan=0.1, detune=0.3, reverb=0.3)
+    V = b.inst(7, "CHOP", 7, volume=0.75, attack=0.005, decay=0.25, sustain=0.5, release=0.05, cutoff=0.5, reso=0.5, p1=0.2, p2=0.4, pan=0.1, detune=0.3, reverb=0.3)
 
     four, back = "X...X...X...X...", "....X.......X..."
     kick, kick_end = ride(b, hits(four, "C2", K), rvb=5), ride(b, hits(f"{four}|{four}|{four}|X...X...X.......", "C2", K), rvb=5)
@@ -352,14 +354,14 @@ def warehouse() -> Path:
 
 def amen_rush() -> Path:
     b = Builder("Amen Rush", 172, ["KICK", "SNARE", "HAT", "REESE", "PLUCK", "PAD", "RIDE", "LEAD"])
-    K = b.inst(0, "KICK", 3, volume=0.95, decay=0.25, p1=6.0, p2=0.02)
-    S = b.inst(1, "SNARE", 4, volume=0.55, decay=0.15, cutoff=0.85, p1=0.65)
+    K = b.inst(0, "KICK", 3, volume=0.94, decay=0.25, p1=6.0, p2=0.02)
+    S = b.inst(1, "SNARE", 4, volume=0.54, decay=0.15, cutoff=0.85, p1=0.65)
     H = b.inst(2, "HAT", 5, volume=0.2, decay=0.03, pan=0.3)
     R = b.inst(3, "REESE", 1, volume=0.45, attack=0.01, decay=0.6, sustain=0.8, release=0.1, cutoff=0.18, reso=0.35, p2=0.15, detune=0.7, reverb=0.04)
-    B = b.inst(4, "PLUCK", 6, volume=0.62, attack=0.002, decay=0.16, release=0.1, cutoff=0.42, reso=0.2, p1=0.7, p2=0.5, pan=0.3, detune=0.45, reverb=0.4)
+    B = b.inst(4, "PLUCK", 6, volume=0.62, attack=0.002, decay=0.16, release=0.1, cutoff=0.42, reso=0.2, p1=0.7, p2=0.5, pan=0.3, detune=0.44, reverb=0.4)
     P = b.inst(5, "SUPERPAD", 6, volume=0.36, attack=0.12, decay=1.5, sustain=0.8, release=0.5, cutoff=0.52, p1=0.9, pan=-0.2, detune=0.6, reverb=0.5)
     RD = b.inst(6, "RIDE", 5, volume=0.12, decay=0.35, pan=-0.35)
-    L = b.inst(7, "VOX", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, vibrato=0.4, reverb=0.45)
+    L = b.inst(7, "VOX", 7, volume=0.62, attack=0.009, decay=0.5, sustain=0.74, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, vibrato=0.4, reverb=0.44)
 
     kicks = hits("X.........X.....|X.........X..x..|X.x.......X.....|X.....X...X..x..", "C2", K)
     one = hits("....X..g.g..X...|....X..g.gX.X..g|....X..g.g..X..g|.g..X..g.g..X.xr", "D3", S)
@@ -420,9 +422,9 @@ def tidepool() -> Path:
     SH = b.inst(2, "SHAKER", 5, volume=0.12, attack=0.01, decay=0.06, pan=0.3)
     BS = b.inst(3, "SUB", 2, volume=0.5, decay=0.6, sustain=0.6, release=0.2, p1=1.0, p2=0.3, reverb=0.02)
     KY = b.inst(4, "WARMKEYS", 2, volume=0.24, decay=1.1, release=0.3, cutoff=0.62, p1=1.0, p2=0.7, pan=-0.2, detune=0.14, reverb=0.32)
-    BL = b.inst(5, "PLUCK", 6, volume=0.8, attack=0.003, decay=0.3, release=0.2, cutoff=0.45, reso=0.25, p1=0.6, p2=0.35, pan=0.35, detune=0.4, reverb=0.5)
-    PD = b.inst(6, "SUPERPAD", 6, volume=0.42, attack=0.5, decay=2.0, sustain=0.85, release=0.9, cutoff=0.46, p1=0.9, detune=0.6, reverb=0.55)
-    LD = b.inst(7, "SOFTVOX", 7, volume=0.62, attack=0.03, decay=0.6, sustain=0.75, release=0.25, cutoff=0.4, reso=0.2, p1=0.3, p2=0.3, pan=-0.05, detune=0.25, reverb=0.45, vibrato=0.5)
+    BL = b.inst(5, "PLUCK", 6, volume=0.8, attack=0.004, decay=0.3, release=0.2, cutoff=0.45, reso=0.25, p1=0.6, p2=0.35, pan=0.35, detune=0.4, reverb=0.5)
+    PD = b.inst(6, "SUPERPAD", 6, volume=0.42, attack=0.5, decay=2.0, sustain=0.84, release=0.9, cutoff=0.46, p1=0.9, detune=0.6, reverb=0.54)
+    LD = b.inst(7, "SOFTVOX", 7, volume=0.62, attack=0.03, decay=0.6, sustain=0.74, release=0.25, cutoff=0.4, reso=0.2, p1=0.3, p2=0.3, pan=-0.05, detune=0.24, reverb=0.44, vibrato=0.5)
 
     # a lazy swing: the off-beats are pushed late by two ticks (DLY)
     late = ("D", 2)
@@ -571,14 +573,14 @@ def voices(chords: str) -> list[list[str]]:
 
 def neon_avenue() -> Path:
     b = Builder("Neon Avenue", 118, ["KICK", "CLAP", "HAT", "BASS", "KEY1", "KEY2", "KEY3", "LEAD"])
-    K = b.inst(0, "HOUSEKIK", 3, volume=0.95, decay=0.32, p1=6.0, p2=0.022)
+    K = b.inst(0, "HOUSEKIK", 3, volume=0.94, decay=0.32, p1=6.0, p2=0.02)
     C = b.inst(1, "CLAP", 4, volume=0.5, decay=0.16, cutoff=0.8, reso=0.15, p1=0.88)
     H = b.inst(2, "HAT", 5, volume=0.2, decay=0.035, pan=0.2)
     O = b.inst(3, "OPENHAT", 5, volume=0.2, decay=0.16, pan=0.2)
-    B = b.inst(4, "FMBASS", 2, volume=0.5, decay=0.22, sustain=0.35, release=0.05, p1=1.0, p2=2.4, reverb=0.03)
+    B = b.inst(4, "FMBASS", 2, volume=0.5, decay=0.22, sustain=0.34, release=0.05, p1=1.0, p2=2.4, reverb=0.02)
     P = [b.inst(5 + i, f"PIANO{i + 1}", 2, volume=0.2, decay=0.8, sustain=0.1, release=0.18, p1=1.0, p2=1.5, pan=pan, detune=0.12, reverb=0.28)
          for i, pan in enumerate((-0.4, 0.0, 0.4))]
-    L = b.inst(8, "VOX", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, pan=0.05, detune=0.3, reverb=0.35, vibrato=0.4)
+    L = b.inst(8, "VOX", 7, volume=0.62, attack=0.009, decay=0.5, sustain=0.74, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, pan=0.05, detune=0.3, reverb=0.34, vibrato=0.4)
 
     kick = b.chain([b.drums("X...X...X...X...", "C-2", K)] * 4)
     kick_end = b.chain([b.drums("X...X...X...X...", "C-2", K)] * 3 + [b.drums("X...X...X..X..X.", "C-2", K)])
@@ -631,13 +633,13 @@ def neon_avenue() -> Path:
 def riot_grid() -> Path:
     b = Builder("Riot Grid", 140, ["KICK", "SNARE", "HAT", "ACID", "RAVE", "SIREN", "TOM", "LEAD"])
     K = b.inst(0, "HARDKICK", 3, volume=1.0, decay=0.28, p1=9.0, p2=0.02)
-    S = b.inst(1, "BREAK", 4, volume=0.55, decay=0.14, cutoff=0.88, p1=0.7)
+    S = b.inst(1, "BREAK", 4, volume=0.54, decay=0.14, cutoff=0.88, p1=0.7)
     H = b.inst(2, "HAT", 5, volume=0.2, decay=0.03, pan=-0.25)
-    A = b.inst(3, "ACID", 1, volume=0.45, decay=0.16, release=0.04, cutoff=0.3, reso=0.88, p2=0.5, reverb=0.06)
+    A = b.inst(3, "ACID", 1, volume=0.44, decay=0.16, release=0.04, cutoff=0.3, reso=0.88, p2=0.5, reverb=0.06)
     R = b.inst(4, "RAVE", 6, volume=0.42, attack=0.002, decay=0.2, sustain=0.4, release=0.06, cutoff=0.62, reso=0.2, p1=0.9, p2=0.35, pan=-0.2, detune=0.7, reverb=0.3)
     N = b.inst(5, "SIREN", 0, volume=0.14, attack=0.03, decay=0.5, sustain=0.8, release=0.2, cutoff=0.6, reso=0.4, p1=0.3, pan=0.35, detune=0.3, reverb=0.4)
-    M = b.inst(6, "FIVETOM", 3, volume=0.26, decay=0.12, p1=1.6, p2=0.02, pan=0.45, reverb=0.25)
-    L = b.inst(7, "SUPERLD", 6, volume=0.85, attack=0.003, decay=0.4, sustain=0.6, release=0.1, cutoff=0.66, reso=0.15, p1=0.7, p2=0.3, detune=0.45, reverb=0.35, vibrato=0.4)
+    M = b.inst(6, "FIVETOM", 3, volume=0.26, decay=0.12, p1=1.6, p2=0.02, pan=0.45, reverb=0.24)
+    L = b.inst(7, "SUPERLD", 6, volume=0.85, attack=0.005, decay=0.4, sustain=0.6, release=0.1, cutoff=0.66, reso=0.15, p1=0.7, p2=0.3, detune=0.44, reverb=0.34, vibrato=0.4)
 
     k1, k2 = b.drums("X..X......X..x..", "C-2", K), b.drums("X.X.......XX....", "C-2", K)
     s1, s2 = b.drums("....X..g.g..X..g", "D-3", S), b.drums("....X..g.gX...X.", "D-3", S)
@@ -689,15 +691,15 @@ def riot_grid() -> Path:
 
 def crimson_wind() -> Path:
     b = Builder("Crimson Wind", 166, ["KICK", "SNARE", "CYMBAL", "BASS", "GTR1", "GTR2", "LEAD", "HARM"])
-    K = b.inst(0, "KICK", 3, volume=0.95, decay=0.2, p1=6.0, p2=0.018)
+    K = b.inst(0, "KICK", 3, volume=0.94, decay=0.2, p1=6.0, p2=0.02)
     S = b.inst(1, "SNARE", 4, volume=0.6, decay=0.16, cutoff=0.9, p1=0.68)
-    H = b.inst(2, "HAT", 5, volume=0.17, decay=0.035, pan=0.25)
+    H = b.inst(2, "HAT", 5, volume=0.16, decay=0.035, pan=0.25)
     CR = b.inst(3, "CRASH", 5, volume=0.26, decay=0.9, pan=0.15)
-    B = b.inst(4, "PICKBASS", 2, volume=0.46, decay=0.18, sustain=0.45, release=0.04, p1=1.0, p2=2.6, reverb=0.03)
-    G1 = b.inst(5, "FMGTR1", 1, volume=0.24, decay=0.25, sustain=0.45, release=0.05, cutoff=0.62, reso=0.25, p2=0.2, pan=-0.45, detune=0.3, reverb=0.2)
-    G2 = b.inst(6, "FMGTR2", 1, volume=0.22, decay=0.25, sustain=0.45, release=0.05, cutoff=0.62, reso=0.25, p2=0.2, pan=0.45, detune=0.36, reverb=0.2)
-    L = b.inst(7, "LEADGTR", 1, volume=0.46, attack=0.006, decay=0.4, sustain=0.75, release=0.1, cutoff=0.64, reso=0.35, p2=0.3, pan=-0.05, detune=0.35, reverb=0.32, vibrato=0.6)
-    M = b.inst(8, "HARMGTR", 1, volume=0.3, attack=0.008, decay=0.4, sustain=0.7, release=0.1, cutoff=0.6, reso=0.3, p2=0.25, pan=0.25, detune=0.4, reverb=0.35, vibrato=0.5)
+    B = b.inst(4, "PICKBASS", 2, volume=0.46, decay=0.18, sustain=0.44, release=0.04, p1=1.0, p2=2.6, reverb=0.02)
+    G1 = b.inst(5, "FMGTR1", 1, volume=0.24, decay=0.25, sustain=0.44, release=0.05, cutoff=0.62, reso=0.25, p2=0.2, pan=-0.45, detune=0.3, reverb=0.2)
+    G2 = b.inst(6, "FMGTR2", 1, volume=0.22, decay=0.25, sustain=0.44, release=0.05, cutoff=0.62, reso=0.25, p2=0.2, pan=0.45, detune=0.36, reverb=0.2)
+    L = b.inst(7, "LEADGTR", 1, volume=0.46, attack=0.006, decay=0.4, sustain=0.74, release=0.1, cutoff=0.64, reso=0.35, p2=0.3, pan=-0.05, detune=0.34, reverb=0.32, vibrato=0.6)
+    M = b.inst(8, "HARMGTR", 1, volume=0.3, attack=0.009, decay=0.4, sustain=0.7, release=0.1, cutoff=0.6, reso=0.3, p2=0.25, pan=0.25, detune=0.4, reverb=0.34, vibrato=0.5)
 
     kick = b.chain([b.drums("X.....X.X.X.....", "C-2", K)] * 4)
     kick2 = b.chain([b.drums("X.xxX.xxX.xxX.xx", "C-2", K)] * 4)
@@ -760,12 +762,12 @@ def sky_citadel() -> Path:
     b = Builder("Sky Citadel", 124, ["TIMPANI", "SNARE", "CELLO", "VIOLA", "VIOLIN", "CEMBALO", "BRASS", "FLUTE"])
     T = b.inst(0, "TIMPANI", 3, volume=0.8, decay=0.7, p1=0.6, p2=0.03, reverb=0.3)
     S = b.inst(1, "FIELDDRM", 4, volume=0.28, decay=0.1, cutoff=0.85, p1=0.8, pan=0.1, reverb=0.4)
-    C = b.inst(2, "CELLO", 1, volume=0.4, attack=0.03, decay=0.5, sustain=0.7, release=0.12, cutoff=0.42, reso=0.1, p2=0.08, pan=0.2, detune=0.25, reverb=0.4)
+    C = b.inst(2, "CELLO", 1, volume=0.4, attack=0.03, decay=0.5, sustain=0.7, release=0.12, cutoff=0.42, reso=0.1, p2=0.08, pan=0.2, detune=0.24, reverb=0.4)
     V = b.inst(3, "VIOLA", 6, volume=0.34, attack=0.09, decay=0.8, sustain=0.8, release=0.3, cutoff=0.52, reso=0.1, p1=0.8, pan=0.35, detune=0.5, reverb=0.5)
     W = b.inst(4, "VIOLIN", 6, volume=0.34, attack=0.09, decay=0.8, sustain=0.8, release=0.3, cutoff=0.56, reso=0.1, p1=0.8, pan=-0.35, detune=0.5, reverb=0.5)
-    H = b.inst(5, "CEMBALO", 0, volume=0.15, decay=0.28, release=0.1, cutoff=0.85, p1=0.12, pan=-0.2, detune=0.12, reverb=0.4)
-    R = b.inst(6, "BRASS", 1, volume=0.5, attack=0.03, decay=0.4, sustain=0.75, release=0.15, cutoff=0.5, reso=0.1, p2=0.28, detune=0.3, reverb=0.45, vibrato=0.35)
-    F = b.inst(7, "FLUTE", 0, volume=0.36, attack=0.04, decay=0.4, sustain=0.75, release=0.2, cutoff=0.54, p1=0.5, pan=0.1, detune=0.1, reverb=0.45, vibrato=0.7)
+    H = b.inst(5, "CEMBALO", 0, volume=0.14, decay=0.28, release=0.1, cutoff=0.85, p1=0.12, pan=-0.2, detune=0.12, reverb=0.4)
+    R = b.inst(6, "BRASS", 1, volume=0.5, attack=0.03, decay=0.4, sustain=0.74, release=0.15, cutoff=0.5, reso=0.1, p2=0.28, detune=0.3, reverb=0.44, vibrato=0.34)
+    F = b.inst(7, "FLUTE", 0, volume=0.36, attack=0.04, decay=0.4, sustain=0.74, release=0.2, cutoff=0.54, p1=0.5, pan=0.1, detune=0.1, reverb=0.44, vibrato=0.7)
 
     # each chord: the cello's note, then viola, violin and what the cembalo adds on top
     chord = {"Dm": "D2 F3 A4 D5", "Bb": "Bb1 F3 Bb4 D5", "Gm": "G2 G3 Bb4 D5", "A": "A1 E3 A4 C#5",
@@ -824,15 +826,15 @@ def sky_citadel() -> Path:
 
 def bamboo_shade() -> Path:
     b = Builder("Bamboo Shade", 106, ["KICK", "SNARE", "HAT", "BASS", "EP1", "EP2", "KOTO", "SHAKU"])
-    K = b.inst(0, "KICK", 3, volume=0.95, decay=0.26, p1=5.0, p2=0.022)
-    S = b.inst(1, "SNARE", 4, volume=0.55, decay=0.17, cutoff=0.85, p1=0.66)
+    K = b.inst(0, "KICK", 3, volume=0.94, decay=0.26, p1=5.0, p2=0.02)
+    S = b.inst(1, "SNARE", 4, volume=0.54, decay=0.17, cutoff=0.85, p1=0.66)
     H = b.inst(2, "HAT", 5, volume=0.18, decay=0.035, pan=0.25)
-    TK = b.inst(3, "TAIKO", 3, volume=0.9, decay=0.6, p1=1.2, p2=0.05, reverb=0.25)
-    B = b.inst(4, "SLAP", 2, volume=0.5, decay=0.2, sustain=0.25, release=0.04, p1=1.0, p2=2.8, reverb=0.03)
-    E1 = b.inst(5, "EPIANO1", 2, volume=0.2, decay=1.1, sustain=0.15, release=0.3, cutoff=0.66, p1=1.0, p2=0.8, pan=-0.35, detune=0.14, reverb=0.3)
-    E2 = b.inst(6, "EPIANO2", 2, volume=0.2, decay=1.1, sustain=0.15, release=0.3, cutoff=0.66, p1=1.0, p2=0.8, pan=0.35, detune=0.14, reverb=0.3)
-    O = b.inst(7, "KOTO", 1, volume=0.8, attack=0.001, decay=0.3, release=0.2, cutoff=0.42, reso=0.35, p2=0.65, pan=0.2, detune=0.1, reverb=0.35)
-    F = b.inst(8, "SHAKU", 0, volume=0.42, attack=0.05, decay=0.4, sustain=0.75, release=0.22, cutoff=0.52, reso=0.15, p1=0.46, pan=-0.1, detune=0.08, reverb=0.45, vibrato=0.8)
+    TK = b.inst(3, "TAIKO", 3, volume=0.9, decay=0.6, p1=1.2, p2=0.05, reverb=0.24)
+    B = b.inst(4, "SLAP", 2, volume=0.5, decay=0.2, sustain=0.24, release=0.04, p1=1.0, p2=2.8, reverb=0.02)
+    E1 = b.inst(5, "EPIANO1", 2, volume=0.2, decay=1.1, sustain=0.14, release=0.3, cutoff=0.66, p1=1.0, p2=0.8, pan=-0.35, detune=0.14, reverb=0.3)
+    E2 = b.inst(6, "EPIANO2", 2, volume=0.2, decay=1.1, sustain=0.14, release=0.3, cutoff=0.66, p1=1.0, p2=0.8, pan=0.35, detune=0.14, reverb=0.3)
+    O = b.inst(7, "KOTO", 1, volume=0.8, attack=0.001, decay=0.3, release=0.2, cutoff=0.42, reso=0.35, p2=0.65, pan=0.2, detune=0.1, reverb=0.34)
+    F = b.inst(8, "SHAKU", 0, volume=0.42, attack=0.05, decay=0.4, sustain=0.74, release=0.22, cutoff=0.52, reso=0.15, p1=0.46, pan=-0.1, detune=0.08, reverb=0.44, vibrato=0.8)
 
     k1, k2 = b.drums("X..x..X...x..x..", "C-2", K), b.drums("X..x..X..xX.....", "C-2", K)
     s1, s2 = b.drums("....X..g.g..X..g", "D-3", S), b.drums("....X..g.g..X.xx", "D-3", S)
@@ -913,14 +915,14 @@ def ostinato(b: Builder, chords: str, order: str, inst: int) -> int:
 
 def palm_shadow() -> Path:
     b = Builder("Palm Shadow", 114, ["KICK", "SNARE", "HAT", "BASS", "CLAV", "PLUCK", "LEAD", "VOX"])
-    K = b.inst(0, "LINNKICK", 3, volume=0.95, decay=0.24, p1=5.0, p2=0.02)
+    K = b.inst(0, "LINNKICK", 3, volume=0.94, decay=0.24, p1=5.0, p2=0.02)
     S = b.inst(1, "GATESNR", 4, volume=0.6, decay=0.2, sustain=0.0, release=0.04, cutoff=0.82, p1=0.78, reverb=0.32)
-    H = b.inst(2, "HAT", 5, volume=0.19, decay=0.035, pan=0.2)
-    B = b.inst(3, "SYNBASS", 1, volume=0.62, decay=0.2, sustain=0.35, release=0.05, cutoff=0.4, reso=0.5, p2=0.45, detune=0.15, reverb=0.03)
-    C = b.inst(4, "CLAV", 0, volume=0.2, decay=0.12, release=0.04, cutoff=0.78, reso=0.2, p1=0.2, pan=-0.35, detune=0.12, reverb=0.15)
-    M = b.inst(5, "PLUCK", 6, volume=0.62, attack=0.002, decay=0.16, release=0.1, cutoff=0.42, reso=0.25, p1=0.7, p2=0.5, pan=0.35, detune=0.4, reverb=0.35)
-    L = b.inst(6, "PLUCKLD", 1, volume=0.68, decay=0.28, sustain=0.35, release=0.08, cutoff=0.6, reso=0.3, p2=0.35, detune=0.25, reverb=0.25, vibrato=0.3)
-    E = b.inst(7, "VOX", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, pan=0.05, detune=0.3, reverb=0.35, vibrato=0.4)
+    H = b.inst(2, "HAT", 5, volume=0.18, decay=0.035, pan=0.2)
+    B = b.inst(3, "SYNBASS", 1, volume=0.62, decay=0.2, sustain=0.34, release=0.05, cutoff=0.4, reso=0.5, p2=0.45, detune=0.14, reverb=0.02)
+    C = b.inst(4, "CLAV", 0, volume=0.2, decay=0.12, release=0.04, cutoff=0.78, reso=0.2, p1=0.2, pan=-0.35, detune=0.12, reverb=0.14)
+    M = b.inst(5, "PLUCK", 6, volume=0.62, attack=0.002, decay=0.16, release=0.1, cutoff=0.42, reso=0.25, p1=0.7, p2=0.5, pan=0.35, detune=0.4, reverb=0.34)
+    L = b.inst(6, "PLUCKLD", 1, volume=0.68, decay=0.28, sustain=0.34, release=0.08, cutoff=0.6, reso=0.3, p2=0.35, detune=0.24, reverb=0.24, vibrato=0.3)
+    E = b.inst(7, "VOX", 7, volume=0.62, attack=0.009, decay=0.5, sustain=0.74, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, pan=0.05, detune=0.3, reverb=0.34, vibrato=0.4)
 
     k = b.drums("X.....x.X.x.....", "C-2", K)
     kick = b.chain([k, k, k, b.drums("X.....x.X.x...x.", "C-2", K)])
@@ -969,15 +971,15 @@ def palm_shadow() -> Path:
 
 def convertible_sky() -> Path:
     b = Builder("Convertible Sky", 134, ["KICK", "SNARE", "HAT", "BASS", "KEYS", "BRASS1", "BRASS2", "SAX"])
-    K = b.inst(0, "KICK", 3, volume=0.95, decay=0.24, p1=5.5, p2=0.02)
-    S = b.inst(1, "BIGSNARE", 4, volume=0.6, decay=0.24, release=0.04, cutoff=0.84, p1=0.74, reverb=0.35)
-    H = b.inst(2, "HAT", 5, volume=0.17, decay=0.04, pan=0.2)
+    K = b.inst(0, "KICK", 3, volume=0.94, decay=0.24, p1=5.5, p2=0.02)
+    S = b.inst(1, "BIGSNARE", 4, volume=0.6, decay=0.24, release=0.04, cutoff=0.84, p1=0.74, reverb=0.34)
+    H = b.inst(2, "HAT", 5, volume=0.16, decay=0.04, pan=0.2)
     CR = b.inst(3, "CRASH", 5, volume=0.24, decay=0.9, pan=-0.15)
-    B = b.inst(4, "SEQBASS", 1, volume=0.45, decay=0.16, sustain=0.35, release=0.04, cutoff=0.42, reso=0.35, p2=0.35, detune=0.15, reverb=0.03)
-    Y = b.inst(5, "SUPERKEY", 6, volume=0.5, attack=0.002, decay=0.2, release=0.12, cutoff=0.46, reso=0.2, p1=0.7, p2=0.5, pan=-0.35, detune=0.4, reverb=0.35)
+    B = b.inst(4, "SEQBASS", 1, volume=0.44, decay=0.16, sustain=0.34, release=0.04, cutoff=0.42, reso=0.35, p2=0.35, detune=0.14, reverb=0.02)
+    Y = b.inst(5, "SUPERKEY", 6, volume=0.5, attack=0.002, decay=0.2, release=0.12, cutoff=0.46, reso=0.2, p1=0.7, p2=0.5, pan=-0.35, detune=0.4, reverb=0.34)
     R1 = b.inst(6, "SYNBRS1", 1, volume=0.3, attack=0.012, decay=0.3, sustain=0.6, release=0.1, cutoff=0.56, reso=0.15, p2=0.3, pan=-0.3, detune=0.4, reverb=0.3)
     R2 = b.inst(7, "SYNBRS2", 1, volume=0.3, attack=0.012, decay=0.3, sustain=0.6, release=0.1, cutoff=0.56, reso=0.15, p2=0.3, pan=0.3, detune=0.46, reverb=0.3)
-    X = b.inst(8, "SAX", 0, volume=0.33, attack=0.015, decay=0.4, sustain=0.7, release=0.12, cutoff=0.6, reso=0.35, p1=0.28, pan=0.05, detune=0.14, reverb=0.35, vibrato=0.6)
+    X = b.inst(8, "SAX", 0, volume=0.33, attack=0.015, decay=0.4, sustain=0.7, release=0.12, cutoff=0.6, reso=0.35, p1=0.28, pan=0.05, detune=0.14, reverb=0.34, vibrato=0.6)
 
     kick = b.chain([b.drums("X...X...X...X...", "C-2", K)] * 4)
     s = b.drums("....X.......X...", "D-3", S)
@@ -1033,14 +1035,14 @@ def convertible_sky() -> Path:
 def night_stakeout() -> Path:
     b = Builder("Night Stakeout", 98, ["KICK", "SNARE", "HAT", "SEQ", "PAD1", "PAD2", "PLUCK", "LEAD"])
     K = b.inst(0, "KICK", 3, volume=0.9, decay=0.3, p1=4.0, p2=0.025)
-    R = b.inst(1, "RIM", 4, volume=0.36, decay=0.07, cutoff=0.9, p1=0.45, pan=-0.15, reverb=0.35)
-    S = b.inst(2, "GATESNR", 4, volume=0.6, decay=0.26, release=0.04, cutoff=0.78, p1=0.8, reverb=0.35)
-    H = b.inst(3, "HAT", 5, volume=0.15, decay=0.03, pan=0.25)
-    Q = b.inst(4, "SEQ", 1, volume=0.52, decay=0.14, sustain=0.15, release=0.04, cutoff=0.35, reso=0.6, p2=0.3, detune=0.12, reverb=0.1)
-    P1 = b.inst(5, "PAD1", 6, volume=0.4, attack=0.35, decay=1.5, sustain=0.8, release=0.7, cutoff=0.46, reso=0.1, p1=0.9, pan=-0.45, detune=0.55, reverb=0.45)
-    P2 = b.inst(6, "PAD2", 6, volume=0.4, attack=0.35, decay=1.5, sustain=0.8, release=0.7, cutoff=0.46, reso=0.1, p1=0.9, pan=0.45, detune=0.6, reverb=0.45)
+    R = b.inst(1, "RIM", 4, volume=0.36, decay=0.07, cutoff=0.9, p1=0.45, pan=-0.15, reverb=0.34)
+    S = b.inst(2, "GATESNR", 4, volume=0.6, decay=0.26, release=0.04, cutoff=0.78, p1=0.8, reverb=0.34)
+    H = b.inst(3, "HAT", 5, volume=0.14, decay=0.03, pan=0.25)
+    Q = b.inst(4, "SEQ", 1, volume=0.52, decay=0.14, sustain=0.14, release=0.04, cutoff=0.35, reso=0.6, p2=0.3, detune=0.12, reverb=0.1)
+    P1 = b.inst(5, "PAD1", 6, volume=0.4, attack=0.35, decay=1.5, sustain=0.8, release=0.7, cutoff=0.46, reso=0.1, p1=0.9, pan=-0.45, detune=0.54, reverb=0.44)
+    P2 = b.inst(6, "PAD2", 6, volume=0.4, attack=0.35, decay=1.5, sustain=0.8, release=0.7, cutoff=0.46, reso=0.1, p1=0.9, pan=0.45, detune=0.6, reverb=0.44)
     G = b.inst(7, "PLUCK", 6, volume=1.0, attack=0.002, decay=0.3, release=0.2, cutoff=0.4, reso=0.3, p1=0.6, p2=0.4, pan=0.3, detune=0.4, reverb=0.5)
-    L = b.inst(8, "HUM", 7, volume=0.66, attack=0.02, decay=0.6, sustain=0.75, release=0.2, cutoff=0.3, reso=0.3, p1=0.2, p2=0.25, detune=0.28, reverb=0.45, vibrato=0.5)
+    L = b.inst(8, "HUM", 7, volume=0.66, attack=0.02, decay=0.6, sustain=0.74, release=0.2, cutoff=0.3, reso=0.3, p1=0.2, p2=0.25, detune=0.28, reverb=0.44, vibrato=0.5)
 
     k = b.drums("X......x..X.....", "C-2", K)
     kick = b.chain([k] * 4)
@@ -1100,17 +1102,17 @@ def under(text: str, scales: list[tuple]) -> str:
 
 def azure_circuit() -> Path:
     b = Builder("Azure Circuit", 156, ["KICK", "SNARE", "HAT", "BASS", "ORGAN", "PAD", "LEAD", "HARM"])
-    K = b.inst(0, "KICK", 3, volume=0.95, decay=0.22, p1=5.5, p2=0.02)
-    S = b.inst(1, "SNARE", 4, volume=0.6, decay=0.17, cutoff=0.88, p1=0.68, reverb=0.25)
+    K = b.inst(0, "KICK", 3, volume=0.94, decay=0.22, p1=5.5, p2=0.02)
+    S = b.inst(1, "SNARE", 4, volume=0.6, decay=0.17, cutoff=0.88, p1=0.68, reverb=0.24)
     H = b.inst(2, "HAT", 5, volume=0.22, decay=0.04, pan=0.2)
     CR = b.inst(3, "CRASH", 5, volume=0.26, decay=0.9, pan=-0.15, reverb=0.2)
-    B = b.inst(4, "POPBASS", 2, volume=0.48, decay=0.22, sustain=0.3, release=0.04, p1=1.0, p2=2.8, reverb=0.03)
-    O = b.inst(5, "ORGAN", 0, volume=0.17, decay=0.16, sustain=0.5, release=0.05, cutoff=0.66, p1=0.35, pan=-0.35, detune=0.25, reverb=0.25)
-    P = b.inst(6, "STRINGS", 6, volume=0.24, attack=0.08, decay=0.8, sustain=0.8, release=0.3, cutoff=0.55, p1=0.9, pan=0.3, detune=0.55, reverb=0.45)
-    L = b.inst(7, "BRASSLD", 1, volume=0.62, attack=0.008, decay=0.35, sustain=0.65, release=0.12, cutoff=0.6, reso=0.15, p2=0.25,
+    B = b.inst(4, "POPBASS", 2, volume=0.48, decay=0.22, sustain=0.3, release=0.04, p1=1.0, p2=2.8, reverb=0.02)
+    O = b.inst(5, "ORGAN", 0, volume=0.16, decay=0.16, sustain=0.5, release=0.05, cutoff=0.66, p1=0.35, pan=-0.35, detune=0.24, reverb=0.24)
+    P = b.inst(6, "STRINGS", 6, volume=0.24, attack=0.08, decay=0.8, sustain=0.8, release=0.3, cutoff=0.55, p1=0.9, pan=0.3, detune=0.54, reverb=0.44)
+    L = b.inst(7, "BRASSLD", 1, volume=0.62, attack=0.009, decay=0.35, sustain=0.64, release=0.12, cutoff=0.6, reso=0.15, p2=0.25,
                detune=0.3, reverb=0.32, vibrato=0.5)
     M = b.inst(8, "BRASSHM", 1, volume=0.38, attack=0.012, decay=0.35, sustain=0.6, release=0.12, cutoff=0.55, reso=0.1, p2=0.2,
-               pan=0.25, detune=0.35, reverb=0.35, vibrato=0.4)
+               pan=0.25, detune=0.34, reverb=0.34, vibrato=0.4)
 
     k1, k2 = b.drums("X..x..x.X.x.....", "C-2", K), b.drums("X..x..x.X.x...x.", "C-2", K)
     kick = b.chain([k1, k2, k1, k2])
@@ -1173,14 +1175,14 @@ def palm_coast_run() -> Path:
     b = Builder("Palm Coast Run", 146, ["KICK", "SNARE", "PERC", "BASS", "KEYS", "NYLON", "LEAD", "HARM"])
     K = b.inst(0, "KICK", 3, volume=0.9, decay=0.22, p1=4.5, p2=0.02)
     S = b.inst(1, "SNARE", 4, volume=0.5, decay=0.15, cutoff=0.9, p1=0.62, reverb=0.22)
-    R = b.inst(2, "RIM", 4, volume=0.36, decay=0.06, cutoff=0.9, p1=0.42, reverb=0.25)
+    R = b.inst(2, "RIM", 4, volume=0.36, decay=0.06, cutoff=0.9, p1=0.42, reverb=0.24)
     T = b.inst(3, "SHAKER", 5, volume=0.16, attack=0.006, decay=0.05, pan=0.25)
     C = b.inst(4, "CONGA", 3, volume=0.42, decay=0.17, p1=0.35, p2=0.015, pan=-0.3, reverb=0.22)
-    B = b.inst(5, "FMBASS", 2, volume=0.5, decay=0.3, sustain=0.35, release=0.05, p1=1.0, p2=2.0, reverb=0.03)
-    Y = b.inst(6, "FMKEYS", 2, volume=0.19, decay=0.7, sustain=0.1, release=0.12, p1=1.0, p2=1.2, pan=-0.3, detune=0.16, reverb=0.3)
+    B = b.inst(5, "FMBASS", 2, volume=0.5, decay=0.3, sustain=0.34, release=0.05, p1=1.0, p2=2.0, reverb=0.02)
+    Y = b.inst(6, "FMKEYS", 2, volume=0.18, decay=0.7, sustain=0.1, release=0.12, p1=1.0, p2=1.2, pan=-0.3, detune=0.16, reverb=0.3)
     X = b.inst(7, "NYLON", 1, volume=0.42, attack=0.001, decay=0.2, release=0.12, cutoff=0.4, reso=0.25, p2=0.55, pan=0.35, detune=0.1, reverb=0.3)
-    L = b.inst(8, "BRASSLD", 1, volume=0.46, attack=0.01, decay=0.4, sustain=0.7, release=0.12, cutoff=0.58, reso=0.15, p2=0.3, detune=0.3, reverb=0.35, vibrato=0.5)
-    M = b.inst(9, "BRASSHM", 1, volume=0.28, attack=0.014, decay=0.4, sustain=0.65, release=0.12, cutoff=0.54, reso=0.1, p2=0.25, pan=0.25, detune=0.35, reverb=0.4, vibrato=0.4)
+    L = b.inst(8, "BRASSLD", 1, volume=0.46, attack=0.01, decay=0.4, sustain=0.7, release=0.12, cutoff=0.58, reso=0.15, p2=0.3, detune=0.3, reverb=0.34, vibrato=0.5)
+    M = b.inst(9, "BRASSHM", 1, volume=0.28, attack=0.014, decay=0.4, sustain=0.64, release=0.12, cutoff=0.54, reso=0.1, p2=0.25, pan=0.25, detune=0.34, reverb=0.4, vibrato=0.4)
 
     kick = b.chain([b.drums("X..xX..xX..xX..x", "C-2", K)] * 4)
     s = b.drums("....X..g..g.X..g", "D-3", S)
@@ -1266,15 +1268,15 @@ FLOOR = "X...X...X...X..."
 
 def midnight_current() -> Path:
     b = Builder("Midnight Current", 128, ["KICK", "SNARE", "HAT", "BASS", "GUITAR", "SEQ", "LEAD", "VOICES"])
-    K = b.inst(0, "KICK", 3, volume=0.95, decay=0.27, p1=6.0, p2=0.02)
-    S = b.inst(1, "SNARE", 4, volume=0.55, decay=0.17, cutoff=0.86, p1=0.7, reverb=0.22)
+    K = b.inst(0, "KICK", 3, volume=0.94, decay=0.27, p1=6.0, p2=0.02)
+    S = b.inst(1, "SNARE", 4, volume=0.54, decay=0.17, cutoff=0.86, p1=0.7, reverb=0.22)
     H = b.inst(2, "HAT", 5, volume=0.2, decay=0.035, pan=0.2)
     O = b.inst(3, "OPENHAT", 5, volume=0.22, decay=0.14, pan=0.2)
     B = b.inst(4, "OCTBASS", 1, volume=0.52, decay=0.2, sustain=0.4, release=0.04, cutoff=0.42, reso=0.3, p2=0.3, detune=0.12, reverb=0.02)
-    G = b.inst(5, "CUTGTR", 0, volume=0.17, decay=0.1, sustain=0.1, release=0.04, cutoff=0.74, reso=0.15, p1=0.22, pan=-0.4, detune=0.15, reverb=0.18)
+    G = b.inst(5, "CUTGTR", 0, volume=0.16, decay=0.1, sustain=0.1, release=0.04, cutoff=0.74, reso=0.15, p1=0.22, pan=-0.4, detune=0.14, reverb=0.18)
     Q = b.inst(6, "SEQ", 1, volume=0.5, decay=0.13, sustain=0.1, release=0.05, cutoff=0.5, reso=0.45, p2=0.2, pan=0.4, detune=0.2, reverb=0.3)
-    L = b.inst(7, "VOXLEAD", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, reverb=0.35, vibrato=0.4)
-    V = b.inst(8, "VOICES", 6, volume=0.5, attack=0.03, decay=0.5, sustain=0.75, release=0.2, cutoff=0.54, p1=0.9, pan=0.2, detune=0.55, reverb=0.5)
+    L = b.inst(7, "VOXLEAD", 7, volume=0.62, attack=0.009, decay=0.5, sustain=0.74, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, reverb=0.34, vibrato=0.4)
+    V = b.inst(8, "VOICES", 6, volume=0.5, attack=0.03, decay=0.5, sustain=0.74, release=0.2, cutoff=0.54, p1=0.9, pan=0.2, detune=0.54, reverb=0.5)
 
     kick = b.chain([b.drums(FLOOR, "C-2", K)] * 4)
     s = b.drums("....X.......X...", "D-3", S)
@@ -1323,15 +1325,15 @@ def midnight_current() -> Path:
 
 def lantern_river() -> Path:
     b = Builder("Lantern River", 120, ["KICK", "TAIKO", "HAT", "BASS", "SHAMI", "ORGAN", "LEAD", "VOICES"])
-    K = b.inst(0, "KICK", 3, volume=0.95, decay=0.28, p1=5.5, p2=0.022)
+    K = b.inst(0, "KICK", 3, volume=0.94, decay=0.28, p1=5.5, p2=0.02)
     T = b.inst(1, "TAIKO", 3, volume=0.62, decay=0.5, p1=1.0, p2=0.05, reverb=0.3)
     C = b.inst(2, "CLAP", 4, volume=0.48, decay=0.15, cutoff=0.8, reso=0.15, p1=0.88, reverb=0.3)
     H = b.inst(3, "HAT", 5, volume=0.2, decay=0.04, pan=0.25)
     B = b.inst(4, "BASS", 1, volume=0.52, decay=0.25, sustain=0.4, release=0.05, cutoff=0.38, reso=0.3, p2=0.25, reverb=0.02)
-    M = b.inst(5, "SHAMISEN", 1, volume=0.46, attack=0.001, decay=0.16, release=0.08, cutoff=0.5, reso=0.4, p2=0.6, pan=-0.35, detune=0.06, reverb=0.25)
+    M = b.inst(5, "SHAMISEN", 1, volume=0.46, attack=0.001, decay=0.16, release=0.08, cutoff=0.5, reso=0.4, p2=0.6, pan=-0.35, detune=0.06, reverb=0.24)
     O = b.inst(6, "ORGAN", 0, volume=0.12, attack=0.02, decay=0.5, sustain=0.7, release=0.15, cutoff=0.58, p1=0.45, pan=0.35, detune=0.3, reverb=0.4)
-    L = b.inst(7, "FUE", 0, volume=0.32, attack=0.025, decay=0.4, sustain=0.75, release=0.18, cutoff=0.6, reso=0.1, p1=0.46, detune=0.1, reverb=0.42, vibrato=0.8)
-    V = b.inst(8, "VOICES", 7, volume=0.42, attack=0.02, decay=0.5, sustain=0.75, release=0.2, cutoff=0.5, reso=0.3, p1=0.15, p2=0.4, pan=0.15, detune=0.6, reverb=0.5, vibrato=0.3)
+    L = b.inst(7, "FUE", 0, volume=0.32, attack=0.025, decay=0.4, sustain=0.74, release=0.18, cutoff=0.6, reso=0.1, p1=0.46, detune=0.1, reverb=0.42, vibrato=0.8)
+    V = b.inst(8, "VOICES", 7, volume=0.42, attack=0.02, decay=0.5, sustain=0.74, release=0.2, cutoff=0.5, reso=0.3, p1=0.15, p2=0.4, pan=0.15, detune=0.6, reverb=0.5, vibrato=0.3)
 
     kick = b.chain([b.drums(FLOOR, "C-2", K)] * 4)
     def drum(low: str, clap: str) -> int:
@@ -1385,15 +1387,15 @@ def lantern_river() -> Path:
 
 def deep_tank() -> Path:
     b = Builder("Deep Tank", 125, ["KICK", "CLAP", "HAT", "BASS", "BLIP", "SEQ", "CHORD", "VOICES"])
-    K = b.inst(0, "DEEPKICK", 3, volume=1.0, decay=0.36, p1=5.0, p2=0.024)
-    C = b.inst(1, "CLAP", 4, volume=0.42, decay=0.16, cutoff=0.78, reso=0.15, p1=0.9, reverb=0.35)
+    K = b.inst(0, "DEEPKICK", 3, volume=1.0, decay=0.36, p1=5.0, p2=0.025)
+    C = b.inst(1, "CLAP", 4, volume=0.42, decay=0.16, cutoff=0.78, reso=0.15, p1=0.9, reverb=0.34)
     H = b.inst(2, "HAT", 5, volume=0.18, decay=0.03, pan=0.25)
     O = b.inst(3, "OPENHAT", 5, volume=0.2, decay=0.18, pan=0.25)
     B = b.inst(4, "SUBBASS", 2, volume=0.5, decay=0.22, sustain=0.4, release=0.05, p1=1.0, p2=1.2, reverb=0.02)
-    P = b.inst(5, "DROPLET", 6, volume=0.85, attack=0.001, decay=0.09, release=0.06, cutoff=0.4, reso=0.5, p1=0.5, p2=0.5, pan=-0.45, detune=0.35, reverb=0.5)
-    Q = b.inst(6, "SEQ", 1, volume=0.36, decay=0.15, sustain=0.1, release=0.05, cutoff=0.4, reso=0.6, p2=0.2, pan=0.3, detune=0.12, reverb=0.25)
-    D = b.inst(7, "DUBCHORD", 6, volume=0.9, attack=0.002, decay=0.2, release=0.2, cutoff=0.5, reso=0.25, p1=0.9, p2=0.3, pan=-0.15, detune=0.55, reverb=0.6)
-    V = b.inst(8, "VOICES", 7, volume=0.66, attack=0.03, decay=0.8, sustain=0.8, release=0.4, cutoff=0.4, reso=0.35, p1=0.2, p2=0.3, detune=0.5, reverb=0.55, vibrato=0.4)
+    P = b.inst(5, "DROPLET", 6, volume=0.84, attack=0.001, decay=0.09, release=0.06, cutoff=0.4, reso=0.5, p1=0.5, p2=0.5, pan=-0.45, detune=0.34, reverb=0.5)
+    Q = b.inst(6, "SEQ", 1, volume=0.36, decay=0.15, sustain=0.1, release=0.05, cutoff=0.4, reso=0.6, p2=0.2, pan=0.3, detune=0.12, reverb=0.24)
+    D = b.inst(7, "DUBCHORD", 6, volume=0.9, attack=0.002, decay=0.2, release=0.2, cutoff=0.5, reso=0.25, p1=0.9, p2=0.3, pan=-0.15, detune=0.54, reverb=0.6)
+    V = b.inst(8, "VOICES", 7, volume=0.66, attack=0.03, decay=0.8, sustain=0.8, release=0.4, cutoff=0.4, reso=0.35, p1=0.2, p2=0.3, detune=0.5, reverb=0.54, vibrato=0.4)
 
     kick = b.chain([b.drums(FLOOR, "C-2", K)] * 4)
     drop = b.chain([b.drums(FLOOR, "C-2", K)] * 3 + [b.drums("X...X...X.......", "C-2", K)])
@@ -1441,15 +1443,15 @@ def deep_tank() -> Path:
 def television_gold() -> Path:
     b = Builder("Television Gold", 132, ["KICK", "SNARE", "HAT", "BASS", "GUITAR", "STRINGS", "LEAD", "VOICES"])
     K = b.inst(0, "KICK", 3, volume=0.92, decay=0.23, p1=5.0, p2=0.02)
-    S = b.inst(1, "SNARE", 4, volume=0.56, decay=0.18, cutoff=0.84, p1=0.7, reverb=0.25)
-    H = b.inst(2, "HAT", 5, volume=0.19, decay=0.035, pan=0.2)
-    O = b.inst(3, "OPENHAT", 5, volume=0.21, decay=0.15, pan=0.2)
+    S = b.inst(1, "SNARE", 4, volume=0.56, decay=0.18, cutoff=0.84, p1=0.7, reverb=0.24)
+    H = b.inst(2, "HAT", 5, volume=0.18, decay=0.035, pan=0.2)
+    O = b.inst(3, "OPENHAT", 5, volume=0.2, decay=0.15, pan=0.2)
     Z = b.inst(4, "SYNDRUM", 3, volume=0.5, decay=0.3, p1=1.6, p2=0.12, pan=0.2, reverb=0.3)
-    B = b.inst(5, "DISCOBAS", 2, volume=0.48, decay=0.22, sustain=0.35, release=0.04, p1=1.0, p2=2.3, reverb=0.02)
-    G = b.inst(6, "CUTGTR", 0, volume=0.16, decay=0.09, sustain=0.1, release=0.03, cutoff=0.78, reso=0.1, p1=0.2, pan=-0.4, detune=0.12, reverb=0.15)
-    T = b.inst(7, "STRINGS", 6, volume=0.42, attack=0.03, decay=0.5, sustain=0.75, release=0.2, cutoff=0.6, p1=0.9, pan=0.35, detune=0.5, reverb=0.42, vibrato=0.4)
-    L = b.inst(8, "VOXLEAD", 7, volume=0.62, attack=0.008, decay=0.5, sustain=0.75, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, reverb=0.35, vibrato=0.4)
-    V = b.inst(9, "VOICES", 7, volume=0.4, attack=0.02, decay=0.5, sustain=0.75, release=0.16, cutoff=0.5, reso=0.3, p1=0.15, p2=0.3, pan=-0.2, detune=0.6, reverb=0.45, vibrato=0.4)
+    B = b.inst(5, "DISCOBAS", 2, volume=0.48, decay=0.22, sustain=0.34, release=0.04, p1=1.0, p2=2.3, reverb=0.02)
+    G = b.inst(6, "CUTGTR", 0, volume=0.16, decay=0.09, sustain=0.1, release=0.03, cutoff=0.78, reso=0.1, p1=0.2, pan=-0.4, detune=0.12, reverb=0.14)
+    T = b.inst(7, "STRINGS", 6, volume=0.42, attack=0.03, decay=0.5, sustain=0.74, release=0.2, cutoff=0.6, p1=0.9, pan=0.35, detune=0.5, reverb=0.42, vibrato=0.4)
+    L = b.inst(8, "VOXLEAD", 7, volume=0.62, attack=0.009, decay=0.5, sustain=0.74, release=0.12, cutoff=0.5, reso=0.35, p1=0.12, p2=0.35, detune=0.3, reverb=0.34, vibrato=0.4)
+    V = b.inst(9, "VOICES", 7, volume=0.4, attack=0.02, decay=0.5, sustain=0.74, release=0.16, cutoff=0.5, reso=0.3, p1=0.15, p2=0.3, pan=-0.2, detune=0.6, reverb=0.44, vibrato=0.4)
 
     kick = b.chain([b.drums(FLOOR, "C-2", K)] * 4)
     s = b.drums("....X.......X..g", "D-3", S)
@@ -1503,15 +1505,15 @@ def television_gold() -> Path:
 
 def first_train_home() -> Path:
     b = Builder("First Train Home", 96, ["KICK", "SNARE", "HAT", "BASS", "PIANO", "PAD", "LEAD", "VOICES"])
-    K = b.inst(0, "SOFTKICK", 3, volume=0.88, decay=0.34, p1=4.0, p2=0.028)
+    K = b.inst(0, "SOFTKICK", 3, volume=0.88, decay=0.34, p1=4.0, p2=0.03)
     S = b.inst(1, "SNARE", 4, volume=0.46, decay=0.2, cutoff=0.8, p1=0.72, reverb=0.4)
-    R = b.inst(2, "CLICK2", 4, volume=0.26, decay=0.04, cutoff=0.92, p1=0.4, pan=-0.2, reverb=0.35)
+    R = b.inst(2, "CLICK2", 4, volume=0.26, decay=0.04, cutoff=0.92, p1=0.4, pan=-0.2, reverb=0.34)
     H = b.inst(3, "HAT", 5, volume=0.16, decay=0.035, pan=0.25)
     B = b.inst(4, "ROUNDBAS", 2, volume=0.48, decay=0.6, sustain=0.5, release=0.1, p1=1.0, p2=0.8, reverb=0.02)
-    P = b.inst(5, "SOFTKEYS", 2, volume=0.27, attack=0.001, decay=0.8, release=0.3, cutoff=0.62, p1=1.0, p2=0.8, pan=-0.2, detune=0.1, reverb=0.42)
-    D = b.inst(6, "SUPERPAD", 6, volume=0.25, attack=0.25, decay=1.5, sustain=0.85, release=0.7, cutoff=0.5, p1=0.9, pan=0.3, detune=0.55, reverb=0.55)
-    L = b.inst(7, "VOXLEAD", 7, volume=0.5, attack=0.02, decay=0.5, sustain=0.75, release=0.2, cutoff=0.45, reso=0.3, p1=0.2, p2=0.3, detune=0.25, reverb=0.45, vibrato=0.5)
-    V = b.inst(8, "VOICES", 7, volume=0.4, attack=0.05, decay=0.6, sustain=0.75, release=0.3, cutoff=0.4, reso=0.25, p1=0.2, p2=0.3, pan=-0.15, detune=0.6, reverb=0.55, vibrato=0.4)
+    P = b.inst(5, "SOFTKEYS", 2, volume=0.26, attack=0.001, decay=0.8, release=0.3, cutoff=0.62, p1=1.0, p2=0.8, pan=-0.2, detune=0.1, reverb=0.42)
+    D = b.inst(6, "SUPERPAD", 6, volume=0.25, attack=0.25, decay=1.5, sustain=0.84, release=0.7, cutoff=0.5, p1=0.9, pan=0.3, detune=0.54, reverb=0.54)
+    L = b.inst(7, "VOXLEAD", 7, volume=0.5, attack=0.02, decay=0.5, sustain=0.74, release=0.2, cutoff=0.45, reso=0.3, p1=0.2, p2=0.3, detune=0.24, reverb=0.44, vibrato=0.5)
+    V = b.inst(8, "VOICES", 7, volume=0.4, attack=0.05, decay=0.6, sustain=0.74, release=0.3, cutoff=0.4, reso=0.25, p1=0.2, p2=0.3, pan=-0.15, detune=0.6, reverb=0.54, vibrato=0.4)
 
     pulse = b.chain([b.drums("X.........X.....", "C-2", K)] * 4)
     floor = b.chain([b.drums(FLOOR, "C-2", K)] * 4)
@@ -1716,15 +1718,15 @@ def wet(b: Builder, chain, **levels):
 
 def rubber_parade() -> Path:
     b = Builder("Rubber Parade", 134, ["KICK", "CLAP", "HAT", "CONGA", "ACID", "ACID2", "HONK", "RIDE"])
-    K = b.inst(0, "BIGKICK", 3, volume=1.0, decay=0.36, p1=6.5, p2=0.024)
-    C = b.inst(1, "CLAP", 4, volume=0.5, decay=0.17, cutoff=0.78, reso=0.2, p1=0.92, reverb=0.15)
-    H = b.inst(2, "HAT", 5, volume=0.2, decay=0.032, pan=0.2)
-    O = b.inst(3, "OPENHAT", 5, volume=0.23, decay=0.16, pan=0.2)
-    G = b.inst(4, "CONGA", 3, volume=0.42, decay=0.13, p1=1.5, p2=0.018, pan=-0.35, reverb=0.12)
-    A = b.inst(5, "RUBBER", 1, volume=0.46, decay=0.17, release=0.04, cutoff=0.3, reso=0.86, p2=0.5, pan=-0.08, reverb=0.04)
+    K = b.inst(0, "BIGKICK", 3, volume=1.0, decay=0.36, p1=6.5, p2=0.025)
+    C = b.inst(1, "CLAP", 4, volume=0.5, decay=0.17, cutoff=0.78, reso=0.2, p1=0.92, reverb=0.14)
+    H = b.inst(2, "HAT", 5, volume=0.2, decay=0.03, pan=0.2)
+    O = b.inst(3, "OPENHAT", 5, volume=0.22, decay=0.16, pan=0.2)
+    G = b.inst(4, "CONGA", 3, volume=0.42, decay=0.13, p1=1.5, p2=0.02, pan=-0.35, reverb=0.12)
+    A = b.inst(5, "RUBBER", 1, volume=0.46, decay=0.17, release=0.04, cutoff=0.3, reso=0.86, p2=0.5, pan=-0.1, reverb=0.04)
     Q = b.inst(6, "SQUELCH", 0, volume=0.24, decay=0.1, release=0.03, cutoff=0.4, reso=0.84, p1=0.5, pan=0.4, reverb=0.1)
-    N = b.inst(7, "HONK", 2, volume=0.24, attack=0.004, decay=0.16, release=0.06, p1=0.5, p2=2.6, pan=-0.2, detune=0.15, reverb=0.2)
-    R = b.inst(8, "RIDE", 5, volume=0.15, decay=0.32, pan=-0.3)
+    N = b.inst(7, "HONK", 2, volume=0.24, attack=0.004, decay=0.16, release=0.06, p1=0.5, p2=2.6, pan=-0.2, detune=0.14, reverb=0.2)
+    R = b.inst(8, "RIDE", 5, volume=0.14, decay=0.32, pan=-0.3)
 
     kick, stop = (ride(b, hits(x, "C2", K), rvb=5) for x in (FLOOR, f"{FLOOR}|{FLOOR}|{FLOOR}|X...X.....x.X..."))
     boom = ride(b, hits("X...............|................|X...............|......x...X.....", "C2", K), rvb=(0x60, 0xD0))
@@ -1772,12 +1774,12 @@ def rubber_parade() -> Path:
 def vending_machine() -> Path:
     b = Builder("Vending Machine", 126, ["KICK", "SNARE", "HAT", "COIN", "CLUNK", "BASS", "ROBOT", "ZAP"])
     K = b.inst(0, "BOXKICK", 3, volume=1.0, decay=0.42, p1=4.5, p2=0.03)
-    S = b.inst(1, "SNARE", 4, volume=0.55, decay=0.15, cutoff=0.86, p1=0.7, reverb=0.1)
-    H = b.inst(2, "HAT", 5, volume=0.2, decay=0.028, pan=0.25)
+    S = b.inst(1, "SNARE", 4, volume=0.54, decay=0.15, cutoff=0.86, p1=0.7, reverb=0.1)
+    H = b.inst(2, "HAT", 5, volume=0.2, decay=0.03, pan=0.25)
     O = b.inst(3, "OPENHAT", 5, volume=0.2, decay=0.14, pan=0.25)
-    N = b.inst(4, "COIN", 2, volume=0.17, attack=0.001, decay=0.14, release=0.08, p1=2.7, p2=1.1, pan=0.45, reverb=0.12)
+    N = b.inst(4, "COIN", 2, volume=0.16, attack=0.001, decay=0.14, release=0.08, p1=2.7, p2=1.1, pan=0.45, reverb=0.12)
     U = b.inst(5, "CLUNK", 2, volume=0.36, attack=0.001, decay=0.07, release=0.03, p1=1.41, p2=2.4, pan=-0.4, reverb=0.08)
-    B = b.inst(6, "MOTOR", 1, volume=0.46, decay=0.2, sustain=0.35, release=0.03, cutoff=0.36, reso=0.5, p2=0.3, detune=0.08, reverb=0.02)
+    B = b.inst(6, "MOTOR", 1, volume=0.46, decay=0.2, sustain=0.34, release=0.03, cutoff=0.36, reso=0.5, p2=0.3, detune=0.08, reverb=0.02)
     V = b.inst(7, "ROBOT", 0, volume=0.3, attack=0.004, decay=0.25, sustain=0.6, release=0.04, cutoff=0.4, reso=0.78, p1=0.18, pan=0.05, detune=0.1, reverb=0.12)
     Z = b.inst(8, "ZAP", 3, volume=0.32, decay=0.14, p1=12.0, p2=0.05, pan=-0.15, reverb=0.2)
 
@@ -1827,14 +1829,14 @@ def vending_machine() -> Path:
 
 def steam_festival() -> Path:
     b = Builder("Steam Festival", 138, ["KICK", "TAIKO", "RIM", "GONG", "HAT", "BASS", "SHOUT", "CLAP"])
-    K = b.inst(0, "KICK", 3, volume=0.98, decay=0.3, p1=6.0, p2=0.022)
-    T = b.inst(1, "TAIKO", 3, volume=0.62, decay=0.34, p1=1.9, p2=0.03, pan=-0.25, reverb=0.15)
+    K = b.inst(0, "KICK", 3, volume=0.98, decay=0.3, p1=6.0, p2=0.02)
+    T = b.inst(1, "TAIKO", 3, volume=0.62, decay=0.34, p1=1.9, p2=0.03, pan=-0.25, reverb=0.14)
     M = b.inst(2, "RIM", 4, volume=0.36, decay=0.035, cutoff=0.95, p1=0.35, pan=0.35, reverb=0.12)
-    G = b.inst(3, "KANE", 2, volume=0.13, attack=0.001, decay=0.12, release=0.1, p1=5.4, p2=1.5, pan=0.5, reverb=0.15)
+    G = b.inst(3, "KANE", 2, volume=0.12, attack=0.001, decay=0.12, release=0.1, p1=5.4, p2=1.5, pan=0.5, reverb=0.14)
     H = b.inst(4, "HAT", 5, volume=0.2, decay=0.03, pan=-0.2)
     O = b.inst(5, "OPENHAT", 5, volume=0.22, decay=0.15, pan=-0.2)
-    B = b.inst(6, "PIPES", 1, volume=0.48, decay=0.14, sustain=0.15, release=0.03, cutoff=0.3, reso=0.7, p2=0.4, reverb=0.03)
-    V = b.inst(7, "SHOUT", 1, volume=0.34, attack=0.006, decay=0.16, release=0.05, cutoff=0.55, reso=0.55, p2=0.3, detune=0.5, reverb=0.25)
+    B = b.inst(6, "PIPES", 1, volume=0.48, decay=0.14, sustain=0.14, release=0.03, cutoff=0.3, reso=0.7, p2=0.4, reverb=0.02)
+    V = b.inst(7, "SHOUT", 1, volume=0.34, attack=0.006, decay=0.16, release=0.05, cutoff=0.55, reso=0.55, p2=0.3, detune=0.5, reverb=0.24)
     C = b.inst(8, "HANDS", 4, volume=0.46, decay=0.12, cutoff=0.84, p1=0.95, pan=0.1, reverb=0.2)
 
     kick, stop = b.chain([b.drums(FLOOR, "C-2", K)] * 4), steps(b, hits(f"{FLOOR}|{FLOOR}|{FLOOR}|X...X...X.......", "C2", K))
@@ -1882,15 +1884,15 @@ def steam_festival() -> Path:
 
 def paper_robot() -> Path:
     b = Builder("Paper Robot", 118, ["KICK", "SNARE", "HAT", "BONGO", "BASS", "WAH", "STAB", "SCRATCH"])
-    K = b.inst(0, "FATKICK", 3, volume=1.0, decay=0.3, p1=4.5, p2=0.026)
+    K = b.inst(0, "FATKICK", 3, volume=1.0, decay=0.3, p1=4.5, p2=0.025)
     S = b.inst(1, "FATSNARE", 4, volume=0.74, decay=0.2, cutoff=0.88, reso=0.15, p1=0.66, reverb=0.12)
-    H = b.inst(2, "HAT", 5, volume=0.25, decay=0.05, pan=0.2)
+    H = b.inst(2, "HAT", 5, volume=0.24, decay=0.05, pan=0.2)
     O = b.inst(3, "OPENHAT", 5, volume=0.24, decay=0.2, pan=0.2)
-    G = b.inst(4, "BONGO", 3, volume=0.36, decay=0.09, p1=1.4, p2=0.012, pan=-0.4, reverb=0.14)
+    G = b.inst(4, "BONGO", 3, volume=0.36, decay=0.09, p1=1.4, p2=0.01, pan=-0.4, reverb=0.14)
     B = b.inst(5, "FUZZBASS", 1, volume=0.58, decay=0.3, sustain=0.5, release=0.04, cutoff=0.42, reso=0.45, p2=0.35, detune=0.14, reverb=0.02)
-    W = b.inst(6, "WAH", 0, volume=0.24, attack=0.002, decay=0.1, sustain=0.2, release=0.03, cutoff=0.5, reso=0.74, p1=0.24, pan=0.38, detune=0.1, reverb=0.12)
-    T = b.inst(7, "BRASSHIT", 1, volume=0.34, attack=0.003, decay=0.24, release=0.1, cutoff=0.66, reso=0.15, p2=0.3, pan=-0.12, detune=0.4, reverb=0.2)
-    Z = b.inst(8, "SCRATCH", 4, volume=0.36, attack=0.008, decay=0.07, cutoff=0.6, reso=0.8, p1=1.0, pan=-0.3, reverb=0.1)
+    W = b.inst(6, "WAH", 0, volume=0.24, attack=0.002, decay=0.1, sustain=0.2, release=0.03, cutoff=0.5, reso=0.74, p1=0.24, pan=0.4, detune=0.1, reverb=0.12)
+    T = b.inst(7, "BRASSHIT", 1, volume=0.34, attack=0.004, decay=0.24, release=0.1, cutoff=0.66, reso=0.15, p2=0.3, pan=-0.1, detune=0.4, reverb=0.2)
+    Z = b.inst(8, "SCRATCH", 4, volume=0.36, attack=0.009, decay=0.07, cutoff=0.6, reso=0.8, p1=1.0, pan=-0.3, reverb=0.1)
 
     kicks = hits("X.x.......X..x..|X.x....x..X.....", "C2", K)
     backs = hits("....X..g.g..X..g|....X..g.g..X.x.", "D3", S)
@@ -1936,15 +1938,15 @@ def paper_robot() -> Path:
 
 def last_train_siren() -> Path:
     b = Builder("Last Train Siren", 146, ["KICK", "SNARE", "HAT", "RUMBLE", "BLEEP", "HOOVER", "TOM", "RIDE"])
-    K = b.inst(0, "HARDKICK", 3, volume=1.0, decay=0.28, p1=8.0, p2=0.022)
-    S = b.inst(1, "SNARE", 4, volume=0.5, decay=0.14, cutoff=0.88, p1=0.8, reverb=0.15)
-    H = b.inst(2, "HAT", 5, volume=0.2, decay=0.028, pan=0.2)
+    K = b.inst(0, "HARDKICK", 3, volume=1.0, decay=0.28, p1=8.0, p2=0.02)
+    S = b.inst(1, "SNARE", 4, volume=0.5, decay=0.14, cutoff=0.88, p1=0.8, reverb=0.14)
+    H = b.inst(2, "HAT", 5, volume=0.2, decay=0.03, pan=0.2)
     O = b.inst(3, "OPENHAT", 5, volume=0.24, decay=0.13, pan=0.2)
-    B = b.inst(4, "RUMBLE", 1, volume=0.44, decay=0.12, sustain=0.2, release=0.03, cutoff=0.26, reso=0.4, p2=0.2, reverb=0.03)
-    N = b.inst(5, "BLEEP", 0, volume=0.2, attack=0.001, decay=0.07, release=0.03, cutoff=0.7, reso=0.3, p1=0.5, pan=0.42, reverb=0.12)
+    B = b.inst(4, "RUMBLE", 1, volume=0.44, decay=0.12, sustain=0.2, release=0.03, cutoff=0.26, reso=0.4, p2=0.2, reverb=0.02)
+    N = b.inst(5, "BLEEP", 0, volume=0.2, attack=0.001, decay=0.07, release=0.03, cutoff=0.7, reso=0.3, p1=0.5, pan=0.4, reverb=0.12)
     V = b.inst(6, "HOOVER", 1, volume=0.3, attack=0.01, decay=0.5, sustain=0.6, release=0.08, cutoff=0.6, reso=0.2, p2=0.2, pan=-0.1, detune=0.7, reverb=0.2)
     T = b.inst(7, "TOM", 3, volume=0.5, decay=0.15, p1=2.2, p2=0.03, pan=-0.35, reverb=0.12)
-    R = b.inst(8, "RIDE", 5, volume=0.17, decay=0.28, pan=-0.3)
+    R = b.inst(8, "RIDE", 5, volume=0.16, decay=0.28, pan=-0.3)
 
     four = hits(FLOOR, "C2", K)
     kick, stop = ride(b, four, rvb=3), ride(b, hits(f"{FLOOR}|{FLOOR}|{FLOOR}|X...X...X.rrR...", "C2", K), rvb=3)
